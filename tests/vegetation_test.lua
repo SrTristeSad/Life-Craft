@@ -38,3 +38,18 @@ end
 assert(not G.name("unknown",1) and not G.name("fern",5))
 assert(not G.matches("cover_fern_1","cover_shrub_1"))
 print("Six cover types, 24 seasonal variants and "..total.." deterministic placements passed")
+
+-- Original outdoor meshes use node-sized coordinates and retain the existing layout.
+for _,id in ipairs({"grass_tuft","meadow_flower","fern","shrub","reed","dune_grass","oak","maple","pine","lantern","bench","planter"}) do
+    local file=assert(io.open("mods/lifecraft_world/models/lc_outdoor_"..id..".obj","r"))
+    local vertices,faces=0,0
+    local max_y=id=="lantern" and 1.3 or id=="reed" and .7 or .5
+    for line in file:lines() do
+        local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+        if x then
+            vertices=vertices+1
+            assert(math.abs(tonumber(x))<=.501 and math.abs(tonumber(z))<=.501 and tonumber(y)>=-.501 and tonumber(y)<=max_y,id.." mesh bounds")
+        elseif line:match("^f ") then faces=faces+1 end
+    end
+    file:close(); assert(vertices>0 and faces>0,id.." geometry")
+end

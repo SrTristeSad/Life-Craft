@@ -437,3 +437,57 @@ local function window_texture()
     return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
 end
 core.override_item("lifecraft_world:glass",{drawtype="glasslike",tiles={window_texture()},use_texture_alpha="blend"})
+
+-- Outdoor mesh palettes use node units, independent of entity model scaling.
+local function mesh_palette(colors)
+    local data={}
+    for y=1,8 do for i=1,8 do
+        local c=colors[i] or colors[#colors]
+        for x=1,4 do data[#data+1]=string.char(c[1],c[2],c[3],255) end
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(32,8,table.concat(data)))
+end
+
+local function rgb(hex)
+    return {tonumber(hex:sub(2,3),16),tonumber(hex:sub(4,5),16),tonumber(hex:sub(6,7),16)}
+end
+for kind,seasons in pairs(tree_palettes) do
+    for season,pair in ipairs(seasons) do
+        local a,b=rgb(pair[1]),rgb(pair[2])
+        local dark={math.floor(a[1]*.87),math.floor(a[2]*.87),math.floor(a[3]*.87)}
+        core.override_item("lifecraft_world:leaves_"..kind.."_"..season,{
+            drawtype="mesh",mesh="lc_outdoor_"..kind..".obj",tiles={mesh_palette({dark,a,b})},
+            visual_scale=1,collision_box={type="regular"},selection_box={type="regular"},
+        })
+    end
+end
+for _,name in ipairs({"leaves","leaves_summer","leaves_autumn","leaves_winter"}) do
+    local season=name=="leaves_summer" and 2 or name=="leaves_autumn" and 3 or name=="leaves_winter" and 4 or 1
+    local pair=tree_palettes.oak[season]
+    local a,b=rgb(pair[1]),rgb(pair[2])
+    core.override_item("lifecraft_world:"..name,{drawtype="mesh",mesh="lc_outdoor_oak.obj",tiles={mesh_palette({a,a,b})},
+        visual_scale=1,collision_box={type="regular"},selection_box={type="regular"}})
+end
+local prop_palettes={
+    town_lantern={"lantern",{{62,69,71},{100,110,111},{249,216,140}}},
+    town_lantern_off={"lantern",{{62,69,71},{100,110,111},{105,101,88}}},
+    town_bench={"bench",{{174,127,76},{106,76,51}}},
+    town_planter={"planter",{{163,119,72},{112,80,51},{127,92,58},{93,72,48},{92,143,69},{237,168,108},{232,213,124},{241,190,65}}},
+}
+for name,d in pairs(prop_palettes) do
+    local old=core.registered_nodes["lifecraft_world:"..name]
+    core.override_item("lifecraft_world:"..name,{drawtype="mesh",mesh="lc_outdoor_"..d[1]..".obj",tiles={mesh_palette(d[2])},
+        visual_scale=1,collision_box=old.node_box,selection_box=old.selection_box})
+end
+local function gravel_texture()
+    local colors={"#B9A58B","#B2A089","#C5B49B","#A8957D"}
+    local data={}
+    for y=0,31 do for x=0,31 do
+        local gx,gy=math.floor(x/3),math.floor(y/2)
+        local h=(gx*73+gy*151+gx*gy*7)%37
+        local index=h<4 and 4 or h<11 and 3 or h<20 and 2 or 1
+        data[#data+1]=rgba(colors[index])
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
+end
+core.override_item("lifecraft_world:road",{tiles={gravel_texture()}})
