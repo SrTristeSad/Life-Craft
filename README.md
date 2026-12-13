@@ -27,7 +27,7 @@ The town and farm have flat terrain and initial accessible buildings.
 - Deterministic geography and trees, generated per chunk in the mapgen environment.
 
 The prototype textures are generated from original colors, and are temporary.
-No NPCs, complete interiors, character model, intercity transport or standalone executable yet.
+No complete interiors, character model, intercity transport or standalone executable yet.
 Old generated chunks will not change automatically if the layout is revised.
 
 ## Checks
@@ -47,7 +47,7 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - 500 starting gold per player, saved with pending shipments. Balance is displayed in the HUD.
 - General store counter at (31,9,48), open from 09:00 until 17:00; right-click to buy seasonal seeds individually or in packs of five.
 - Shipping box at (-111,9,32); right-click to ship one or all harvested crops. Payment is credited once on the next game day, including when returning after an absence.
-- Prices are provisional and fixed. No merchant NPC yet. Existing worlds attempt to install the stations when their original floor loads, provided the space is free. New worlds generate them with the buildings.
+- Prices are provisional and fixed. Mira is the first merchant NPC; counter interaction remains available. Existing worlds attempt to install the stations when their original floor loads, provided the space is free. New worlds generate them with the buildings.
 - Run lua5.1 tests/economy_test.lua for transaction and settlement rules.
 
 ## Skills and gathering v1
@@ -62,3 +62,9 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - Active effects: Tiller crop price, Agriculturist growth (rounded up to whole days, set when planting), Miner extra loose stone, Forester extra wood, Gatherer chance of extra wild herbs. Other effects are explicitly marked future in the UI until their corresponding mechanics exist.
 - Craft menu (/crafting or inventory): chest (50 wood, available immediately), field snack (2 herbs, foraging 1; restores 45 energy), torch (1 wood + 2 fiber, mining 1), gravel path (2 stone, mining 2). Server checks unlock, ingredients and inventory room before committing. Crafted objects can be placed on the farm. Chest has 24 owner-only storage slots. These recipes and icons are provisional.
 - Run lua5.1 tests/professions_test.lua for branch and crafting rules.
+
+## Villagers v1
+- Four original villagers: Mira (shopkeeper), Bram (blacksmith), Elin (healer), Rowan (innkeeper). Original low-poly OBJ mesh with individual palettes; no borrowed assets. Mesh has no skeletal animation yet.
+- Daily home, work and leisure destinations follow the shared game clock. Nearby NPCs navigate loaded terrain using engine pathfinding; distant NPCs are represented by their schedule and spawn at the appropriate destination when approached. If a path is blocked or unloaded, they wait and retry. No economic simulation or advanced AI yet.
+- Right-click to talk; one friendship gain per day. Hold a crop or resource to give a gift (one per day, two per week, individual likes/dislikes). Friendship is persisted per player, capped at 10 hearts. Open Social via inventory or /social.
+- Mira's shop button opens the existing seed shop when near the counter. Other jobs have dialogue and routines but no service interfaces yet. Run lua5.1 tests/npcs_test.lua for schedule and relationship rules.

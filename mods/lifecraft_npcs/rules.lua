@@ -1,0 +1,66 @@
+local N={}
+local function at(x,z) return {x=x,y=9,z=z} end
+N.villagers={
+    mira={name="Mira",job="Shopkeeper",shirt={88,143,95},hair={104,61,37},skin={233,183,140},
+        home=at(41,84),work=at(31,49),leisure=at(65,60),
+        intro="Welcome to town! I sell seeds at the general store.",
+        lines={"A good harvest starts with good seeds.","The shop is open from nine to five.","Have you explored the forest yet?"},
+        loved={turnip=true,tomato=true},disliked={stone=true}},
+    bram={name="Bram",job="Blacksmith",shirt={126,78,55},hair={62,46,38},skin={194,137,99},
+        home=at(94,84),work=at(51,47),leisure=at(72,60),
+        intro="New farmer? I am Bram, the village blacksmith.",
+        lines={"Good tools make hard work easier.","The mountain has plenty of stone.","I prefer a quiet evening after work."},
+        loved={stone=true},disliked={fiber=true}},
+    elin={name="Elin",job="Healer",shirt={225,224,200},hair={183,125,59},skin={241,203,164},
+        home=at(85,47),work=at(88,46),leisure=at(78,60),
+        intro="I look after the villagers. Remember to take breaks.",
+        lines={"Do not forget to rest.","Wild herbs can be quite useful.","The lake is peaceful in the afternoon."},
+        loved={herb=true},disliked={stone=true}},
+    rowan={name="Rowan",job="Innkeeper",shirt={83,111,163},hair={81,52,36},skin={170,116,86},
+        home=at(104,48),work=at(109,46),leisure=at(76,57),
+        intro="Welcome! I run the inn. Come by after a long day.",
+        lines={"There is always a story at the inn.","The beach is lovely this time of year.","Fresh vegetables are a cook's best friend."},
+        loved={potato=true,pumpkin=true},disliked={stone=true}},
+}
+N.order={"mira","bram","elin","rowan"}
+function N.destination(id,minute,day)
+    local v=N.villagers[id]
+    if not v then return end
+    local start=id=="rowan" and 660 or 540
+    local finish=id=="rowan" and 1260 or 1020
+    if minute>=start and minute<finish then return v.work,"Working" end
+    if minute>=finish and minute<1320 then return v.leisure,"Relaxing" end
+    if minute>=420 and minute<start then return v.leisure,"Morning walk" end
+    return v.home,"At home"
+end
+function N.new_relation() return {points=0,talk_day=0,gift_day=0,gift_week=-1,gifts=0,met=false} end
+function N.talk(r,day)
+    if r.talk_day==day then return false end
+    r.talk_day=day
+    r.met=true
+    r.points=math.min(2500,r.points+20)
+    return true
+end
+function N.gift_value(id,item)
+    local v=N.villagers[id]
+    if not v then return end
+    if v.loved[item] then return 80,"Loved" end
+    if v.disliked[item] then return -20,"Disliked" end
+    if ({turnip=true,potato=true,tomato=true,pumpkin=true,herb=true,wood=true,stone=true,fiber=true,field_snack=true})[item] then return 25,"Liked" end
+end
+function N.gift(r,id,item,day)
+    if r.gift_day==day then return false,"One gift per day." end
+    local week=math.floor((day-1)/7)
+    local count=r.gift_week==week and r.gifts or 0
+    if count>=2 then return false,"Two gifts per week." end
+    local value,reaction=N.gift_value(id,item)
+    if not value then return false,"That item cannot be gifted." end
+    r.gift_week=week
+    r.gifts=count+1
+    r.gift_day=day
+    r.met=true
+    r.points=math.max(0,math.min(2500,r.points+value))
+    return true,reaction
+end
+function N.hearts(r) return math.floor(r.points/250) end
+return N
