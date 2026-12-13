@@ -21,7 +21,7 @@ end
 local function occupied(pos)
     for _,obj in ipairs(core.get_objects_inside_radius(pos,0.9)) do
         local ent=obj:get_luaentity()
-        if not ent or ent.name~=P.."build_preview_marker" then return true end
+        if not ent or (ent.name~=P.."build_preview_marker" and ent.name~=P.."garden_bird") then return true end
     end
     return false
 end

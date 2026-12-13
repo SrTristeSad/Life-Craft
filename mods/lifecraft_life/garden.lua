@@ -40,7 +40,7 @@ for _,id in ipairs(B.garden_order) do
         local groups={dig_immediate=3,lc_build_piece=1,lc_garden=1}
         if d.seasonal then groups.lc_seasonal_garden=1 end
         if season~=1 then groups.not_in_creative_inventory=1 end
-        core.register_node(P..name,{
+        local def={
             description=d.label,drawtype="mesh",mesh="lc_"..id..".obj",
             tiles={texture(season)},paramtype="light",paramtype2="facedir",
             sunlight_propagates=true,groups=groups,drop=P..id,
@@ -48,7 +48,22 @@ for _,id in ipairs(B.garden_order) do
             selection_box={type="fixed",fixed=selections[id] or boxes[id]},
             range=5,can_dig=L.can_dig_building,on_place=L.place_building_piece,
             node_placement_prediction="",node_dig_prediction="",
-        })
+        }
+        if id=="garden_bench" then
+            def.on_rightclick=function(pos,node,p,stack)
+                if L.use_garden_bench then L.use_garden_bench(p,pos) end
+                return stack
+            end
+            def.can_dig=function(pos,p)
+                return L.can_dig_building(pos,p) and not (L.garden_bench_busy and L.garden_bench_busy(pos))
+            end
+        elseif id=="garden_birdbath" then
+            def.on_rightclick=function(pos,node,p,stack)
+                if p and p:is_player() and L.notify then L.notify(p,"birdbath","Small birds visit in clear daylight.") end
+                return stack
+            end
+        end
+        core.register_node(P..name,def)
     end
 end
 function L.refresh_garden(pos,season)

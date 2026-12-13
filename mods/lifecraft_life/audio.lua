@@ -21,6 +21,9 @@ end
 function L.sound_effect(p,name,gain,pos)
     play(p,"effects",name,gain or 0.4,pos)
 end
+function L.sound_ambience(p,name,gain,pos)
+    play(p,"ambience",name,gain or 0.2,pos)
+end
 local function stop_loop(s)
     if s.handle~=nil then core.sound_stop(s.handle); s.handle=nil end
     s.loop_gain=nil

@@ -187,7 +187,7 @@ end
 -- Locate two original, empty adjacent farm tiles for the building regression.
 local BD=L.building_rules
 local debris=dofile(core.get_modpath("lifecraft_world").."/resources.lua")
-local build_pos,gate_pos,garden_pos
+local build_pos,gate_pos,garden_pos,bench_pos,bath_pos
 for z=38,58 do for x=-72,-55 do
     local a,b={x=x,y=9,z=z},{x=x+1,y=9,z=z}
     if not build_pos and BD.site(M,S,a) and BD.site(M,S,b)
@@ -205,6 +205,21 @@ for z=build_pos.z-2,build_pos.z+2 do for x=build_pos.x-3,build_pos.x+3 do
         and BD.site(M,S,q) and not debris.at(M,x,z) and (x-build_pos.x)^2+(z-(build_pos.z-2))^2<=16 then garden_pos=q end
 end end
 assert(garden_pos,"No clear garden test area")
+for z=build_pos.z-2,build_pos.z+3 do for x=build_pos.x-3,build_pos.x+3 do
+    local q={x=x,y=9,z=z}
+    local function different(a) return not a or a.x~=x or a.z~=z end
+    if different(build_pos) and different(gate_pos) and different(garden_pos) and different(bench_pos)
+        and BD.site(M,S,q) and not debris.at(M,x,z)
+        and (x-build_pos.x)^2+(z-(build_pos.z-2))^2<=25 then
+        if not bench_pos then bench_pos=q elseif not bath_pos then bath_pos=q end
+    end
+end end
+assert(bench_pos and bath_pos,"No clear garden activity test area")
+add(ground(bench_pos),W.."grass")
+add(ground(bath_pos),W.."grass")
+add(bench_pos,reopening and P.."garden_bench" or "air")
+add(bath_pos,reopening and P.."garden_birdbath" or "air")
+add({x=bath_pos.x,y=bath_pos.y+3,z=bath_pos.z},"air")
 add(ground(garden_pos),W.."grass")
 add(garden_pos,reopening and P..BD.garden_name("garden_flowerpot",L.season()) or "air")
 add(build_pos,reopening and P.."build_wall_wood_finish_sage" or "air")
@@ -630,8 +645,47 @@ local function finish()
         local d=core.registered_nodes[P..id]
         check(d and d.drawtype=="mesh" and d.mesh=="lc_"..id..".obj" and d.drop==P..id,"garden model and drop "..id)
     end
+    builder_name="lifecraft_builder_test"
+    core.load_area(ground(bench_pos),{x=bench_pos.x,y=bench_pos.y+3,z=bench_pos.z})
+    core.load_area(ground(bath_pos),{x=bath_pos.x,y=bath_pos.y+3,z=bath_pos.z})
+    local gr=L.garden_activity.rules
+    if not reopening then
+        for _,row in ipairs({{pos=bench_pos,id="garden_bench"},{pos=bath_pos,id="garden_birdbath"}}) do
+            local stack=ItemStack(P..row.id)
+            stack=core.registered_nodes[P..row.id].on_place(stack,builder,point(ground(row.pos),row.pos))
+            check(stack:is_empty(),"place interactive garden object "..row.id)
+        end
+        local meta=builder:get_meta()
+        meta:set_int("lc_energy",200)
+        meta:set_int("lc_bench_day",0)
+        local gained,left=L.garden_recovery(builder,L.day())
+        check(gained==3 and left==27,"bench recovery first tick")
+        for i=1,15 do L.garden_recovery(builder,L.day()) end
+        check(L.energy(builder)==230 and meta:get_int("lc_bench_energy")==30,"daily shared recovery cap")
+        check(L.garden_recovery(builder,L.day())==0,"no more recovery after cap")
+        local oldday=L.day()-1
+        meta:set_int("lc_bench_day",oldday)
+        check(L.garden_recovery(builder,L.day())==3,"new day resets rest allowance")
+        meta:set_int("lc_bench_energy",30)
+    else
+        check(builder:get_meta():get_int("lc_bench_energy")==30,"rest ledger survived restart")
+        check(builder:get_meta():get_int("lc_energy")==233,"rested energy survived restart")
+    end
+    node(bench_pos,P.."garden_bench")
+    node(bath_pos,P.."garden_birdbath")
+    check(type(core.registered_nodes[P.."garden_bench"].on_rightclick)=="function","bench interaction registered")
+    check(not L.garden_bench_busy(bench_pos),"seat occupancy is not persisted")
+    check(not L.garden_bird_spawn(bath_pos,720,"rain"),"no rain bird")
+    check(not L.garden_bird_spawn(bath_pos,1200,"sun"),"no night bird")
+    check(not L.garden_bird_spawn(bench_pos,720,"sun"),"no bird on bench")
+    local bird=L.garden_bird_spawn(bath_pos,720,"sun")
+    check(bird and bird:get_pos(),"garden bird spawned on bath")
+    local ent=bird:get_luaentity()
+    check(ent and ent.phase=="perch" and bird:get_properties().mesh=="lc_garden_bird_perch.obj","bird perch state")
+    check(not L.garden_bird_spawn(bath_pos,720,"sun"),"only one bird per bath")
+    bird:remove()
     core.remove_detached_inventory("lifecraft_build_test")
-    core.log("action","LIFECRAFT_SMOKE custom building, garden placement, seasons and ownership passed")
+    core.log("action","LIFECRAFT_SMOKE garden rest ledger, bird visits and interaction registration passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()

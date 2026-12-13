@@ -1,4 +1,4 @@
-# Life Craft 0.0.52 — candidata a alfa
+# Life Craft 0.0.53 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -85,3 +85,6 @@ Tres novas pecas: telhado inclinado, cumeeira e meia parede de madeira. Os telha
 
 ## Jardim e decoracao externa
 Abra `/garden` ou a aba Garden no menu de fabricacao. Seis novos modelos 3D originais: vaso de terracota, jardineira de madeira, cerca viva, banco, cerca ornamental de ferro e bebedouro decorativo para passaros. Vasos, jardineiras e cercas vivas mudam de paleta conforme a estacao. O inverno usa cores claras e folhagem dessaturada, nao uma simulacao de neve acumulada. A decoracao exige grama natural ou piso proprio, usa a previa e a rotacao existentes, respeita areas reservadas e nao funciona como suporte estrutural. Nenhum plantio produtivo, recompensa, rega ou acabamento de pintura adicional foi introduzido. O banco e o bebedouro nao possuem interacao especial. A 0.0.51 passou todos os tres workflows (1060 + 973 verificacoes no motor). A aparencia dos novos modelos deve ser conferida no cliente grafico.
+
+## Descanso e aves no jardim
+Clique com o botao direito em seu banco para sentar e recuperar 3 de energia a cada 2 segundos reais, limitado a 30 por dia do jogo, compartilhados entre todos os bancos. Mova-se, pule, agache-se ou clique novamente para levantar; deixe espaco livre ao lado do banco. A pose reutiliza a animacao de montaria, ainda nao e uma animacao dedicada de sentar. O limite e salvo, a ocupacao nao. Bebedouros recebem pequenas aves decorativas em dias claros entre 06h e 18h, se houver espaco e jogadores proximos. Elas pousam por alguns segundos, emitem o som ambiente de passaro e saem para cima quando assustadas ou ao fim da visita. No maximo seis aves ativas e uma por bebedouro. Nao produzem itens. A 0.0.52 passou 2124 verificacoes no motor e os tres workflows. Animacao, controles e som precisam de teste no cliente.
