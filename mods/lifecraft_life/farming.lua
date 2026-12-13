@@ -38,8 +38,12 @@ local function soiltex(base,line)
     end end
     return "[png:"..core.encode_base64(core.encode_png(16,16,table.concat(pixels)))
 end
-core.register_node(dry,{description="Tilled soil",tiles={soiltex({137,88,55},{103,60,37})},groups={crumbly=2,lc_soil=1},drop="lifecraft_world:dirt"})
-core.register_node(wet,{description="Watered soil",tiles={soiltex({91,63,46},{64,45,33})},groups={crumbly=2,lc_soil=1},drop="lifecraft_world:dirt"})
+local function soil_can_dig(pos,p)
+    local n=core.get_node_or_nil(above(pos))
+    return n~=nil and n.name~="ignore" and core.get_item_group(n.name,"lc_crop")==0
+end
+core.register_node(dry,{description="Tilled soil",tiles={soiltex({137,88,55},{103,60,37})},groups={crumbly=2,lc_soil=1},drop="lifecraft_world:dirt",can_dig=soil_can_dig})
+core.register_node(wet,{description="Watered soil",tiles={soiltex({91,63,46},{64,45,33})},groups={crumbly=2,lc_soil=1},drop="lifecraft_world:dirt",can_dig=soil_can_dig})
 local function allowed(p,player)
     return p and player and player:is_player() and player:get_pos()
         and vector.distance(p,player:get_pos())<=6 and not core.is_protected(p,player:get_player_name())
@@ -53,6 +57,27 @@ local function read_crop(pos)
     if not node then return end
     local def=core.registered_nodes[node.name]
     if def and def._lc_crop then return def._lc_crop,node end
+end
+local function status(pos)
+    local key,node=read_crop(pos)
+    if not node then
+        local n=core.get_node_or_nil(pos)
+        if n and n.name==prefix.."withered" then
+            local m=core.get_meta(pos)
+            local text="Withered crop | Use scythe to clear"
+            if m:get_string("infotext")~=text then m:set_string("infotext",text) end
+            return text
+        end
+        return
+    end
+    local meta=core.get_meta(pos)
+    local soil=core.get_meta(below(pos))
+    local target=meta:get_int("lc_target_days")
+    if target<=0 then target=R.crops[key].days end
+    local text=F.crop_status(R.crops[key].label,meta:get_int("progress"),target,
+        soil:get_int("lc_watered")==L.day(),soil:get_int("lc_fertilizer")==1)
+    if meta:get_string("infotext")~=text then meta:set_string("infotext",text) end
+    return text
 end
 local function outdoors(pos)
     -- Do not water under roofs; an unloaded overhead column is not proof of open sky.
@@ -82,6 +107,7 @@ local function update_crop(pos)
     local progress,processed,alive=R.advance(c,meta:get_int("progress"),meta:get_int("processed"),water,L.day(),rain,sheltered)
     if not alive then
         core.swap_node(pos,{name=prefix.."withered"})
+        status(pos)
         return
     end
     meta:set_int("progress",progress)
@@ -101,6 +127,7 @@ local function update_soil(pos)
     elseif node.name==wet and meta:get_int("lc_watered")~=L.day() then
         core.swap_node(pos,{name=dry})
     end
+    status(above(pos))
 end
 L.update_farm_soil=update_soil
 function L.irrigate(pos,owner)
@@ -112,11 +139,16 @@ function L.irrigate(pos,owner)
         core.swap_node(pos,{name=wet})
         core.get_meta(pos):set_int("lc_watered",L.day())
     end
+    status(above(pos))
 end
 local function harvest(pos,node,player,itemstack)
     if not allowed(pos,player) or not allowed(below(pos),player) then return itemstack end
     local key,progress,target=update_crop(pos)
-    if not key or progress<target then return itemstack end
+    if not key or progress<target then
+        local text=status(pos)
+        if text and L.notify then L.notify(player,"crop_status",text) end
+        return itemstack
+    end
     local inv=player:get_inventory()
     local soil=core.get_meta(below(pos))
     local meta=core.get_meta(pos)
@@ -139,6 +171,7 @@ local function harvest(pos,node,player,itemstack)
         meta:set_int("processed",L.day())
         meta:set_string("lc_harvest_quality","")
         core.swap_node(pos,{name=crop_name(key,2)})
+        status(pos)
     else core.remove_node(pos) end
     L.add_xp(player,"farming",({turnip=8,potato=14,tomato=10,pumpkin=31,tulip=12,sunflower=18,blueberry=15,cranberry=18})[key] or 5)
     return itemstack
@@ -164,12 +197,26 @@ local function plant(key,stack,player,pointed)
     m:set_int("lc_target_days",L.profession_rules.crop_days(c.days,L.has_profession(player,"farming","agriculturist")))
     stack:take_item(1)
     if L.guide_mark then L.guide_mark(player,"plant") end
+    status(q)
     return stack
 end
 core.register_node(prefix.."withered",{
     description="Withered crop",drawtype="plantlike",tiles={sprite(stages[3],{g={118,96,56},l={160,133,73}})},
-    paramtype="light",sunlight_propagates=true,walkable=false,groups={dig_immediate=3,lc_crop=1},drop="",
+    paramtype="light",sunlight_propagates=true,walkable=false,diggable=false,groups={lc_crop=1},drop="",
 })
+-- Crop destruction is an intentional scythe action, never ordinary digging.
+function L.clear_crop(p,pos)
+    if not allowed(pos,p) or not allowed(below(pos),p) or not farm(pos) then return false end
+    local n=core.get_node_or_nil(pos)
+    if not n or core.get_item_group(n.name,"lc_crop")==0 then return false end
+    local dead=n.name==prefix.."withered"
+    if not dead and not p:get_player_control().sneak then
+        if L.notify then L.notify(p,"clear_crop","Hold sneak and use the scythe to remove a living crop.") end
+        return false
+    end
+    core.remove_node(pos)
+    return true
+end
 for key,c in pairs(R.crops) do
     local k=key
     core.register_craftitem(prefix..key,{description=c.label,inventory_image=croptex(c,4)})
@@ -185,7 +232,7 @@ for key,c in pairs(R.crops) do
             description=c.label.." ("..stage.."/4)",drawtype="plantlike",tiles={croptex(c,stage)},
             inventory_image=croptex(c,stage),paramtype="light",sunlight_propagates=true,walkable=false,
             selection_box={type="fixed",fixed={-0.35,-0.5,-0.35,0.35,0.35,0.35}},
-            groups={dig_immediate=3,lc_crop=1,not_in_creative_inventory=1},drop="",
+            diggable=false,groups={lc_crop=1,not_in_creative_inventory=1},drop="",
             _lc_crop=key,on_rightclick=harvest,
         })
     end
@@ -218,6 +265,7 @@ local function water(stack,p,pointed)
         core.get_meta(pos):set_int("lc_watered",L.day())
         if L.guide_mark then L.guide_mark(p,"water") end
     end
+    status(above(pos))
     return stack
 end
 core.register_tool(prefix.."hoe",{description="Hoe",inventory_image=sprite({"..ssss..","..s.b...","....b...","...b....","...b....","..b.....","..b.....",".b......"},greens),on_use=hoe,on_place=hoe})

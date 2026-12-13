@@ -315,3 +315,20 @@ town_prop("town_planter","Flower planter",{flowers,wood,wood},{
     {-0.16,0.07,-0.16,0.16,0.3,0.16},{-0.34,0.06,0.13,-0.17,0.23,0.32},
     {0.17,0.06,-0.32,0.34,0.23,-0.13},
 })
+
+-- Fixed starter furniture: the existing craftable bed remains available.
+core.register_node("lifecraft_world:farmhouse_bed",{
+    description="Farmhouse bed",drawtype="nodebox",
+    tiles={tex("#A95449","#CB7966",62),wood,tex("#B88962","#966E4B",63)},
+    paramtype="light",groups={not_in_creative_inventory=1},diggable=false,
+    node_box={type="fixed",fixed={
+        {-0.43,-0.5,-0.46,0.43,-0.26,0.46},
+        {-0.42,-0.26,-0.45,0.42,-0.08,0.36},
+        {-0.43,-0.26,0.36,0.43,0.38,0.46},
+        {-0.30,-0.08,0.12,0.30,0.04,0.34},
+    }},
+    on_rightclick=function(pos,node,p,stack)
+        if lifecraft_life and lifecraft_life.open_sleep then lifecraft_life.open_sleep(p,pos) end
+        return stack
+    end,
+})

@@ -1,4 +1,4 @@
-# Life Craft 0.0.36 — candidata a alfa
+# Life Craft 0.0.37 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -35,3 +35,8 @@ O teste do motor abre o mesmo mundo temporário duas vezes. A segunda inicializa
 
 ## Resultado confirmado de 0.0.35
 O Luanti 5.16.1 concluiu 295 verificacoes na primeira abertura e 272 na reabertura, conforme a [execucao de integracao](https://github.com/SrTristeSad/Life-Craft/actions/runs/49163439187). Os testes de logica tambem passaram. Isso confirma o servidor e os cenarios de teste, nao a renderizacao ou a jogabilidade completa.
+
+## Interacao agricola e descanso
+- A casa inicial inclui uma cama fixa. Clique com o botao direito e confirme para avancar o dia; /sleep continua disponivel. A cama fabricavel usa a mesma confirmacao. A cama inicial e instalada em casas antigas apenas quando o local especifico estiver livre.
+- Aponte para uma cultura para ver dias de crescimento restantes, irrigacao e fertilizante. Culturas vivas nao podem ser destruidas por escavacao normal; use a foice segurando a tecla de agachar para removelas intencionalmente. Culturas murchas podem ser limpas com a foice sem agachar. O solo com uma cultura nao pode ser escavado. A colheita continua com o botao direito.
+- Todos os tres workflows de 0.0.36 passaram, incluindo o teste do instalador no Windows. A nova versao ainda requer validacao no cliente grafico.

@@ -25,6 +25,10 @@ local function collect(a,b)
     return nodes
 end
 local all=collect({x=-192,y=0,z=-192},{x=191,y=30,z=191})
+local bed=S.starter_bed
+assert(S.house_node(S.plot("farmhouse"),bed.x,bed.y-1,bed.z)=="planks")
+assert(S.house_node(S.plot("farmhouse"),bed.x,bed.y,bed.z)==nil)
+assert(all[bed.x..":"..bed.y..":"..bed.z]==bed.node)
 local split=collect({x=-192,y=0,z=-192},{x=49,y=30,z=191})
 for k,v in pairs(collect({x=50,y=0,z=-192},{x=191,y=30,z=191})) do split[k]=v end
 for k,v in pairs(all) do assert(split[k]==v,"chunk seam "..k) end

@@ -7,7 +7,7 @@ local data={}
 local ids
 local function get_ids()
     local t={air=core.get_content_id("air")}
-    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary","planks","plaster","stone_brick","roof_red","roof_dark","glass","shop_counter","shipping_box","livestock_counter","smith_counter","carpenter_counter","restaurant_counter","noticeboard","community_counter","museum_counter","artifact_spot","loose_rock","fallen_branch","weeds","wild_herb","mine_wall","mine_entrance","mine_exit","mine_lift","mine_down","mine_lamp","mine_rock","mine_coal","mine_copper","mine_iron","mine_gold"}) do
+    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary","planks","plaster","stone_brick","roof_red","roof_dark","glass","shop_counter","shipping_box","livestock_counter","smith_counter","carpenter_counter","restaurant_counter","noticeboard","community_counter","museum_counter","farmhouse_bed","artifact_spot","loose_rock","fallen_branch","weeds","wild_herb","mine_wall","mine_entrance","mine_exit","mine_lift","mine_down","mine_lamp","mine_rock","mine_coal","mine_copper","mine_iron","mine_gold"}) do
         t[name]=core.get_content_id("lifecraft_world:"..name)
     end
     for _,kind in ipairs({"oak","maple","pine"}) do

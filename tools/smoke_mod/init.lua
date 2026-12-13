@@ -58,6 +58,8 @@ local function farm_cycle()
     function p:get_meta() return meta end
     function p:get_inventory() return inv end
     function p:get_wielded_item() return ItemStack(P.."hoe") end
+    local sneak=false
+    function p:get_player_control() return {sneak=sneak} end
     node(soil,W.."grass"); node(crop,"air")
     check(L.gold(p)==E.starting_gold,"starting gold")
     check(L.pay_gold(p,100) and L.gold(p)==400,"gold debit")
@@ -69,21 +71,41 @@ local function farm_cycle()
     local seed=core.registered_items[P.."turnip_seed"].on_place(ItemStack(P.."turnip_seed 2"),p,pointed)
     check(seed:get_count()==1,"plant consumes exactly one seed")
     node(crop,P.."turnip_1")
+    check(not core.registered_nodes[P.."turnip_1"].diggable,"growing crop cannot be dug")
+    check(not core.registered_nodes[P.."tilled"].can_dig(soil,p),"occupied soil cannot be dug")
+    check(core.get_meta(crop):get_string("infotext"):find("4 growth days",1,true),"crop growth status")
     -- An out-of-range call must not change the selected plot.
     pos=sleep_pos
     local other={x=-94,y=8,z=33}
     core.registered_items[P.."hoe"].on_use(ItemStack(P.."hoe"),p,{type="node",under=other,above=vector.add(other,{x=0,y=1,z=0})})
     node(other,W.."grass")
+    -- Clearing a healthy crop requires explicit sneak + scythe.
+    pos=farm_pos
+    local other_crop={x=other.x,y=other.y+1,z=other.z}
+    local other_point={type="node",under=other,above=other_crop}
+    core.registered_items[P.."hoe"].on_use(ItemStack(P.."hoe"),p,other_point)
+    local remaining=core.registered_items[P.."turnip_seed"].on_place(ItemStack(P.."turnip_seed 1"),p,other_point)
+    check(remaining:is_empty(),"second seed planted")
+    local scythe_point={type="node",under=other_crop,above=vector.add(other_crop,{x=0,y=1,z=0})}
+    core.registered_items[P.."scythe"].on_use(ItemStack(P.."scythe"),p,scythe_point)
+    node(other_crop,P.."turnip_1")
+    sneak=true
+    core.registered_items[P.."scythe"].on_use(ItemStack(P.."scythe"),p,scythe_point)
+    sneak=false
+    node(other_crop,"air")
+    check(core.registered_nodes[P.."tilled"].can_dig(other,p),"empty soil can be dug")
     for d=1,4 do
         pos=farm_pos
         core.registered_items[P.."watering_can"].on_use(ItemStack(P.."watering_can"),p,pointed)
         check(core.get_meta(soil):get_int("lc_watered")==L.day(),"daily watering")
+        check(core.get_meta(crop):get_string("infotext"):find("Watered today",1,true),"watering status updated")
         pos=sleep_pos
         check(L.sleep(p),"advance day at farmhouse")
         L.update_farm_soil(soil)
     end
     pos=farm_pos
     node(crop,P.."turnip_4")
+    check(core.get_meta(crop):get_string("infotext"):find("Ready to harvest",1,true),"harvest status")
     core.registered_nodes[P.."turnip_4"].on_rightclick(crop,core.get_node(crop),p,ItemStack(""))
     node(crop,"air")
     local count,harvested=0,nil
@@ -130,6 +152,7 @@ add(soil_pos,reopening and storage:get_string("expected_soil") or W.."grass")
 add(crop_pos,"air")
 add(ledger_pos,W.."grass")
 add({x=-118,y=8,z=36},W.."planks")
+add(S.starter_bed,W..S.starter_bed.node)
 for _,s in pairs(S.stations) do add({x=s.x,y=s.y,z=s.z},W..s.node) end
 add(Mine.entrance,W.."mine_entrance")
 for _,level in ipairs({1,5,10,15}) do

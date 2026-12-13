@@ -32,4 +32,9 @@ F.apple={days=28,season=3,price=100,seed_price=2000}
 function F.apple_ready(planted,last,day,season)
     return planted>0 and day-planted>=F.apple.days and season==F.apple.season and last~=day
 end
+function F.crop_status(label,progress,target,watered,fertilized)
+    local remaining=math.max(0,target-progress)
+    local status=remaining==0 and "Ready to harvest" or (remaining.." growth day"..(remaining==1 and "" or "s").." remaining")
+    return label.." | "..status.." | "..(watered and "Watered today" or "Dry today")..(fertilized and " | Fertilized" or "")
+end
 return F

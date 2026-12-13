@@ -1,6 +1,7 @@
 -- Declarative landmarks. Footprints include walls, not roof overhang.
 -- All doors face south (toward the street), and have no blocking node yet.
 local S={}
+S.starter_bed={x=-122,y=9,z=40,node="farmhouse_bed"}
 S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"},carpenter={x=125,y=9,z=53,node="carpenter_counter"},restaurant={x=110,y=9,z=50,node="restaurant_counter"},noticeboard={x=78,y=9,z=62,node="noticeboard"},community={x=55,y=9,z=65,node="community_counter"},museum={x=26,y=9,z=64,node="museum_counter"}}
 S.houses={
     {id="stable",purchased=true,x=-105,z=40,w=9,d=9,wall="planks",roof="roof_dark"},
@@ -50,6 +51,10 @@ function S.visit(minp,maxp,put,include_purchased)
                 end
             end
         end
+    end
+    local bed=S.starter_bed
+    if bed.x>=minp.x and bed.x<=maxp.x and bed.y>=minp.y and bed.y<=maxp.y and bed.z>=minp.z and bed.z<=maxp.z then
+        put(bed.x,bed.y,bed.z,bed.node)
     end
     for _,s in pairs(S.stations) do
         if s.x>=minp.x and s.x<=maxp.x and s.y>=minp.y and s.y<=maxp.y and s.z>=minp.z and s.z<=maxp.z then

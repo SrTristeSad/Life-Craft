@@ -109,7 +109,8 @@ local function action(tool,stack,p,pointed)
         end
         collect(p,pos,"loose_rock","stone",2,"mining",5,3)
     elseif tool=="scythe" then
-        if name==W.."weeds" then collect(p,pos,"weeds","fiber",2,"foraging",2,0)
+        if core.get_item_group(name,"lc_crop")>0 and L.clear_crop then L.clear_crop(p,pos)
+        elseif name==W.."weeds" then collect(p,pos,"weeds","fiber",2,"foraging",2,0)
         elseif name==W.."wild_herb" then L.gather_herb(p,pos) end
     end
     return stack

@@ -3,7 +3,7 @@ G.steps={
  {id="till",label="Prepare the soil",hint="Equip the hoe and click a clear patch of grass or dirt on the farm."},
  {id="plant",label="Plant your first seed",hint="Select turnip seeds and right-click the tilled soil."},
  {id="water",label="Water a plot",hint="Use the watering can on dry tilled soil or its crop."},
- {id="sleep",label="Rest in the farmhouse",hint="Enter your farmhouse and type /sleep to begin a new day."},
+ {id="sleep",label="Rest in the farmhouse",hint="Right-click the bed inside your farmhouse and confirm, or type /sleep."},
  {id="harvest",label="Harvest a crop",hint="Water turnips daily. After four growth days, right-click the mature crop."},
  {id="ship",label="Ship your first crop",hint="Use the shipping box next to the farmhouse and choose Ship 1 or Ship all."},
  {id="payment",label="Receive shipment earnings",hint="Shipment income is paid the next game morning."},

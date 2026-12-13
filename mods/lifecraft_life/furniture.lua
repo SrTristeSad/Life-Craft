@@ -39,6 +39,57 @@ end
 local function own(pos,p)
     return allowed(p,pos) and core.get_meta(pos):get_string("owner")==p:get_player_name()
 end
+-- A fixed bed for new farms; a conservative migration for already generated
+-- houses. Never replace a player's furniture or install into protected space.
+local starter=dofile(core.get_modpath("lifecraft_world").."/structures.lua").starter_bed
+local starter_name="lifecraft_world:"..starter.node
+local sleep_form="lifecraft_life:sleep_confirm"
+local sleep_sessions={}
+local function bed_access(p,pos)
+    if not allowed(p,pos) then return false end
+    local n=core.get_node_or_nil(pos)
+    if not n then return false end
+    if n.name==starter_name then return pos.x==starter.x and pos.y==starter.y and pos.z==starter.z end
+    return n.name==P.."bed" and own(pos,p)
+end
+function L.open_sleep(p,pos)
+    if not bed_access(p,pos) then return end
+    local name=p:get_player_name()
+    sleep_sessions[name]=vector.new(pos)
+    local y,season,day=L.rules.date(L.day()+1)
+    local text="Wake up at 06:00 on "..L.rules.seasons[season].." "..day..", Year "..y.."."
+    core.show_formspec(name,sleep_form,
+        "formspec_version[4]size[9,4.2]label[0.5,0.45;Sleep until tomorrow?]"..
+        "label[0.5,1.15;"..core.formspec_escape(text).."]"..
+        "label[0.5,1.75;Your energy will be restored.]"..
+        "button_exit[0.5,2.8;3.8,0.8;sleep;Sleep]button_exit[4.7,2.8;3.8,0.8;cancel;Cancel]")
+end
+core.register_on_player_receive_fields(function(p,form,fields)
+    if form~=sleep_form then return end
+    local name=p:get_player_name()
+    local pos=sleep_sessions[name]
+    sleep_sessions[name]=nil
+    if fields.sleep and pos and bed_access(p,pos) then
+        local ok,msg=L.sleep(p)
+        core.chat_send_player(name,msg)
+    end
+    return true
+end)
+core.register_on_leaveplayer(function(p) sleep_sessions[p:get_player_name()]=nil end)
+core.register_lbm({
+    name=P.."starter_bed_v1",label="Install starter farmhouse bed on empty floor",
+    nodenames={"lifecraft_world:planks"},run_at_every_load=true,
+    action=function(pos)
+        if pos.x~=starter.x or pos.y~=starter.y-1 or pos.z~=starter.z then return end
+        local n=core.get_node_or_nil(starter)
+        local head=core.get_node_or_nil({x=starter.x,y=starter.y+1,z=starter.z})
+        if not n or n.name~="air" or not head or head.name~="air" or core.is_protected(starter,"") then return end
+        for _,p in ipairs(core.get_connected_players()) do
+            if p:get_pos() and vector.distance(p:get_pos(),starter)<1.5 then return end
+        end
+        core.set_node(starter,{name=starter_name})
+    end,
+})
 for _,id in ipairs(F.order) do
     local key=id
     local def={
@@ -51,10 +102,7 @@ for _,id in ipairs(F.order) do
     if key=="floor_lamp" then def.light_source=12 end
     if key=="bed" then
         def.on_rightclick=function(pos,node,p,stack)
-            if own(pos,p) then
-                local ok,msg=L.sleep(p)
-                core.chat_send_player(p:get_player_name(),msg)
-            end
+            L.open_sleep(p,pos)
             return stack
         end
     end

@@ -1,0 +1,6 @@
+local F=dofile("mods/lifecraft_life/farm_rules.lua")
+assert(F.crop_status("Turnip",0,4,false,false)=="Turnip | 4 growth days remaining | Dry today")
+assert(F.crop_status("Turnip",3,4,true,true)=="Turnip | 1 growth day remaining | Watered today | Fertilized")
+assert(F.crop_status("Turnip",4,4,true,false)=="Turnip | Ready to harvest | Watered today")
+assert(F.crop_status("Turnip",9,4,false,false):find("Ready to harvest",1,true))
+print("Crop status checks passed")
