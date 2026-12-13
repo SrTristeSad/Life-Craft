@@ -10,7 +10,7 @@ local function msg(p,s) core.chat_send_player(p:get_player_name(),s) end
 local function texture(r,g,b)
     return "[png:"..core.encode_base64(core.encode_png(8,8,string.rep(string.char(r,g,b,255),64)))
 end
-for key,def in pairs({coal={"Coal",45,48,53},copper_ore={"Copper ore",185,112,72},iron_ore={"Iron ore",166,175,181},gold_ore={"Gold ore",222,183,61},slime_gel={"Slime gel",91,163,78}}) do
+for key,def in pairs({coal={"Coal",45,48,53},copper_ore={"Copper ore",185,112,72},iron_ore={"Iron ore",166,175,181},gold_ore={"Gold ore",222,183,61},slime_gel={"Slime gel",91,163,78},bat_wing={"Bat wing",106,86,125},guardian_shard={"Guardian shard",135,150,167},quartz={"Quartz",225,219,210},amethyst={"Amethyst",156,91,195},ruby={"Ruby",205,54,65},emerald={"Emerald",65,177,113}}) do
     core.register_craftitem(":"..P..key,{description=def[1],inventory_image=texture(def[2],def[3],def[4])})
 end
 local function near(p,pos,r)
@@ -95,14 +95,21 @@ function A.mine(p,pos,name)
     local inv=p:get_inventory()
     local stack=ItemStack(P..ore.item.." "..count)
     if not inv:room_for_item("main",stack) then msg(p,"Inventory full."); return end
-    if not L.spend(p,L.tool_cost(p,"mining",4)) then return end
+    if not L.spend(p,L.tool_cost(p,"mining",4,p:get_wielded_item())) then return end
     inv:add_item("main",stack)
+    local function bonus(key)
+        if not key then return end
+        if inv:room_for_item("main",P..key) then inv:add_item("main",P..key)
+        else core.add_item(pos,P..key) end
+    end
+    bonus(R.gem(M.level_at(pos),math.random(),L.has_profession(p,"mining","geologist")))
+    if R.geode(math.random(),L.has_profession(p,"mining","excavator")) then bonus("geode") end
     core.remove_node(pos)
     if L.schedule_renewal then L.schedule_renewal("mine",pos,p:get_player_name(),name) end
     L.add_xp(p,"mining",ore.xp)
 end
 -- Custom health only applies inside mines; native damage remains disabled.
-function A.max_health(p) return R.health(L.has_profession(p,"combat","defender")) end
+function A.max_health(p) return R.health(L.has_profession(p,"combat","defender"))+R.ring_bonus(p:get_meta():get_string("lc_ring"),"health") end
 function A.health(p)
     local m=p:get_meta()
     if m:get_string("lc_mine_hp")=="" or m:get_int("lc_mine_hp_day")~=L.day() then
@@ -120,7 +127,7 @@ function A.heal(p,n)
 end
 function A.hurt(p,n)
     if not M.level_at(p:get_pos()) then return end
-    local hp=A.health(p)-n
+    local hp=A.health(p)-math.max(1,n-R.ring_bonus(p:get_meta():get_string("lc_ring"),"defense"))
     if hp<=0 then
         p:get_meta():set_int("lc_mine_hp",A.max_health(p))
         p:set_pos(lifecraft_world.layout.spawn)
@@ -140,4 +147,5 @@ core.register_globalstep(function(dt)
     end
 end)
 core.register_on_leaveplayer(function(p) hud[p:get_player_name()]=nil end)
+dofile(path.."/equipment.lua")
 dofile(path.."/combat.lua")

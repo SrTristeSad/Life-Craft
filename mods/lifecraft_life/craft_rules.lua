@@ -27,6 +27,12 @@ C.recipes[#C.recipes+1]={id="bait",label="Fishing bait",skill="fishing",level=1,
 C.recipes[#C.recipes+1]={id="copper_rod",label="Copper fishing rod",skill="fishing",level=2,output="copper_rod",count=1,ingredients={wood=20,copper_bar=2}}
 C.recipes[#C.recipes+1]={id="iron_rod",label="Iron fishing rod",skill="fishing",level=5,output="iron_rod",count=1,ingredients={wood=25,iron_bar=3}}
 C.recipes[#C.recipes+1]={id="crab_pot",label="Crab pot",skill="fishing",level=3,output="crab_pot",count=1,ingredients={wood=40,iron_bar=3}}
+C.recipes[#C.recipes+1]={id="copper_sword",label="Copper sword",skill="combat",level=2,output="copper_sword",count=1,ingredients={wood=5,copper_bar=3}}
+C.recipes[#C.recipes+1]={id="iron_sword",label="Iron sword",skill="combat",level=4,output="iron_sword",count=1,ingredients={wood=5,iron_bar=4}}
+C.recipes[#C.recipes+1]={id="gold_sword",label="Gold sword",skill="combat",level=7,output="gold_sword",count=1,ingredients={wood=5,gold_bar=5}}
+C.recipes[#C.recipes+1]={id="ruby_ring",label="Ruby ring",skill="combat",level=5,output="ruby_ring",count=1,ingredients={gold_bar=1,ruby=1}}
+C.recipes[#C.recipes+1]={id="emerald_ring",label="Emerald ring",skill="combat",level=6,output="emerald_ring",count=1,ingredients={gold_bar=1,emerald=1}}
+C.recipes[#C.recipes+1]={id="amethyst_ring",label="Amethyst ring",skill="combat",level=3,output="amethyst_ring",count=1,ingredients={copper_bar=2,amethyst=1}}
 function C.effective(recipe,trapper)
     if recipe.id~="crab_pot" or not trapper then return recipe end
     local r={}

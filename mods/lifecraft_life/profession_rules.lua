@@ -13,9 +13,9 @@ P.trees={
   {id="miner",name="Miner",desc="One extra material per deposit or loose rock",children={
    {id="blacksmith",name="Blacksmith",desc="Metal bar value +50%"},
    {id="prospector",name="Prospector",desc="One extra coal per coal deposit"}}},
-  {id="geologist",name="Geologist",desc="Chance of extra gems (future)",children={
-   {id="excavator",name="Excavator",desc="More geodes (future)"},
-   {id="gemologist",name="Gemologist",desc="Gem value +30% (future)"}}}},
+  {id="geologist",name="Geologist",desc="20% gem discovery chance",children={
+   {id="excavator",name="Excavator",desc="Double geode discovery chance"},
+   {id="gemologist",name="Gemologist",desc="Gem value +30%"}}}},
  foraging={
   {id="forester",name="Forester",desc="Wood yield +25%",children={
    {id="lumberjack",name="Lumberjack",desc="Hardwood from trees (future)"},
