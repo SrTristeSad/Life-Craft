@@ -14,6 +14,10 @@ function A.new(kind,slot,day)
     return {kind=kind,slot=slot,born=day,processed=day,fed=0,petted=0,friendship=0,ready=0,last_product=0,grazed=0}
 end
 function A.age(a,day) return math.max(0,day-a.born) end
+function A.visual_scale(a,day)
+    local progress=math.min(1,A.age(a,day)/A.species[a.kind].maturity)
+    return 0.58+0.42*progress
+end
 function A.advance(a,day)
     if day<=a.processed then return end
     local elapsed=day-a.processed

@@ -26,6 +26,14 @@ end
 for _,species in ipairs(A.order) do
     local kind=species
     local cow=kind~="chicken"
+    local function size_animal(self,scale)
+        if self.scale==scale then return end
+        self.scale=scale
+        local box=cow and {-0.55,-0.5,-0.4,0.55,0.8,0.4} or {-0.22,-0.5,-0.22,0.22,0.15,0.22}
+        local selection=cow and {-0.65,-0.5,-0.5,0.65,0.9,0.5} or {-0.3,-0.5,-0.3,0.3,0.3,0.3}
+        for i=1,6 do box[i]=box[i]*scale; selection[i]=selection[i]*scale end
+        self.object:set_properties({visual_size={x=scale,y=scale,z=scale},collisionbox=box,selectionbox=selection})
+    end
     core.register_entity(prefix..kind,{
         initial_properties={physical=true,collide_with_objects=false,static_save=false,
             collisionbox=cow and {-0.55,-0.5,-0.4,0.55,0.8,0.4} or {-0.22,-0.5,-0.22,0.22,0.15,0.22},
@@ -45,7 +53,9 @@ for _,species in ipairs(A.order) do
             self.wait=math.random(2,5)
             self.pose="idle"
             self.pose_time=0
+            size_animal(self,info.scale or 1)
         end,
+        update_growth=size_animal,
         on_deactivate=function(self)
             if self.id and M.active[self.id]==self.object then M.active[self.id]=nil end
         end,
@@ -78,7 +88,7 @@ for _,species in ipairs(A.order) do
                 if self.target then
                     local dx,dz=self.target.x-pos.x,self.target.z-pos.z
                     local length=math.sqrt(dx*dx+dz*dz)
-                    local speed=kind=="chicken" and 0.95 or 0.65
+                    local speed=(kind=="chicken" and 0.95 or 0.65)*(0.75+0.25*(self.scale or 1))
                     if length>0.01 then
                         vx,vz=dx/length*speed,dz/length*speed
                         self.object:set_yaw(core.dir_to_yaw({x=vx,y=0,z=vz})+math.pi)
@@ -120,11 +130,14 @@ core.register_globalstep(function(dt)
                 wanted[id]=true
                 if (not M.active[id] or not M.active[id]:get_pos()) and clear(q) then
                     M.active[id]=nil
-                    core.add_entity(q,prefix..a.kind,core.serialize({owner=p:get_player_name(),slot=a.slot}))
+                    core.add_entity(q,prefix..a.kind,core.serialize({owner=p:get_player_name(),slot=a.slot,scale=A.visual_scale(a,lifecraft_life.day())}))
                 end
                 local obj=M.active[id]
                 local ent=obj and obj:get_luaentity()
-                if ent then ent.home=q end
+                if ent then
+                    ent.home=q
+                    ent:update_growth(A.visual_scale(a,lifecraft_life.day()))
+                end
             end
         end
     end

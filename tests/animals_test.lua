@@ -36,3 +36,15 @@ assert(E.ship(ledger,"egg",2,1,60))
 assert(E.ship(ledger,"milk",1,1,150))
 assert(E.settle(ledger,2)==270)
 print("Livestock and shipping rules passed")
+
+for _,kind in ipairs(A.order) do
+    local baby=A.new(kind,1,10)
+    local maturity=A.species[kind].maturity
+    assert(math.abs(A.visual_scale(baby,10)-0.58)<0.00001)
+    assert(A.visual_scale(baby,9)==A.visual_scale(baby,10))
+    for age=1,maturity do
+        assert(A.visual_scale(baby,10+age)>A.visual_scale(baby,9+age))
+    end
+    assert(A.visual_scale(baby,10+maturity)==1)
+    assert(A.visual_scale(baby,100)==1)
+end
