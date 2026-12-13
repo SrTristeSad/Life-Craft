@@ -1,5 +1,6 @@
 local N=lifecraft_npcs
 local R=N.rules
+local A=N.activities
 local L=lifecraft_life
 local P=dofile(core.get_modpath("lifecraft_npcs").."/route_rules.lua")
 local M=lifecraft_world.layout
@@ -58,6 +59,7 @@ function N.hold(id,p)
     if not q or not p:get_pos() or vector.distance(q,p:get_pos())>4 then return end
     local e=obj:get_luaentity()
     if e then
+        if N.end_encounter then N.end_encounter(id) end
         e.talkers=e.talkers or {}
         e.talkers[p:get_player_name()]=core.get_us_time()/1000000+25
     end
@@ -87,7 +89,7 @@ local function same(a,b)
 end
 core.register_entity(entity,{
     initial_properties={physical=true,collide_with_objects=false,collisionbox={-0.29,-0.5,-0.29,0.29,1.27,0.29},
-        selectionbox={-0.42,-0.5,-0.36,0.42,1.27,0.36},visual="mesh",mesh="lc_villager.obj",
+        selectionbox={-0.42,-0.5,-0.36,0.42,1.27,0.36},visual="mesh",mesh="lc_mira.b3d",
         textures={"blank.png"},visual_size={x=1,y=1,z=1},static_save=false,pointable=true,
         stepheight=0.6,automatic_face_movement_dir=0,automatic_face_movement_max_rotation_per_sec=360,
     },
@@ -96,14 +98,19 @@ core.register_entity(entity,{
         if not v or (N.active[id] and N.active[id]:get_pos()) then self.object:remove(); return end
         self.id=id
         N.active[id]=self.object
-        self.object:set_properties({mesh="lc_"..id..".obj",textures={textures[id]},nametag=v.name,nametag_color="#F1E9D4"})
+        self.object:set_properties({mesh="lc_"..id..".b3d",textures={textures[id]},nametag=v.name,nametag_color="#F1E9D4"})
         self.object:set_acceleration({x=0,y=-9.81,z=0})
         self.repath=0
         self.stuck=0
         self.talkers={}
+        self.animation="idle"
+        self.object:set_animation(A.frames.idle,A.speed.idle,0,true)
     end,
     on_deactivate=function(self)
-        if self.id and N.active[self.id]==self.object then N.active[self.id]=nil end
+        if self.id and N.active[self.id]==self.object then
+            if N.end_encounter then N.end_encounter(self.id) end
+            N.active[self.id]=nil
+        end
     end,
     on_rightclick=function(self,p)
         if self.id and p and p:is_player() then N.talk(p,self.id) end
@@ -124,12 +131,26 @@ core.register_entity(entity,{
                 self.status=label
                 self.object:set_properties({nametag=R.villagers[self.id].name.." | "..label})
             end
+            local mode=A.animation(label)
+            if self.animation~=mode then
+                self.animation=mode
+                self.object:set_animation(A.frames[mode],A.speed[mode],0.12,true)
+            end
         end
         if talking(self,pos) then mark("Talking"); halt(self.object); self.last_pos=nil; return end
+        local partner,other
+        if N.encounter_partner then partner,other=N.encounter_partner(self.id) end
+        if partner and other then
+            mark("Chatting with "..R.villagers[partner].name)
+            halt(self.object)
+            local direction={x=other.x-pos.x,y=0,z=other.z-pos.z}
+            if direction.x~=0 or direction.z~=0 then self.object:set_yaw(core.dir_to_yaw(direction)) end
+            self.last_pos=nil
+            return
+        end
         if vector.distance(pos,target)<0.4 then
             mark(state); halt(self.object); self.route=nil; self.last_pos=nil; self.stuck=0; return
         end
-        mark("Walking")
         self.repath=math.max(0,self.repath-dt)
         if self.last_pos and self.route then
             local dx,dz=pos.x-self.last_pos.x,pos.z-self.last_pos.z
@@ -161,6 +182,7 @@ core.register_entity(entity,{
             if clear==false then self.route=nil; self.repath=0.5 end
             return
         end
+        mark("Walking")
         local dx,dz=q.x-pos.x,q.z-pos.z
         local distance=math.sqrt(dx*dx+dz*dz)
         local speed=math.min(2.4,distance/math.max(dt,0.03))

@@ -21,3 +21,6 @@ jobs:
 
       - name: Verify generated player assets
         run: node tools/generate_player.mjs --check
+
+      - name: Verify generated villager assets
+        run: node tools/generate_villagers.mjs --check

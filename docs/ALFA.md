@@ -1,4 +1,4 @@
-# Life Craft 0.0.38 — candidata a alfa
+# Life Craft 0.0.39 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -43,3 +43,6 @@ O Luanti 5.16.1 concluiu 295 verificacoes na primeira abertura e 272 na reabertu
 
 ## Rotinas da cidade
 Os cinco moradores agora alternam passeios em dias pares e impares, antecipam o deslocamento para o trabalho e permanecem em locais internos durante o mau tempo. Festivais e horarios comerciais continuam iguais. O painel Social mostra a atividade e a posicao atual dos conhecidos quando carregados, ou o destino previsto pela rotina. Rotas urbanas usam A* em uma grade de quatro vizinhos e respeitam os edificios, decoracao e obstaculos carregados; nao atravessam blocos descarregados. A conversa interrompe a caminhada temporariamente. As rotas e criacao de entidades sao testadas no servidor; a animacao e a movimentacao observada em jogo ainda exigem validacao do cliente.
+
+## Animacoes e encontros dos moradores
+Os cinco modelos OBJ originais sao preservados como fonte editavel e convertidos em B3D articulado, com animacoes de descanso, caminhada, trabalho e conversa. Os movimentos de trabalho variam por profissao. Moradores presentes e em lazer podem conversar por cinco segundos se estiverem proximos e sem parede entre eles; cada dupla registra no maximo um encontro por dia. Conversar com o jogador tem prioridade. Nao ha economia autonoma nem mudanca de amizade por esses encontros. A renderizacao e a movimentacao devem ser verificadas no cliente. Todos os tres workflows da versao 0.0.38 passaram.
