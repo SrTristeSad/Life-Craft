@@ -26,9 +26,11 @@ local extra={"tulip","sunflower","blueberry","cranberry"}
 local honey=G.honey_order
 local artisan_pages={{},{}}
 for i,key in ipairs(A.product_order) do artisan_pages[math.floor((i-1)/6)+1][#artisan_pages[math.floor((i-1)/6)+1]+1]=key end
+local fish_pages={{},{}}
+for i,key in ipairs(F.order) do local page=fish_pages[math.floor((i-1)/6)+1]; page[#page+1]=key end
 local function ship_order(page)
-    if page==9 then return extra elseif page==10 then return honey elseif page==11 then return {"wool","goat_milk","truffle"} elseif page==12 then return artisan_pages[2] end
-    return page>=5 and quality_pages[page-4] or page==4 and artisan_pages[1] or page==3 and bars or page==2 and F.order or shipping
+    if page==9 then return extra elseif page==10 then return honey elseif page==11 then return {"wool","goat_milk","truffle"} elseif page==12 then return artisan_pages[2] elseif page==13 then return fish_pages[2] elseif page==14 then return F.trap_order end
+    return page>=5 and quality_pages[page-4] or page==4 and artisan_pages[1] or page==3 and bars or page==2 and fish_pages[1] or shipping
 end
 local function seeds(page)
     local available={}
@@ -92,7 +94,7 @@ local function sale_price(p,key)
     if key=="apple" then return L.profession_rules.crop_price(E.prices.apple.sale,L.has_profession(p,"farming","tiller")) end
     if A.products[key] then return A.price(key,L.has_profession(p,"farming","artisan")) end
     if bar_labels[key] then return math.floor(E.prices[key].sale*(L.has_profession(p,"mining","blacksmith") and 1.5 or 1)) end
-    if F.fish[key] then
+    if F.fish[key] or F.trap_goods[key] then
         return F.price(E.prices[key].sale,L.has_profession(p,"fishing","fisher"),L.has_profession(p,"fishing","angler"))
     end
     if labels[key] then
@@ -102,7 +104,7 @@ local function sale_price(p,key)
     return L.profession_rules.crop_price(E.prices[key].sale,L.has_profession(p,"farming","tiller"))
 end
 local function show(p,id,msg,page)
-    page=math.max(1,math.min(12,math.floor(page or 1)))
+    page=math.max(1,math.min(14,math.floor(page or 1)))
     if id=="shop" then local _,pages=seeds(1); page=math.min(page,pages) end
     if not nearby(p,id) then return end
     local a=account(p)
@@ -139,6 +141,7 @@ local function show(p,id,msg,page)
         s[#s+1]="label[0.5,1.4;Payment arrives tomorrow.]"
         s[#s+1]="button[4.0,1.1;1.25,0.65;page_farm;Farm]button[5.3,1.1;1.25,0.65;page_fish;Fish]button[6.6,1.1;1.25,0.65;page_bars;Bars]button[7.9,1.1;1.6,0.65;page_artisan;Artisan]button[9.55,1.1;1.8,0.65;page_quality;Quality]"
         s[#s+1]="button[5.6,7;1.8,0.65;page_animals;Animals]button[7.6,7;1.8,0.65;page_extra;New crops]button[9.6,7;1.6,0.65;page_honey;Honey]"
+        if page==2 or page==13 or page==14 then s[#s+1]="button[0.5,7;3.8,0.65;fish_next;Fishing page "..(page==2 and 1 or page==13 and 2 or 3).."/3]" end
         if page==4 or page==12 then s[#s+1]="button[0.5,7;3.8,0.65;artisan_next;Artisan page "..(page==4 and 1 or 2).."/2]" end
         if page>=5 and page<=8 then s[#s+1]="button[0.5,7.0;3,0.65;quality_next;Quality page "..(page-4).."/4]" end
         for i,key in ipairs(ship_order(page)) do
@@ -150,11 +153,11 @@ local function show(p,id,msg,page)
                 if stack:get_name()==prefix..key then count=count+stack:get_count() end
             end
             s[#s+1]="item_image[0.5,"..y..";0.7,0.7;"..prefix..key.."]"
-            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc((quality_label or (A.products[key] and A.products[key].label) or bar_labels[key] or labels[key] or (F.fish[key] and F.fish[key].label) or L.rules.crops[key].label).." - "..sale_price(p,key).."g | Owned: "..count).."]"
+            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc((quality_label or (A.products[key] and A.products[key].label) or bar_labels[key] or labels[key] or (F.fish[key] and F.fish[key].label) or (F.trap_goods[key] and F.trap_goods[key].label) or L.rules.crops[key].label).." - "..sale_price(p,key).."g | Owned: "..count).."]"
             s[#s+1]="button[7.2,"..y..";1.8,0.7;ship_"..key.."_1;Ship 1]"
             s[#s+1]="button[9.2,"..y..";2,0.7;ship_"..key.."_all;Ship all]"
         end
-        if a.last_sale>0 and page<5 and page~=4 then s[#s+1]="label[0.5,7.1;Last shipment paid: "..a.last_sale.."g]" end
+        if a.last_sale>0 and page<5 and page~=4 and page~=2 then s[#s+1]="label[0.5,7.1;Last shipment paid: "..a.last_sale.."g]" end
     end
     if msg then s[#s+1]="label[0.5,7.8;"..esc(msg).."]" end
     s[#s+1]="button_exit[9.2,8.3;2,0.75;close;Close]"
@@ -171,8 +174,8 @@ core.register_on_player_receive_fields(function(p,name,fields)
     if id=="shop" and fields.seed_next then
         local _,pages=seeds(1); show(p,id,nil,session.page%pages+1); return true
     end
-    if id=="shipping" and (fields.artisan_next or fields.page_animals or fields.page_extra or fields.page_honey or fields.page_farm or fields.page_fish or fields.page_bars or fields.page_artisan or fields.page_quality or fields.quality_next) then
-        show(p,id,nil,fields.artisan_next and (session.page==12 and 4 or 12) or fields.page_animals and 11 or fields.page_extra and 9 or fields.page_honey and 10 or fields.quality_next and (session.page==8 and 5 or session.page+1) or fields.page_quality and 5 or fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
+    if id=="shipping" and (fields.fish_next or fields.artisan_next or fields.page_animals or fields.page_extra or fields.page_honey or fields.page_farm or fields.page_fish or fields.page_bars or fields.page_artisan or fields.page_quality or fields.quality_next) then
+        show(p,id,nil,fields.fish_next and (session.page==2 and 13 or session.page==13 and 14 or 2) or fields.artisan_next and (session.page==12 and 4 or 12) or fields.page_animals and 11 or fields.page_extra and 9 or fields.page_honey and 10 or fields.quality_next and (session.page==8 and 5 or session.page+1) or fields.page_quality and 5 or fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
     end
     local inv=p:get_inventory()
     local a=account(p)

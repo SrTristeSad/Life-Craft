@@ -1,0 +1,20 @@
+local F=dofile("mods/lifecraft_life/fishing_rules.lua")
+local E=dofile("mods/lifecraft_life/economy_rules.lua")
+local C=dofile("mods/lifecraft_life/craft_rules.lua")
+assert(#F.order==12 and #F.trap_order==5)
+assert(F.rods.iron_rod.range>F.rods.copper_rod.range)
+assert(F.wait(4,"copper_rod",true)<F.wait(4,"copper_rod",false))
+assert(F.wait(4,"fishing_rod",true)==4)
+assert(F.width(4,3,F.rods.iron_rod.bonus)>F.width(4,3))
+assert(F.treasure(0.04,false) and not F.treasure(0.06,false) and F.treasure(0.06,true))
+assert(F.trap_catch("lake",0.1,false)=="water_debris")
+assert(F.trap_catch("lake",0.1,true)=="crayfish")
+assert(F.trap_catch("sea",0.99,false)=="lobster")
+assert(not F.trap_catch("road",0.1,true))
+assert(F.trap_ready(3,3) and not F.trap_ready(2,3) and not F.trap_ready(3,0))
+for _,key in ipairs(F.trap_order) do assert(E.prices[key].sale==F.trap_goods[key].price) end
+local trap
+for _,r in ipairs(C.recipes) do if r.id=="crab_pot" then trap=r end end
+assert(trap and C.effective(trap,true).ingredients.wood==25 and C.effective(trap,false).ingredients.wood==40)
+assert(trap.ingredients.iron_bar==3)
+print("Fishing gear, trap catches and profession checks passed")

@@ -23,6 +23,17 @@ end
 C.recipes[#C.recipes+1]={id="bee_house",label="Bee house",skill="farming",level=3,output="bee_house",count=1,ingredients={wood=40,coal=8,iron_bar=1}}
 C.recipes[#C.recipes+1]={id="pasture_grass",label="Pasture grass",skill="farming",level=1,output="pasture_grass",count=3,ingredients={fiber=2}}
 C.recipes[#C.recipes+1]={id="fence",label="Wooden fence",skill="foraging",level=0,output="fence",count=2,ingredients={wood=2}}
+C.recipes[#C.recipes+1]={id="bait",label="Fishing bait",skill="fishing",level=1,output="bait",count=5,ingredients={fiber=2}}
+C.recipes[#C.recipes+1]={id="copper_rod",label="Copper fishing rod",skill="fishing",level=2,output="copper_rod",count=1,ingredients={wood=20,copper_bar=2}}
+C.recipes[#C.recipes+1]={id="iron_rod",label="Iron fishing rod",skill="fishing",level=5,output="iron_rod",count=1,ingredients={wood=25,iron_bar=3}}
+C.recipes[#C.recipes+1]={id="crab_pot",label="Crab pot",skill="fishing",level=3,output="crab_pot",count=1,ingredients={wood=40,iron_bar=3}}
+function C.effective(recipe,trapper)
+    if recipe.id~="crab_pot" or not trapper then return recipe end
+    local r={}
+    for k,v in pairs(recipe) do r[k]=v end
+    r.ingredients={wood=25,copper_bar=2}
+    return r
+end
 function C.unlocked(recipe,level) return level>=recipe.level end
 function C.has_materials(recipe,counts)
     for item,n in pairs(recipe.ingredients) do if (counts[item] or 0)<n then return false end end

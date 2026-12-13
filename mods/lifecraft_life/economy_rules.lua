@@ -13,6 +13,8 @@ local E={starting_gold=500,prices={
     mayonnaise={sale=190},cheese={sale=230},turnip_pickles={sale=120},potato_pickles={sale=210},tomato_jam={sale=180},pumpkin_pickles={sale=690},
     goat_cheese={sale=400},cranberry_jam={sale=220},cloth={sale=470},truffle_oil={sale=1065},apple_cider={sale=300},blueberry_juice={sale=160},
     carp={sale=30}, perch={sale=55}, trout={sale=65}, sardine={sale=40}, tuna={sale=100}, flounder={sale=100},
+    catfish={sale=200},pike={sale=100},salmon={sale=125},eel={sale=185},red_snapper={sale=90},halibut={sale=110},
+    crayfish={sale=75},snail={sale=65},crab={sale=100},shrimp={sale=60},lobster={sale=150},
 }}
 function E.new() return {gold=E.starting_gold,pending=0,due=0,last_sale=0} end
 function E.settle(a,day)

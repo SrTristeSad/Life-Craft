@@ -26,10 +26,10 @@ P.trees={
  fishing={
   {id="fisher",name="Fisher",desc="Fish value +25%",children={
    {id="angler",name="Angler",desc="Fish value +50%"},
-   {id="pirate",name="Pirate",desc="20% chance of bonus stone treasure"}}},
-  {id="trapper",name="Trapper",desc="Cheaper crab pots (future)",children={
-   {id="mariner",name="Mariner",desc="No trash in crab pots (future)"},
-   {id="luremaster",name="Luremaster",desc="Crab pots need no bait (future)"}}}},
+   {id="pirate",name="Pirate",desc="20% chance of treasure"}}},
+  {id="trapper",name="Trapper",desc="Cheaper crab pots",children={
+   {id="mariner",name="Mariner",desc="No trash in crab pots"},
+   {id="luremaster",name="Luremaster",desc="Crab pots need no bait"}}}},
  combat={
   {id="fighter",name="Fighter",desc="Damage +10%",children={
    {id="brute",name="Brute",desc="Damage +15%"},

@@ -77,6 +77,7 @@ local function counts(inv)
     return out
 end
 local function craft(p,r)
+    r=C.effective(r,L.has_profession(p,"fishing","trapper"))
     if not C.unlocked(r,L.skill_level(p,r.skill)) then return "Recipe locked." end
     local inv=p:get_inventory()
     if not C.has_materials(r,counts(inv)) then return "Missing materials." end
@@ -118,7 +119,7 @@ local function show(p,msg,page)
     local materials=counts(inv)
     local form={"formspec_version[4]size[12,8.8]label[0.5,0.4;Crafting]"}
     for i=(page-1)*page_size+1,math.min(page*page_size,#C.recipes) do
-        local r=C.recipes[i]
+        local r=C.effective(C.recipes[i],L.has_profession(p,"fishing","trapper"))
         local y=0.9+((i-1)%page_size)*1.25
         local level=L.skill_level(p,r.skill)
         local ready=C.unlocked(r,level)

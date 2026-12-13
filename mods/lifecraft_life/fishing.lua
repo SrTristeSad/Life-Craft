@@ -4,6 +4,7 @@ local P="lifecraft_life:"
 local W="lifecraft_world:"
 local sessions={}
 local rod=P.."fishing_rod"
+local function rod_key(stack) return stack:get_name():match("^lifecraft_life:(.+)$") end
 local function sprite(rows,colors)
     local data={}
     for _,row in ipairs(rows) do for x=1,#row do
@@ -38,9 +39,9 @@ local function water_at(pos)
 end
 local function valid(p,s)
     local pos=p:get_pos()
-    return pos and p:get_wielded_item():get_name()==rod
+    return pos and rod_key(p:get_wielded_item())==s.rod
         and vector.distance(pos,s.origin)<=2
-        and vector.distance(pos,s.water)<=13
+        and vector.distance(pos,s.water)<=F.rods[s.rod].range+1
         and water_at(s.water)==s.kind
 end
 local function display(p,s,text)
@@ -72,9 +73,10 @@ local function landed(p,s)
     if not inv:room_for_item("main",stack) then clear(p,"Inventory full; fish released."); return end
     inv:add_item("main",stack)
     L.add_xp(p,"fishing",fish.xp)
-    if L.has_profession(p,"fishing","pirate") and math.random(5)==1 then
-        local treasure=ItemStack(P.."stone 3")
-        if inv:room_for_item("main",treasure) then inv:add_item("main",treasure); message(p,"Found treasure: 3 stone.") end
+    local key,count=F.treasure(math.random(),L.has_profession(p,"fishing","pirate"))
+    if key then
+        local treasure=ItemStack(P..key.." "..count)
+        if inv:room_for_item("main",treasure) then inv:add_item("main",treasure); message(p,"Found treasure: "..count.." "..key..".") end
     end
     clear(p,"Caught "..fish.label.."! +"..fish.xp.." fishing XP.")
 end
@@ -87,7 +89,7 @@ local function use(stack,p,pointed)
         if s.phase=="waiting" then clear(p,"Reeled in too early."); return stack end
         if s.phase=="bite" then
             s.phase="reeling"; s.hits=0; s.misses=0
-            s.width=F.width(L.skill_level(p,"fishing"),F.fish[s.fish].difficulty)
+            s.width=F.width(L.skill_level(p,"fishing"),F.fish[s.fish].difficulty,F.rods[s.rod].bonus)
             target(s)
             display(p,s,"Reel when | crosses =\n"..bar(s))
             return stack
@@ -99,10 +101,19 @@ local function use(stack,p,pointed)
         else target(s) end
         return stack
     end
-    if not pointed or pointed.type~="node" then return stack end
-    local q=pointed.under
+    local key=rod_key(stack)
+    local def=F.rods[key]
     local pos=p:get_pos()
-    if not pos or vector.distance(pos,q)>12 then return stack end
+    if not def or not pos then return stack end
+    local q=pointed and pointed.type=="node" and pointed.under or nil
+    -- Liquids may not be returned by the standard pointed thing; raycast with liquids enabled.
+    if not q or not water_at(q) then
+        local eye=vector.add(pos,{x=0,y=1.47,z=0})
+        local ray=core.raycast(eye,vector.add(eye,vector.multiply(p:get_look_dir(),def.range)),false,true)
+        local hit=ray:next()
+        q=hit and hit.type=="node" and hit.under or nil
+    end
+    if not q or vector.distance(pos,q)>def.range then return stack end
     local kind=water_at(q)
     if not kind then message(p,"Cast into the lake or sea."); return stack end
     local feet=core.get_node_or_nil(vector.round(pos))
@@ -110,18 +121,24 @@ local function use(stack,p,pointed)
     local available=F.available(kind,L.season(),L.minute())
     if #available==0 then message(p,"No fish are biting at this time."); return stack end
     if not L.spend(p,L.skill_cost(p,"fishing",4)) then return stack end
-    s={origin=vector.new(pos),water=vector.new(q),kind=kind,fish=available[math.random(#available)],
-        phase="waiting",elapsed=0,wait=math.random(25,60)/10,hud=nil}
+    local bait=false
+    if def.bait then bait=p:get_inventory():remove_item("main",P.."bait"):get_count()==1 end
+    s={origin=vector.new(pos),water=vector.new(q),kind=kind,fish=available[math.random(#available)],rod=key,
+        phase="waiting",elapsed=0,wait=F.wait(math.random(25,60)/10,key,bait),hud=nil}
     sessions[name]=s
     display(p,s,"Fishing... wait for a bite.")
     return stack
 end
-core.register_tool(rod,{
-    description="Fishing rod",inventory_image=sprite({
+for key,def in pairs(F.rods) do
+local color=key=="copper_rod" and {194,113,68} or key=="iron_rod" and {147,166,178} or {145,95,51}
+core.register_tool(P..key,{
+    description=def.label,inventory_image=sprite({
         ".....bb.","....b.s.","...b..s.","..b...s.",".b....s.","b.....s.","......r.","......r."
-    },{b={145,95,51},s={199,207,212},r={197,67,58}}),
-    range=12,liquids_pointable=true,on_use=use,on_place=use,
+    },{b=color,s={199,207,212},r={197,67,58}}),
+    range=def.range,liquids_pointable=true,on_use=use,on_place=use,
 })
+end
+core.register_craftitem(P.."bait",{description="Fishing bait",inventory_image=sprite({"........","........","...rr...","..r..r..","..r..r..","...rr...","....r...","........"},{r={189,101,76}})})
 local refresh=0
 core.register_globalstep(function(dt)
     refresh=refresh+dt
