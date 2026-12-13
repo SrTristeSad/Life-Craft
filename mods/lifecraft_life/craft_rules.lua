@@ -33,6 +33,7 @@ C.recipes[#C.recipes+1]={id="gold_sword",label="Gold sword",skill="combat",level
 C.recipes[#C.recipes+1]={id="ruby_ring",label="Ruby ring",skill="combat",level=5,output="ruby_ring",count=1,ingredients={gold_bar=1,ruby=1}}
 C.recipes[#C.recipes+1]={id="emerald_ring",label="Emerald ring",skill="combat",level=6,output="emerald_ring",count=1,ingredients={gold_bar=1,emerald=1}}
 C.recipes[#C.recipes+1]={id="amethyst_ring",label="Amethyst ring",skill="combat",level=3,output="amethyst_ring",count=1,ingredients={copper_bar=2,amethyst=1}}
+C.recipes[#C.recipes+1]={id="tree_tapper",label="Tree tapper",skill="foraging",level=3,output="tree_tapper",count=1,ingredients={wood=40,copper_bar=2}}
 function C.effective(recipe,trapper)
     if recipe.id~="crab_pot" or not trapper then return recipe end
     local r={}

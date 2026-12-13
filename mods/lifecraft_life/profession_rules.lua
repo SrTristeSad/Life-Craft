@@ -18,11 +18,11 @@ P.trees={
    {id="gemologist",name="Gemologist",desc="Gem value +30%"}}}},
  foraging={
   {id="forester",name="Forester",desc="Wood yield +25%",children={
-   {id="lumberjack",name="Lumberjack",desc="Hardwood from trees (future)"},
-   {id="tapper",name="Tapper",desc="Syrup value +25% (future)"}}},
-  {id="gatherer",name="Gatherer",desc="20% chance of double wild herbs",children={
-   {id="botanist",name="Botanist",desc="Highest forage quality (future)"},
-   {id="tracker",name="Tracker",desc="Forage indicators (future)"}}}},
+   {id="lumberjack",name="Lumberjack",desc="Extra hardwood from all trees"},
+   {id="tapper",name="Tapper",desc="Tree sap value +25%"}}},
+  {id="gatherer",name="Gatherer",desc="20% chance of double wild forage",children={
+   {id="botanist",name="Botanist",desc="Seasonal forage sale value +50%"},
+   {id="tracker",name="Tracker",desc="Locate nearby forage with /forage"}}}},
  fishing={
   {id="fisher",name="Fisher",desc="Fish value +25%",children={
    {id="angler",name="Angler",desc="Fish value +50%"},

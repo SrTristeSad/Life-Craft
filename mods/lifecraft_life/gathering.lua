@@ -40,7 +40,7 @@ local function reward(p,key,count,skill,xp,cost)
         core.chat_send_player(p:get_player_name(),"Inventory full.")
         return false
     end
-    if cost>0 and not L.spend(p,L.tool_cost(p,skill,cost)) then return false end
+    if cost>0 and not L.spend(p,L.tool_cost(p,skill,cost,p:get_wielded_item())) then return false end
     inv:add_item("main",stack)
     L.add_xp(p,skill,xp)
     return true
@@ -62,6 +62,7 @@ local function chop_tree(p,pos)
     if not h then return end -- not a procedural tree
     local y=M.height(pos.x,pos.z)
     if pos.y<=y or pos.y>y+h then return end
+    if L.tree_has_tapper and L.tree_has_tapper(pos.x,y+1,pos.z) then core.chat_send_player(p:get_player_name(),"Remove the tapper before chopping this tree."); return end
     local nodes={}
     local trunks=0
     for dy=1,h do
@@ -82,6 +83,11 @@ local function chop_tree(p,pos)
         end end
     end
     if reward(p,"wood",trunks*2,"foraging",12,6) then
+        local extra=L.forest_rules.hardwood(L.forest_rules.tree_type(M,pos.x,pos.z),L.has_profession(p,"foraging","lumberjack"))
+        if extra>0 then
+            local leftover=p:get_inventory():add_item("main",ItemStack(P.."hardwood "..extra))
+            if not leftover:is_empty() then core.add_item(pos,leftover) end
+        end
         for _,q in ipairs(nodes) do core.remove_node(q) end
         if L.schedule_renewal then L.schedule_renewal("tree",{x=pos.x,y=y+1,z=pos.z},p:get_player_name()) end
     end
