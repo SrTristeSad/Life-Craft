@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Run with Docker on Linux (including GitHub Actions). Never writes to real saves.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+tmp="$(mktemp -d)"
+name="lifecraft-smoke-$$"
+image="${LUANTI_IMAGE:-ghcr.io/luanti-org/luanti:5.16.1}"
+log="${LIFECRAFT_SMOKE_LOG:-$root/smoke.log}"
+cleanup() {
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+mkdir -p "$tmp/data/.minetest/games/lifecraft" "$tmp/data/.minetest/worlds/smoke" "$tmp/config"
+game="$tmp/data/.minetest/games/lifecraft"
+cp "$root/game.conf" "$root/minetest.conf" "$game/"
+cp -a "$root/mods" "$game/mods"
+cp -a "$root/tools/smoke_mod" "$game/mods/lifecraft_smoke"
+cat "$root/minetest.conf" > "$tmp/config/minetest.conf"
+printf '\nserver_announce = false\nport = 30000\nmax_users = 1\n' >> "$tmp/config/minetest.conf"
+printf 'gameid = lifecraft\nbackend = sqlite3\nplayer_backend = sqlite3\nauth_backend = sqlite3\n' > "$tmp/data/.minetest/worlds/smoke/world.mt"
+# Official image uses uid 30000. Use caller uid on the isolated CI files
+# so cleanup can remove the SQLite world, even when running without sudo.
+chmod 755 "$tmp" "$tmp/config"
+docker pull "$image"
+set +e
+timeout 180s docker run --name "$name" --rm --user "$(id -u):$(id -g)" \
+    --network none -v "$tmp/data:/var/lib/minetest" -v "$tmp/config:/etc/minetest:ro" \
+    "$image" --config /etc/minetest/minetest.conf --gameid lifecraft --worldname smoke 2>&1 | tee "$log"
+status=${PIPESTATUS[0]}
+set -e
+if [ "$status" -ne 0 ]; then echo "Luanti exited with status $status"; exit "$status"; fi
+grep -q 'LIFECRAFT_SMOKE_PASS' "$log" || { echo "Smoke test did not reach completion"; exit 1; }
+if grep -Eq 'ERROR\[|LIFECRAFT_SMOKE:|AsyncErr:|ModError:' "$log"; then
+    echo "Engine reported an error; inspect $log"; exit 1
+fi

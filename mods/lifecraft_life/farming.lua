@@ -41,7 +41,8 @@ end
 core.register_node(dry,{description="Tilled soil",tiles={soiltex({137,88,55},{103,60,37})},groups={crumbly=2,lc_soil=1},drop="lifecraft_world:dirt"})
 core.register_node(wet,{description="Watered soil",tiles={soiltex({91,63,46},{64,45,33})},groups={crumbly=2,lc_soil=1},drop="lifecraft_world:dirt"})
 local function allowed(p,player)
-    return p and player and player:is_player() and not core.is_protected(p,player:get_player_name())
+    return p and player and player:is_player() and player:get_pos()
+        and vector.distance(p,player:get_pos())<=6 and not core.is_protected(p,player:get_player_name())
 end
 local function farm(p)
     return lifecraft_world.layout.zone(p.x,p.z)=="farm"
@@ -113,7 +114,7 @@ function L.irrigate(pos,owner)
     end
 end
 local function harvest(pos,node,player,itemstack)
-    if not allowed(pos,player) then return itemstack end
+    if not allowed(pos,player) or not allowed(below(pos),player) then return itemstack end
     local key,progress,target=update_crop(pos)
     if not key or progress<target then return itemstack end
     local inv=player:get_inventory()
@@ -195,7 +196,7 @@ local function hoe(stack,p,pointed)
     if not pointed or pointed.type~="node" then return stack end
     local pos=pointed.under
     if core.get_node(pos).name=="lifecraft_world:artifact_spot" and L.excavate then L.excavate(p,pos); return stack end
-    if not allowed(pos,p) or not farm(pos) then return stack end
+    if not allowed(pos,p) or not allowed(above(pos),p) or not farm(pos) then return stack end
     local n=core.get_node(pos).name
     if (n=="lifecraft_world:grass" or n=="lifecraft_world:dirt") and core.get_node(above(pos)).name=="air" and L.spend(p,L.tool_cost(p,"farming",2,stack)) then
         core.set_node(pos,{name=dry})
@@ -206,7 +207,7 @@ local function water(stack,p,pointed)
     if not pointed or pointed.type~="node" then return stack end
     local pos=pointed.under
     if read_crop(pos) or core.get_node(pos).name==prefix.."withered" then pos=below(pos) end
-    if not allowed(pos,p) or not farm(pos) then return stack end
+    if not allowed(pos,p) or not allowed(above(pos),p) or not farm(pos) then return stack end
     update_soil(pos)
     local n=core.get_node(pos).name
     if n==dry and L.spend(p,L.tool_cost(p,"farming",2,stack)) then

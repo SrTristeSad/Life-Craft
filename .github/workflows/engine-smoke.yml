@@ -1,0 +1,19 @@
+name: Luanti engine smoke
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start official Luanti and validate disposable world
+        run: bash tools/smoke.sh
+      - name: Preserve engine log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luanti-smoke-log
+          path: smoke.log
+          if-no-files-found: ignore
