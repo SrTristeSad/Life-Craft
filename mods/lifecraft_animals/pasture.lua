@@ -113,12 +113,16 @@ core.register_node(":"..P.."hay_trough",{
 })
 
 -- Search only loaded equipment; ownership and stock are checked again on arrival.
-function M.find_feeder(owner,cell,allowed)
-    local nodes=core.find_nodes_in_area({x=cell.x-6,y=9,z=cell.z-6},{x=cell.x+6,y=9,z=cell.z+6},{P.."hay_trough"})
+local function water_stock(pos)
+    local meta=core.get_meta(pos)
+    return A.water_stock(tonumber(meta:get_string("water")),true)
+end
+function M.find_feeder(owner,cell,allowed,water)
+    local nodes=core.find_nodes_in_area({x=cell.x-6,y=9,z=cell.z-6},{x=cell.x+6,y=9,z=cell.z+6},{P..(water and "water_trough_full" or "hay_trough")})
     local best,path
     for _,pos in ipairs(nodes) do
         local meta=core.get_meta(pos)
-        if meta:get_string("owner")==owner and meta:get_int("hay")>0 and not core.is_protected(pos,owner) then
+        if meta:get_string("owner")==owner and (water and water_stock(pos)>0 or not water and meta:get_int("hay")>0) and not core.is_protected(pos,owner) then
             for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
                 local goal={x=pos.x+d[1],y=9,z=pos.z+d[2]}
                 if allowed(goal) then
@@ -153,10 +157,28 @@ for _,full in ipairs({false,true}) do
         node_box={type="fixed",fixed=boxes},groups={dig_immediate=3,not_in_creative_inventory=full and 1 or 0},
         drop=P.."water_trough",on_place=equipment_place,after_place_node=placed,can_dig=owned,
         on_rightclick=function(pos,node,player,stack)
-            if owned(pos,player) and not full and stack:get_name()==P.."watering_can" then
+            if owned(pos,player) and stack:get_name()==P.."watering_can" then
                 core.swap_node(pos,{name=P.."water_trough_full",param2=node.param2})
+                local meta=core.get_meta(pos)
+                meta:set_int("water",A.water_capacity)
+                meta:set_string("infotext","Water: "..A.water_capacity.."/"..A.water_capacity)
             end
             return stack
         end,
     })
+end
+
+function M.consume_water(player,kind,slot,pos)
+    local node=core.get_node_or_nil(pos)
+    if not node or node.name~=P.."water_trough_full" then return false end
+    local meta=core.get_meta(pos)
+    local owner=player:get_player_name()
+    local stock=water_stock(pos)
+    if stock<=0 or meta:get_string("owner")~=owner or core.is_protected(pos,owner) then return false end
+    if not M.drink_one(player,kind,slot,pos) then return false end
+    stock=stock-1
+    meta:set_int("water",stock)
+    meta:set_string("infotext","Water: "..stock.."/"..A.water_capacity)
+    if stock==0 then core.swap_node(pos,{name=P.."water_trough",param2=node.param2}) end
+    return true
 end

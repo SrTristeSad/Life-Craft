@@ -76,7 +76,8 @@ for _,species in ipairs(A.order) do
             local home=self.home or A.position(kind,self.slot)
             local velocity=self.object:get_velocity()
             self.feeding=math.max(0,(self.feeding or 0)-dt)
-            local activity=A.activity(lifecraft_life.minute(),self.feeding)
+            self.drinking=math.max(0,(self.drinking or 0)-dt)
+            local activity=A.activity(lifecraft_life.minute(),math.max(self.feeding,self.drinking))
             local shelter=A.position(kind,self.slot)
             local function allowed(q)
                 if q.y~=9 or not clear(q) then return false end
@@ -90,11 +91,15 @@ for _,species in ipairs(A.order) do
             end
             local returning=vector.distance(cell,home)>2 and
                 (not A.pasture(cell,kind) or not A.pasture(home,kind))
-            if self.feeder and not self.hungry then self.feeder=nil; self.path=nil; self.target=nil end
+            if self.feeder and not (self.water_goal and self.thirsty or not self.water_goal and self.hungry) then self.feeder=nil; self.path=nil; self.target=nil end
             if self.feeder and vector.distance(pos,self.feeder)<=1.6 then
                 local player=core.get_player_by_name(self.owner)
-                if player and M.consume_feeder(player,kind,self.slot,self.feeder) then
-                    self.hungry=false; activity="eat"
+                if player then
+                    if self.water_goal then
+                        if M.consume_water(player,kind,self.slot,self.feeder) then self.thirsty=false; activity="eat" end
+                    elseif M.consume_feeder(player,kind,self.slot,self.feeder) then
+                        self.hungry=false; activity="eat"
+                    end
                 end
                 self.feeder=nil; self.path=nil; self.target=nil; self.wait=2
             end
@@ -111,8 +116,13 @@ for _,species in ipairs(A.order) do
                         local q={x=shelter.x+math.random(-1,1),y=9,z=shelter.z+math.random(-1,1)}
                         if allowed(q) then goal=q end
                     end
-                    if self.hungry and activity=="roam" and not returning then
-                        self.feeder,self.path=M.find_feeder(self.owner,cell,allowed)
+                    if (self.hungry or self.thirsty) and activity=="roam" and not returning then
+                        self.water_goal=false
+                        if self.hungry then self.feeder,self.path=M.find_feeder(self.owner,cell,allowed,false) end
+                        if not self.path and self.thirsty then
+                            self.water_goal=true
+                            self.feeder,self.path=M.find_feeder(self.owner,cell,allowed,true)
+                        end
                     end
                     if not self.path then self.path=A.route(cell,goal,allowed,512) end
                     self.destination=goal
@@ -176,6 +186,7 @@ core.register_globalstep(function(dt)
                 if ent then
                     ent.home=q
                     ent.hungry=A.can_auto_feed(a,lifecraft_life.day(),lifecraft_life.minute())
+                    ent.thirsty=A.can_drink(a,lifecraft_life.day(),lifecraft_life.minute())
                     ent:update_growth(A.visual_scale(a,lifecraft_life.day()))
                 end
             end

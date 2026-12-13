@@ -36,6 +36,21 @@ local function load(p)
     return herd
 end
 M.load=load
+function M.drink_one(p,kind,slot,pos)
+    local obj=M.active[p:get_player_name()..":"..kind..":"..slot]
+    local q=obj and obj:get_pos()
+    if not q or vector.distance(q,pos)>1.6 then return false end
+    local herd=load(p)
+    for _,animal in ipairs(herd) do
+        if animal.kind==kind and animal.slot==slot and A.drink(animal,L.day(),L.minute()) then
+            save(p,herd)
+            local ent=obj:get_luaentity()
+            if ent then ent.drinking=3; ent.path=nil; ent.target=nil end
+            return true
+        end
+    end
+    return false
+end
 function M.feed_one(p,kind,slot,pos)
     local obj=M.active[p:get_player_name()..":"..kind..":"..slot]
     local q=obj and obj:get_pos()
@@ -155,7 +170,7 @@ function M.show_animal(p,kind,slot,msg)
         "label[0.5,0.4;"..s.label.." "..slot.." | "..(mature and "Adult" or "Young").."]",
         "label[0.5,1;Age: "..A.age(a,L.day()).." days | Friendship: "..a.friendship.."/1000]",
         "label[0.5,1.6;"..(a.fed==L.day() and "Fed today" or "Needs hay").." | "..(a.petted==L.day() and "Petted today" or "Needs attention").."]",
-        "label[0.5,2.2;Product ready: "..a.ready.."]"}
+        "label[0.5,2.2;Product ready: "..a.ready.." | "..(a.watered==L.day() and "Watered today" or "Needs water").."]"}
     if a.fed~=L.day() then f[#f+1]="button[0.5,2.9;2.7,0.75;feed;Feed hay]" end
     if a.petted~=L.day() then f[#f+1]="button[3.6,2.9;2.7,0.75;pet;Pet]" end
     if a.ready>0 then f[#f+1]="button[6.7,2.9;2.8,0.75;collect;Collect]" end

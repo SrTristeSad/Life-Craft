@@ -140,4 +140,18 @@ end
 function A.can_auto_feed(animal,day,minute)
     return animal.fed~=day and minute>=360 and minute<1080
 end
+A.water_capacity=10
+function A.can_drink(animal,day,minute)
+    return animal.watered~=day and minute>=360 and minute<1080
+end
+function A.drink(animal,day,minute)
+    if not A.can_drink(animal,day,minute) then return false end
+    animal.watered=day
+    return true
+end
+function A.water_stock(stored,filled)
+    if not filled then return 0 end
+    if stored==nil then return A.water_capacity end
+    return math.max(0,math.min(A.water_capacity,stored))
+end
 return A

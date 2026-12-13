@@ -311,3 +311,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.64 - autonomous hay feeding and water trough
 - All three 0.0.63 workflows passed. Hungry livestock seek stocked, owned hay troughs within six cells during 06:00-18:00, use the existing bounded path search, and consume one hay on reaching the trough. Ownership, stock, distance and daily feeding are rechecked before consumption; blocked routes retry. Manual feeding remains available. Craft a water trough from 12 stone and four wood at farming level 1; fill with the watering can. Water is currently cosmetic, with no thirst or consumption mechanic. New CI and client interactions remain unverified.
+
+## 0.0.65 - daily water consumption
+- All three 0.0.64 workflows passed. Filled water troughs provide ten portions, replenished with the watering can. Livestock seek reachable owned water troughs after food (or if no food route exists), drink at most once per game day and play the existing head-lowering animation for three seconds. The trough empties after ten portions and the care panel shows daily water status. Previously filled troughs without metadata start at full capacity. Water is a care indicator only: no production or health penalty yet. New tests cover daily limits and stock migration; client rendering and new CI remain unverified.
