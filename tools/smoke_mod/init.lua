@@ -40,7 +40,7 @@ local function registry()
         for key in pairs(r.ingredients) do item(key) end
     end
     for _,s in pairs(S.stations) do check(core.registered_nodes[W..s.node]~=nil,"unregistered station "..s.node) end
-    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife"}) do
+    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife","build"}) do
         check(core.registered_chatcommands[name]~=nil,"unregistered command "..name)
     end
     for _,site in ipairs(lifecraft_world.exploration_sites) do for key in pairs(site.loot) do item(key) end end
@@ -184,6 +184,23 @@ local N=lifecraft_npcs
 for _,site in ipairs(lifecraft_world.caches) do
     for _,d in ipairs(site.fixtures) do add(d,W..d.node) end
 end
+-- Locate two original, empty adjacent farm tiles for the building regression.
+local BD=L.building_rules
+local debris=dofile(core.get_modpath("lifecraft_world").."/resources.lua")
+local build_pos,gate_pos
+for z=38,58 do for x=-72,-55 do
+    local a,b={x=x,y=9,z=z},{x=x+1,y=9,z=z}
+    if not build_pos and BD.site(M,S,a) and BD.site(M,S,b)
+        and not debris.at(M,x,z) and not debris.at(M,x+1,z) then build_pos=a; gate_pos=b end
+end end
+assert(build_pos,"No clear farm construction test area")
+local build_floor={x=build_pos.x,y=10,z=build_pos.z}
+local function ground(q) return {x=q.x,y=q.y-1,z=q.z} end
+add(ground(build_pos),W.."grass")
+add(ground(gate_pos),W.."grass")
+add(build_pos,reopening and P.."build_wall_wood" or "air")
+add(build_floor,reopening and P.."build_floor" or "air")
+add(gate_pos,reopening and P.."build_gate_open" or "air")
 local wildlife_sites={}
 for _,s in ipairs(L.wildlife.sites) do
     if not wildlife_sites[s.kind] then
@@ -428,6 +445,73 @@ local function finish()
     check(not L.wildlife.clear("rabbit",q),"rabbit rejects solid obstacle")
     core.swap_node(q,old)
     core.log("action","LIFECRAFT_SMOKE vegetation and wildlife traversal passed")
+    -- Real inventory stacks, placement callbacks and persisted node metadata.
+    core.load_area(ground(build_pos),{x=gate_pos.x,y=build_floor.y+1,z=gate_pos.z})
+    local bi=core.create_detached_inventory("lifecraft_build_test",{})
+    bi:set_size("main",8)
+    local player_pos={x=build_pos.x,y=9,z=build_pos.z-2}
+    local builder={}
+    local builder_name="lifecraft_builder_test"
+    function builder:is_player() return true end
+    function builder:get_player_name() return builder_name end
+    function builder:get_pos() return player_pos end
+    function builder:get_inventory() return bi end
+    function builder:get_meta() return core.get_meta(ground(build_pos)) end
+    function builder:get_look_dir() return {x=0,y=0,z=1} end
+    local function point(a,b) return {type="node",under=a,above=b} end
+    if not reopening then
+        bi:set_stack("main",1,ItemStack(P.."wood 3"))
+        check(L.craft_recipe(builder,"build_wall_wood"):find("Crafted",1,true),"craft building wall")
+        check(bi:contains_item("main",P.."build_wall_wood 4") and not bi:contains_item("main",P.."wood"),"wall crafting material cost")
+        check(L.craft_recipe(builder,"build_gate")=="Missing materials.","construction recipe rejects missing materials")
+        check(L.craft_recipe(builder,"build_wall_stone")=="Recipe locked.","construction recipe skill gate")
+        local wall=ItemStack(P.."build_wall_wood 4")
+        local def=core.registered_nodes[P.."build_wall_wood"]
+        player_pos={x=build_pos.x+30,y=9,z=build_pos.z}
+        wall=def.on_place(wall,builder,point(ground(build_pos),build_pos))
+        check(wall:get_count()==4,"reject remote placement")
+        player_pos={x=build_pos.x,y=9,z=build_pos.z-2}
+        wall=def.on_place(wall,builder,point(ground(build_pos),build_pos))
+        check(wall:get_count()==3,"place one timber wall")
+        node(build_pos,P.."build_wall_wood")
+        check(core.get_meta(build_pos):get_string("owner")==builder_name,"construction owner")
+        wall=def.on_place(wall,builder,point(ground(build_pos),build_pos))
+        check(wall:get_count()==3,"occupied target does not consume item")
+        local floor=ItemStack(P.."build_floor 2")
+        builder_name="lifecraft_build_stranger"
+        floor=core.registered_nodes[P.."build_floor"].on_place(floor,builder,point(build_pos,build_floor))
+        check(floor:get_count()==2,"cannot build on another owner's wall")
+        builder_name="lifecraft_builder_test"
+        floor=core.registered_nodes[P.."build_floor"].on_place(floor,builder,point(build_pos,build_floor))
+        check(floor:get_count()==1,"attach floor above wall")
+        node(build_floor,P.."build_floor")
+        local gate=core.registered_nodes[P.."build_gate"].on_place(ItemStack(P.."build_gate 1"),builder,point(ground(gate_pos),gate_pos))
+        check(gate:is_empty(),"place gate")
+        node(gate_pos,P.."build_gate")
+        local param2=core.get_node(gate_pos).param2
+        builder_name="lifecraft_build_stranger"
+        check(not L.toggle_build_gate(gate_pos,builder),"gate owner restriction")
+        builder_name="lifecraft_builder_test"
+        check(L.toggle_build_gate(gate_pos,builder),"open gate")
+        check(L.toggle_build_gate(gate_pos,builder),"close empty gate")
+        check(L.toggle_build_gate(gate_pos,builder),"reopen gate")
+        check(core.get_node(gate_pos).param2==param2,"gate orientation preserved")
+    end
+    node(build_pos,P.."build_wall_wood")
+    node(build_floor,P.."build_floor")
+    node(gate_pos,P.."build_gate_open")
+    check(core.get_meta(build_pos):get_string("owner")==builder_name,"wall ownership persisted")
+    check(core.get_meta(build_floor):get_string("owner")==builder_name,"floor ownership persisted")
+    check(core.get_meta(gate_pos):get_string("owner")==builder_name,"gate ownership persisted")
+    local furnish={x=build_floor.x,y=build_floor.y+1,z=build_floor.z}
+    check(L.can_furnish_custom(builder,furnish),"owner can furnish custom floor")
+    check(core.registered_nodes[P.."build_wall_wood"].can_dig(build_pos,builder),"owner can dismantle wall")
+    builder_name="lifecraft_build_stranger"
+    check(not L.can_furnish_custom(builder,furnish),"foreign floor furniture restricted")
+    check(not core.registered_nodes[P.."build_wall_wood"].can_dig(build_pos,builder),"foreign wall protected")
+    check(core.registered_nodes[P.."build_gate_open"].drop==P.."build_gate","open gate recovers original item")
+    core.remove_detached_inventory("lifecraft_build_test")
+    core.log("action","LIFECRAFT_SMOKE custom building placement, crafting, gate and ownership passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()

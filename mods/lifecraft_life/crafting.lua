@@ -109,17 +109,27 @@ local function craft(p,r)
     inv:set_list("main",list)
     return "Crafted "..r.label.."."
 end
+function L.craft_recipe(p,id)
+    if not p or not p:is_player() then return "Player required." end
+    for _,r in ipairs(C.recipes) do
+        if r.id==id then return craft(p,r) end
+    end
+    return "Unknown recipe."
+end
 local pages={}
 local page_size=5
-local function show(p,msg,page)
-    local maxpage=math.ceil(#C.recipes/page_size)
+local function show(p,msg,page,category)
+    category=category=="building" and "building" or "all"
+    local recipes=C.list(category)
+    local maxpage=math.ceil(#recipes/page_size)
     page=math.max(1,math.min(maxpage,page or 1))
-    pages[p:get_player_name()]=page
+    pages[p:get_player_name()]={page=page,category=category}
     local inv=p:get_inventory()
     local materials=counts(inv)
-    local form={"formspec_version[4]size[12,8.8]label[0.5,0.4;Crafting]"}
-    for i=(page-1)*page_size+1,math.min(page*page_size,#C.recipes) do
-        local r=C.effective(C.recipes[i],L.has_profession(p,"fishing","trapper"))
+    local form={"formspec_version[4]size[12,8.8]label[0.5,0.4;"..(category=="building" and "Farm building" or "Crafting").."]",
+        "button[6.4,0.12;2.1,0.62;all_recipes;All recipes]button[8.8,0.12;2.6,0.62;building_recipes;Building]"}
+    for i=(page-1)*page_size+1,math.min(page*page_size,#recipes) do
+        local r=C.effective(recipes[i],L.has_profession(p,"fishing","trapper"))
         local y=0.9+((i-1)%page_size)*1.25
         local level=L.skill_level(p,r.skill)
         local ready=C.unlocked(r,level)
@@ -140,11 +150,18 @@ end
 core.register_on_player_receive_fields(function(p,form,fields)
     if form=="" and fields.lc_crafting then show(p); return true end
     if form~=formname or fields.quit then return end
-    local page=pages[p:get_player_name()] or 1
-    if fields.prev or fields.next then show(p,nil,page+(fields.next and 1 or -1)); return true end
-    for i=(page-1)*page_size+1,math.min(page*page_size,#C.recipes) do
-        local r=C.recipes[i]
-        if fields["make_"..r.id] then show(p,craft(p,r),page); return true end
+    local state=pages[p:get_player_name()]
+    if not state then return true end
+    if fields.all_recipes or fields.building_recipes then
+        show(p,nil,1,fields.building_recipes and "building" or "all")
+        return true
+    end
+    local page,category=state.page,state.category
+    local recipes=C.list(category)
+    if fields.prev or fields.next then show(p,nil,page+(fields.next and 1 or -1),category); return true end
+    for i=(page-1)*page_size+1,math.min(page*page_size,#recipes) do
+        local r=recipes[i]
+        if fields["make_"..r.id] then show(p,craft(p,r),page,category); return true end
     end
 end)
 core.register_on_leaveplayer(function(p) pages[p:get_player_name()]=nil end)
@@ -152,4 +169,10 @@ core.register_chatcommand("crafting",{description="Open crafting menu",func=func
     local p=core.get_player_by_name(name)
     if not p then return false,"Player not connected." end
     show(p); return true
+end})
+
+core.register_chatcommand("build",{description="Open farm construction and furniture recipes",func=function(name)
+    local p=core.get_player_by_name(name)
+    if not p then return false,"Player not connected." end
+    show(p,nil,1,"building"); return true
 end})

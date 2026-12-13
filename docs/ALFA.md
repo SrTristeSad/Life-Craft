@@ -1,4 +1,4 @@
-# Life Craft 0.0.48 — candidata a alfa
+# Life Craft 0.0.49 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -73,3 +73,6 @@ Coelhos nos campos, cervos nas florestas e raposas em campos/florestas, com habi
 
 ## Vegetacao natural
 Campos, florestas, margem do lago e praia recebem seis tipos decorativos com quatro variantes sazonais. A cobertura usa sprites cruzados originais e nao gera materiais, nao bloqueia a caminhada e pode ser removida com a foice. A geracao ocorre apenas em blocos novos, preservando locais de coleta, arvores e pontos de exploracao. A fauna pode atravessar essa vegetacao, mantem estados de alerta mais estaveis e procura um pequeno desvio quando nao existe rota direta de fuga. A simulacao nao inclui caca ou reproducao. Os testes Lua e Windows da 0.0.47 passaram; o teste de iluminacao no motor falhou. A nova execucao recarrega os blocos antes de verificar luminarias e outros objetos. A correcao precisa ser confirmada pelo GitHub Actions. Cliente grafico ainda nao validado.
+
+## Construcao livre da fazenda
+Abra `/build` ou a aba Building de Crafting. Dez novas pecas permitem construir paredes, pisos, pilares, janelas vazadas, telhados, escadas, portoes, luminarias externas e caminhos de madeira. Use os materiais existentes; a colocacao exige uma celula vazia e terreno natural ou peca estrutural propria adjacente. Alturas de 9 a 18; areas reservadas da carpintaria, pastagens, acessos da casa e pontos de servico permanecem protegidos contra essas novas pecas. O proprietario pode desmontar as pecas, abrir/fechar o portao e decorar pisos proprios com moveis (exceto camas). Nao ha gravidade estrutural nem reconhecimento de edificios personalizados como galinheiro, celeiro ou estabulo oficial. A versao 0.0.48 passou 945 verificacoes no mundo novo e 902 na reabertura, alem dos testes Lua e Windows. O aspecto e a experiencia de construcao no cliente ainda precisam de validacao.

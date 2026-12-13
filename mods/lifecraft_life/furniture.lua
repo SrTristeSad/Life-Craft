@@ -27,13 +27,23 @@ local function inside(pos)
 end
 local function allowed(p,pos)
     return p and p:is_player() and p:get_pos() and vector.distance(p:get_pos(),pos)<=5
-        and inside(pos) and not core.is_protected(pos,p:get_player_name())
+        and (inside(pos) or (L.is_build_site and L.is_build_site(pos)))
+        and not core.is_protected(pos,p:get_player_name())
 end
 local function place(stack,p,pointed)
     if not pointed or pointed.type~="node" or not allowed(p,pointed.above) then return stack end
     local q=pointed.above
     local floor=core.get_node_or_nil({x=q.x,y=q.y-1,z=q.z})
-    if not floor or floor.name~="lifecraft_world:planks" then return stack end
+    if not floor then return stack end
+    if inside(q) then
+        if floor.name~="lifecraft_world:planks" then return stack end
+    else
+        -- Sleep remains tied to the farmhouse, but other furniture can be
+        -- installed on a player's own custom floor blocks.
+        if stack:get_name()==P.."bed" or not L.can_furnish_custom or not L.can_furnish_custom(p,q) then return stack end
+        local target=core.get_node_or_nil(q)
+        if not target or target.name~="air" then return stack end
+    end
     return core.item_place_node(stack,p,pointed,core.dir_to_facedir(p:get_look_dir()))
 end
 local function own(pos,p)
@@ -50,7 +60,7 @@ local function bed_access(p,pos)
     local n=core.get_node_or_nil(pos)
     if not n then return false end
     if n.name==starter_name then return pos.x==starter.x and pos.y==starter.y and pos.z==starter.z end
-    return n.name==P.."bed" and own(pos,p)
+    return n.name==P.."bed" and inside(pos) and own(pos,p)
 end
 function L.open_sleep(p,pos)
     if not bed_access(p,pos) then return end
