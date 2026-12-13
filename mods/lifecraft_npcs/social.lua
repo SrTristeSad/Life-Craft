@@ -10,6 +10,7 @@ end
 local function save(p,id,r)
     p:get_meta():set_string("lc_relation_"..id,core.serialize(r))
 end
+N.get_relation=relation
 function N.add_friendship(p,id,amount)
     if not R.villagers[id] then return end
     local r=relation(p,id)
@@ -29,13 +30,14 @@ local function show(p,id,msg)
     local v=R.villagers[id]
     local r=relation(p,id)
     local dialogue=not r.met and v.intro or v.lines[(L.day()-1)%#v.lines+1]
+    if N.relationship_dialogue and r.met then dialogue=N.relationship_dialogue(p,id,r,dialogue) end
     if R.calendar.birthday(id,L.day()) then dialogue="It is my birthday today! "..dialogue end
     if R.talk(r,L.day()) then save(p,id,r) end
     local esc=core.formspec_escape
     local stack=p:get_wielded_item()
     local item=stack:get_name():match("^lifecraft_life:(.+)$")
     local gift=item and R.gift_value(id,item)
-    local form={"formspec_version[4]size[10.5,6.8]",
+    local form={"formspec_version[4]size[10.5,7.8]",
         "label[0.5,0.4;"..esc(v.name.." - "..v.job).."]",
         "label[0.5,0.95;Friendship: "..R.hearts(r).." / 10 hearts]",
         "box[0.5,1.35;9.5,0.2;#665B51]"}
@@ -48,7 +50,8 @@ local function show(p,id,msg)
     if id=="ada" then form[#form+1]="button[4.3,4;2.5,0.75;build;Build]" end
     if id=="rowan" then form[#form+1]="button[4.3,4;2.5,0.75;food;Food]" end
     if N.has_request and N.has_request(p,id) then form[#form+1]="button[0.5,5;4.1,0.75;deliver;Deliver request]" end
-    form[#form+1]="button_exit[7.3,5.9;2.5,0.7;close;Close]"
+    if N.relationship_button then form[#form+1]=N.relationship_button(p,id,r) end
+    form[#form+1]="button_exit[7.3,6.9;2.5,0.7;close;Close]"
     core.show_formspec(p:get_player_name(),prefix.."talk:"..id,table.concat(form))
 end
 N.talk=show
@@ -61,6 +64,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
     if fields.build and id=="ada" then L.show_carpenter(p); return true end
     if fields.food and id=="rowan" then L.show_restaurant(p); return true end
     if fields.deliver and N.deliver_request then show(p,id,N.deliver_request(p,id)); return true end
+    if fields.relationship and N.open_relationship then N.open_relationship(p,id); return true end
     if fields.gift then
         local stack=p:get_wielded_item()
         local item=stack:get_name():match("^lifecraft_life:(.+)$")
@@ -82,7 +86,7 @@ local function show_social(p)
         local r=relation(p,id)
         local v=R.villagers[id]
         local y=0.9+(i-1)*1.15
-        f[#f+1]="label[0.5,"..y..";"..(r.met and v.name.." - "..v.job or "Unknown villager").."]"
+        f[#f+1]="label[0.5,"..y..";"..(r.met and v.name.." - "..v.job..(N.relationship_status and N.relationship_status(p,id) or "") or "Unknown villager").."]"
         f[#f+1]="label[7.1,"..y..";"..R.hearts(r).." / 10 hearts]"
         f[#f+1]="box[0.5,"..(y+0.4)..";9,0.17;#665B51]"
         if r.points>0 then f[#f+1]="box[0.5,"..(y+0.4)..";"..(9*r.points/2500)..",0.17;#C46C76]" end
