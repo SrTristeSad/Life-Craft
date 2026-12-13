@@ -31,6 +31,14 @@ local function account(p)
     return a
 end
 function L.gold(p) return account(p).gold end
+function L.reward_gold(p,n)
+    if type(n)~="number" or n<=0 or n~=math.floor(n) then return false end
+    local a=account(p)
+    a.gold=a.gold+n
+    save(p,a)
+    if L.refresh_hud then L.refresh_hud(p) end
+    return true
+end
 function L.pay_gold(p,n)
     if type(n)~="number" or n<=0 or n~=math.floor(n) then return false end
     local a=account(p)

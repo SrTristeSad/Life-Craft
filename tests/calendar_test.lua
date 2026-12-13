@@ -1,0 +1,32 @@
+local C=dofile("mods/lifecraft_npcs/calendar_rules.lua")
+local N=dofile("mods/lifecraft_npcs/rules.lua")
+local S=dofile("mods/lifecraft_world/structures.lua")
+local M=dofile("mods/lifecraft_world/layout.lua")
+assert(C.birthday("mira",12) and C.birthday("mira",124) and not C.birthday("mira",13))
+local r=N.new_relation()
+assert(N.gift(r,"mira","turnip",8))
+assert(N.gift(r,"mira","turnip",9))
+assert(N.gift(r,"mira","turnip_gold",12) and r.points==800)
+assert(not N.gift(r,"mira","turnip",12))
+assert(C.event(13).id=="seed_fair" and C.event(125).id=="seed_fair")
+assert(C.event_open(13,600) and not C.event_open(13,1080))
+assert(C.can_join(C.new(),13,700) and not C.can_join({last_event=13},13,700))
+local s=C.new()
+assert(C.accept(s,1,1) and not C.accept(s,2,1))
+assert(not C.deliver(s,"bram",1,100))
+assert(not C.deliver(s,"mira",2,1))
+assert(C.deliver(s,"mira",3,2).reward==150)
+assert(not C.accept(s,1,3))
+assert(C.accept(s,2,3) and C.expire(s,6))
+assert(not s.active and C.accept(s,1,8))
+for day=1,112 do
+ local offers=C.offers(day)
+ assert(#offers==2 and N.villagers[offers[1].npc] and N.villagers[offers[2].npc])
+end
+for _,id in ipairs(N.order) do
+ local pos,activity=N.destination(id,700,13)
+ assert(activity=="At the festival" and M.zone(pos.x,pos.z)=="town" and M.height(pos.x,pos.z)==8)
+end
+local q=S.stations.noticeboard
+assert(M.zone(q.x,q.z)=="town" and M.height(q.x,q.z)==8)
+print("Calendar, requests and festivals passed")

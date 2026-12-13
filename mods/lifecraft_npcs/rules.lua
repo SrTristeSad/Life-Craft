@@ -1,4 +1,6 @@
 local N={}
+local C=dofile((core and core.get_modpath("lifecraft_npcs") or "mods/lifecraft_npcs").."/calendar_rules.lua")
+N.calendar=C
 local function at(x,z) return {x=x,y=9,z=z} end
 N.villagers={
     mira={name="Mira",job="Shopkeeper",shirt={88,143,95},hair={104,61,37},skin={233,183,140},
@@ -31,6 +33,10 @@ N.order={"mira","bram","elin","rowan","ada"}
 function N.destination(id,minute,day)
     local v=N.villagers[id]
     if not v then return end
+    if C.event_open(day,minute) then
+        local spots={mira=at(76,63),bram=at(78,63),elin=at(80,63),rowan=at(76,66),ada=at(80,66)}
+        return spots[id],"At the festival"
+    end
     local start=id=="rowan" and 660 or 540
     local finish=id=="rowan" and 1260 or 1020
     if minute>=start and minute<finish then return v.work,"Working" end
@@ -49,21 +55,24 @@ end
 function N.gift_value(id,item)
     local v=N.villagers[id]
     if not v then return end
+    item=item:gsub("_silver$",""):gsub("_gold$","")
     if v.loved[item] then return 80,"Loved" end
     if v.disliked[item] then return -20,"Disliked" end
-    if ({turnip=true,potato=true,tomato=true,pumpkin=true,herb=true,wood=true,stone=true,fiber=true,field_snack=true})[item] then return 25,"Liked" end
+    if ({turnip=true,potato=true,tomato=true,pumpkin=true,herb=true,wood=true,stone=true,fiber=true,field_snack=true,apple=true,egg=true,milk=true,cheese=true,mayonnaise=true,carp=true})[item] then return 25,"Liked" end
 end
 function N.gift(r,id,item,day)
     if r.gift_day==day then return false,"One gift per day." end
     local week=math.floor((day-1)/7)
     local count=r.gift_week==week and r.gifts or 0
-    if count>=2 then return false,"Two gifts per week." end
+    local birthday=C.birthday(id,day)
+    if count>=2 and not birthday then return false,"Two gifts per week." end
     local value,reaction=N.gift_value(id,item)
     if not value then return false,"That item cannot be gifted." end
     r.gift_week=week
-    r.gifts=count+1
+    r.gifts=count+(birthday and 0 or 1)
     r.gift_day=day
     r.met=true
+    if birthday then value=value*8; reaction=reaction.." - birthday bonus!" end
     r.points=math.max(0,math.min(2500,r.points+value))
     return true,reaction
 end

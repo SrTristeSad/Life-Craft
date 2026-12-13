@@ -200,3 +200,14 @@ core.register_node("lifecraft_world:restaurant_counter",{
   return stack
  end,
 })
+
+core.register_node("lifecraft_world:noticeboard",{
+ description="Town calendar and requests",drawtype="nodebox",tiles={wood,wood,wood,wood,tex("#D9C8A1"),tex("#D9C8A1")},
+ node_box={type="fixed",fixed={{-0.4,-0.5,-0.1,-0.27,0.45,0.1},{0.27,-0.5,-0.1,0.4,0.45,0.1},{-0.48,0.05,-0.14,0.48,0.85,0.14}}},
+ selection_box={type="fixed",fixed={-0.48,-0.5,-0.14,0.48,0.85,0.14}},
+ paramtype="light",diggable=false,groups={not_in_creative_inventory=1},
+ on_rightclick=function(pos,node,p,stack)
+  if p and lifecraft_npcs and lifecraft_npcs.open_board then lifecraft_npcs.open_board(p) end
+  return stack
+ end,
+})
