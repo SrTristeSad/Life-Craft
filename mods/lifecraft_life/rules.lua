@@ -20,11 +20,13 @@ function R.tick(day,minute)
 end
 -- Only a watered previous day can contribute one growth day.
 -- No phantom growth from time spent unloaded or multiple visits.
-function R.advance(crop,progress,processed,watered,day)
+function R.advance(crop,progress,processed,watered,day,rained)
     local _,season=R.date(day)
-    if season~=crop.season then return progress,day,false end
+    if season~=crop.season or (processed>0 and math.floor((processed-1)/28)~=math.floor((day-1)/28)) then return progress,day,false end
     if day>processed then
-        if watered>=processed and watered<day then progress=math.min(crop.days,progress+1) end
+        for d=math.max(1,processed),day-1 do
+            if watered==d or (rained and rained(d)) then progress=math.min(crop.days,progress+1) end
+        end
         processed=day
     end
     return progress,processed,true

@@ -52,6 +52,14 @@ local function read_crop(pos)
     local def=core.registered_nodes[node.name]
     if def and def._lc_crop then return def._lc_crop,node end
 end
+local function outdoors(pos)
+    -- Do not water under roofs; an unloaded overhead column is not proof of open sky.
+    for y=pos.y+2,math.max(pos.y+2,24) do
+        local n=core.get_node_or_nil({x=pos.x,y=y,z=pos.z})
+        if not n or n.name~="air" then return false end
+    end
+    return true
+end
 local function update_crop(pos)
     local key,node=read_crop(pos)
     if not key then return end
@@ -64,7 +72,8 @@ local function update_crop(pos)
     local target=meta:get_int("lc_target_days")
     if target>0 then c={days=target,season=c.season} end
     local water=core.get_meta(soil):get_int("lc_watered")
-    local progress,processed,alive=R.advance(c,meta:get_int("progress"),meta:get_int("processed"),water,L.day())
+    local rain=outdoors(soil) and L.weather_rules.waters or nil
+    local progress,processed,alive=R.advance(c,meta:get_int("progress"),meta:get_int("processed"),water,L.day(),rain)
     if not alive then
         core.swap_node(pos,{name=prefix.."withered"})
         return
@@ -79,7 +88,11 @@ local function update_soil(pos)
     local node=core.get_node_or_nil(pos)
     if not node or (node.name~=dry and node.name~=wet) then return end
     update_crop(above(pos))
-    if node.name==wet and core.get_meta(pos):get_int("lc_watered")~=L.day() then
+    local meta=core.get_meta(pos)
+    if L.weather_rules.waters(L.day()) and outdoors(pos) then
+        if node.name~=wet then core.swap_node(pos,{name=wet}) end
+        meta:set_int("lc_watered",L.day())
+    elseif node.name==wet and meta:get_int("lc_watered")~=L.day() then
         core.swap_node(pos,{name=dry})
     end
 end

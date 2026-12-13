@@ -47,7 +47,10 @@ local function reward(p,key,count,skill,xp,cost)
 end
 local function collect(p,pos,expected,item,count,skill,xp,cost)
     if not valid(p,pos) or core.get_node(pos).name~=W..expected then return end
-    if reward(p,item,count,skill,xp,cost) then core.remove_node(pos) end
+    if reward(p,item,count,skill,xp,cost) then
+        core.remove_node(pos)
+        if L.schedule_renewal then L.schedule_renewal(expected,pos,p:get_player_name()) end
+    end
 end
 function L.gather_herb(p,pos)
     collect(p,pos,"wild_herb","herb",1,"foraging",7,0)
@@ -73,12 +76,13 @@ local function chop_tree(p,pos)
             if math.abs(dx)+math.abs(dz)<=r+1 then
                 local q={x=pos.x+dx,y=y+h+dy,z=pos.z+dz}
                 local n=core.get_node_or_nil(q)
-                if n and n.name==W.."leaves" and not core.is_protected(q,p:get_player_name()) then nodes[#nodes+1]=q end
+                if n and core.get_item_group(n.name,"leaves")>0 and not core.is_protected(q,p:get_player_name()) then nodes[#nodes+1]=q end
             end
         end end
     end
     if reward(p,"wood",trunks*2,"foraging",12,6) then
         for _,q in ipairs(nodes) do core.remove_node(q) end
+        if L.schedule_renewal then L.schedule_renewal("tree",{x=pos.x,y=y+1,z=pos.z},p:get_player_name()) end
     end
 end
 local function action(tool,stack,p,pointed)

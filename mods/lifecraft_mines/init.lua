@@ -98,6 +98,7 @@ function A.mine(p,pos,name)
     if not L.spend(p,L.tool_cost(p,"mining",4)) then return end
     inv:add_item("main",stack)
     core.remove_node(pos)
+    if L.schedule_renewal then L.schedule_renewal("mine",pos,p:get_player_name(),name) end
     L.add_xp(p,"mining",ore.xp)
 end
 -- Custom health only applies inside mines; native damage remains disabled.

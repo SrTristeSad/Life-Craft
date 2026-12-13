@@ -211,3 +211,16 @@ core.register_node("lifecraft_world:noticeboard",{
   return stack
  end,
 })
+
+-- Seasonal foliage uses the same collision and harvesting group as original leaves.
+for _,v in ipairs({
+    {"leaves_summer","#426F37","#659348"},
+    {"leaves_autumn","#B9783E","#D9A453"},
+    {"leaves_winter","#B3C2C7","#E1E7E7"},
+}) do
+    core.register_node("lifecraft_world:"..v[1],{
+        description="Seasonal leaves",tiles={tex(v[2],v[3],9)},paramtype="light",
+        groups={snappy=3,leaves=1,not_in_creative_inventory=1},sunlight_propagates=true,diggable=false,
+        drop="lifecraft_world:leaves",
+    })
+end

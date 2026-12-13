@@ -23,8 +23,8 @@ local function refresh(p)
     local id=hud[p:get_player_name()]
     if not id then return end
     local y,s,d=R.date(day)
-    p:hud_change(id,"text",string.format("%s %d | Year %d | %s\nEnergy: %d / %d | Gold: %d",
-        R.seasons[s],d,y,R.time(minute),L.energy(p),R.max_energy,L.gold and L.gold(p) or 0))
+    p:hud_change(id,"text",string.format("%s %d | Year %d | %s | %s\nEnergy: %d / %d | Gold: %d",
+        R.seasons[s],d,y,R.time(minute),L.weather_rules.labels[L.weather_rules.kind(day)],L.energy(p),R.max_energy,L.gold and L.gold(p) or 0))
 end
 L.refresh_hud=refresh
 function L.spend(p,n)

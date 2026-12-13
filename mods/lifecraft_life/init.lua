@@ -1,5 +1,6 @@
 local path=core.get_modpath(core.get_current_modname())
 lifecraft_life={rules=dofile(path.."/rules.lua")}
+lifecraft_life.weather_rules=dofile(path.."/weather_rules.lua")
 dofile(path.."/clock.lua")
 dofile(path.."/skills.lua")
 dofile(path.."/professions.lua")
@@ -14,3 +15,5 @@ dofile(path.."/metalwork.lua")
 dofile(path.."/artisan.lua")
 dofile(path.."/construction.lua")
 dofile(path.."/cooking.lua")
+dofile(path.."/weather.lua")
+dofile(path.."/renewal.lua")
