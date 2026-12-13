@@ -332,3 +332,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.71 - kitchen expansion and regression correction
 - Six additional meals use crops, forage and artisan goods. Kitchen and restaurant menus paginate five recipes at a time. Cooking accepts silver/gold livestock products, normal ingredients first; existing meal costs and effects remain unchanged. Corrected the artisan expansion test to use the integer percentage calculation used by the economy, avoiding floating-point rounding differences. The previous Lua failure was isolated to this price assertion; engine and Windows workflows passed. New CI and graphical validation pending.
+
+## 0.0.72 - farmhouse furniture meshes
+- All three 0.0.71 workflows passed, including the artisan regression fix. Seven original low-poly meshes replace farmhouse furniture and the kitchen stove, retaining node IDs, ownership, collision rules, light and sleep/cooking interactions. No world regeneration or relocation of existing furnishings. Includes editable mesh generator and mesh bounds tests. Fixed NPC interiors and starter bed are unchanged. New CI and client visual validation pending.

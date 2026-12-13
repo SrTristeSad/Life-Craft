@@ -47,9 +47,16 @@ end
 local function tile(r,g,b)
  return "[png:"..core.encode_base64(core.encode_png(8,8,string.rep(string.char(r,g,b,255),64)))
 end
+local function furniture_palette()
+    local colors={{172,123,75},{112,76,47},{172,83,72},{226,218,192},{216,174,76},{126,132,135},{78,88,92},{43,49,51}}
+    local data={}
+    for y=1,8 do for _,color in ipairs(colors) do for x=1,4 do data[#data+1]=string.char(color[1],color[2],color[3],255) end end end
+    return "[png:"..core.encode_base64(core.encode_png(32,8,table.concat(data)))
+end
 core.register_node(P.."stove",{
- description="Kitchen stove",drawtype="nodebox",tiles={tile(70,76,80),tile(126,132,135),tile(155,160,159)},
- node_box={type="fixed",fixed={{-0.48,-0.5,-0.45,0.48,0.35,0.45},{-0.46,0.35,0.32,0.46,0.48,0.45}}},
+ description="Kitchen stove",drawtype="mesh",mesh="lc_furniture_stove.obj",tiles={furniture_palette()},
+ collision_box={type="fixed",fixed={{-0.48,-0.5,-0.45,0.48,0.35,0.45},{-0.46,0.35,0.32,0.46,0.48,0.45}}},
+ selection_box={type="fixed",fixed={-0.48,-0.5,-0.48,0.48,0.48,0.48}},
  paramtype="light",diggable=false,groups={not_in_creative_inventory=1},
  on_rightclick=function(pos,node,p,stack) L.show_kitchen(p); return stack end,
 })

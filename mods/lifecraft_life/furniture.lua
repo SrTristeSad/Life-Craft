@@ -13,6 +13,12 @@ local wood=tex({172,123,75},{131,88,49})
 local cloth=tex({172,83,72},{210,130,101})
 local linen=tex({226,218,192},{201,191,169})
 local brass=tex({216,174,76},{165,126,48})
+local function furniture_palette()
+    local colors={{172,123,75},{112,76,47},{172,83,72},{226,218,192},{216,174,76},{126,132,135},{78,88,92},{43,49,51}}
+    local data={}
+    for y=1,8 do for _,color in ipairs(colors) do for x=1,4 do data[#data+1]=string.char(color[1],color[2],color[3],255) end end end
+    return "[png:"..core.encode_base64(core.encode_png(32,8,table.concat(data)))
+end
 local shapes={
  wooden_chair={{-0.36,-0.5,-0.36,-0.23,-0.08,-0.23},{0.23,-0.5,-0.36,0.36,-0.08,-0.23},{-0.36,-0.5,0.23,-0.23,0.48,0.36},{0.23,-0.5,0.23,0.36,0.48,0.36},{-0.38,-0.1,-0.38,0.38,0.02,0.38},{-0.36,0.28,0.24,0.36,0.48,0.36}},
  wooden_table={{-0.46,0.15,-0.46,0.46,0.27,0.46},{-0.4,-0.5,-0.4,-0.25,0.15,-0.25},{0.25,-0.5,-0.4,0.4,0.15,-0.25},{-0.4,-0.5,0.25,-0.25,0.15,0.4},{0.25,-0.5,0.25,0.4,0.15,0.4}},
@@ -103,8 +109,8 @@ core.register_lbm({
 for _,id in ipairs(F.order) do
     local key=id
     local def={
-        description=F.items[key].label,drawtype="nodebox",tiles=tiles[key] or {wood},
-        paramtype="light",paramtype2="facedir",node_box={type="fixed",fixed=shapes[key]},
+        description=F.items[key].label,drawtype="mesh",mesh="lc_furniture_"..key..".obj",tiles={furniture_palette()},
+        paramtype="light",paramtype2="facedir",collision_box={type="fixed",fixed=shapes[key]},selection_box={type="fixed",fixed=shapes[key]},
         groups={dig_immediate=3},walkable=key~="rug",on_place=place,
         after_place_node=function(pos,p) if p then core.get_meta(pos):set_string("owner",p:get_player_name()) end end,
         can_dig=own,

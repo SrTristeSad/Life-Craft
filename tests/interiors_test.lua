@@ -63,3 +63,21 @@ for house,stations in pairs(businesses) do
     end
 end
 print("Interior fixtures, workstations and counter access passed")
+
+local furniture=dofile("mods/lifecraft_life/furniture_rules.lua")
+local mesh_keys={}
+for _,id in ipairs(furniture.order) do mesh_keys[#mesh_keys+1]=id end
+mesh_keys[#mesh_keys+1]="stove"
+for _,id in ipairs(mesh_keys) do
+    local file=assert(io.open("mods/lifecraft_life/models/lc_furniture_"..id..".obj","r"))
+    local vertices,faces=0,0
+    for line in file:lines() do
+        local x,y,z=line:match("^v ([^ ]+) ([^ ]+) ([^ ]+)$")
+        if x then
+            vertices=vertices+1
+            assert(math.abs(tonumber(x))<=5 and math.abs(tonumber(y))<=5 and math.abs(tonumber(z))<=5,id.." exceeds node bounds")
+        elseif line:match("^f ") then faces=faces+1 end
+    end
+    file:close()
+    assert(vertices>0 and faces>0,id.." missing geometry")
+end
