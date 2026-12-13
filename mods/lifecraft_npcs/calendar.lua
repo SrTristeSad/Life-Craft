@@ -126,6 +126,15 @@ local function show(p,page,msg,remote)
    if state.last_event==L.day() then f[#f+1]="label[0.5,4;Participated today.]"
    elseif near and C.event_open(L.day(),L.minute()) then f[#f+1]="button[0.5,4;4,0.8;join_event;Contribute and celebrate]"
    else f[#f+1]="label[0.5,4;Visit the plaza during event hours.]" end
+   local game=N.festival_rules and N.festival_rules.games[e.id]
+   if game then
+    local progress=N.festival_status(p,L.day())
+    f[#f+1]="label[0.5,5.15;"..esc(game.title).." | 3 rounds | Up to 100 G]"
+    f[#f+1]="label[0.5,5.65;Optional challenge: "..(progress.claimed and "Prize claimed" or ((progress.index-1).."/3 answered")).."]"
+    if near and C.event_open(L.day(),L.minute()) then
+     f[#f+1]="button[0.5,6.15;5.2,0.75;play_challenge;Open festival challenge]"
+    end
+   end
   else f[#f+1]="label[0.5,2;No festival today. Check the calendar.]"
   end
  end
@@ -135,6 +144,7 @@ local function show(p,page,msg,remote)
  core.show_formspec(p:get_player_name(),form,table.concat(f))
 end
 function N.open_board(p) show(p,"cal",nil,false) end
+function N.open_festival_calendar(p) show(p,"festival",nil,false) end
 core.register_chatcommand("calendar",{description="Open calendar and request journal",func=function(name)
  local p=core.get_player_by_name(name)
  if not p then return false,"Not connected." end
@@ -159,6 +169,9 @@ core.register_on_player_receive_fields(function(p,name,fields)
     break
    end end
   end
+ elseif s.page=="festival" and fields.play_challenge and board_near(p) then
+  if N.open_festival_challenge and N.open_festival_challenge(p) then return true end
+  msg="Festival challenge unavailable."
  elseif s.page=="festival" and fields.join_event and board_near(p) then
   if C.can_join(state,L.day(),L.minute()) then
    local e=C.event(L.day())

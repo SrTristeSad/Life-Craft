@@ -172,6 +172,7 @@ end
 local lake={x=-66,y=6,z=126}
 add(lake,W.."water")
 local N=lifecraft_npcs
+for _,slot in ipairs(N.festival_rules.slots) do add(slot,"air") end
 for _,id in ipairs(N.rules.order) do
     local v=N.rules.villagers[id]
     add(v.home,"air")
@@ -197,6 +198,22 @@ local function finish()
         obj:remove()
     end
     core.log("action","LIFECRAFT_SMOKE town route and entity checks passed")
+    local F=N.festival_rules
+    for _,slot in ipairs(F.slots) do
+        for _,event in ipairs(N.rules.calendar.events) do
+            local day=(event.season-1)*28+event.day
+            check(N.sync_festival_fixture(slot,day,700),"place seasonal fixture")
+            node(slot,F.fixture_name(event,slot))
+            check(not N.sync_festival_fixture(slot,day,700),"do not replace same fixture")
+            check(N.sync_festival_fixture(slot,day,1080),"remove closed festival fixture")
+            node(slot,"air")
+        end
+        core.set_node(slot,{name=W.."planks"})
+        check(not N.sync_festival_fixture(slot,13,700),"do not replace occupied festival space")
+        node(slot,W.."planks")
+        core.remove_node(slot)
+    end
+    core.log("action","LIFECRAFT_SMOKE seasonal festival fixtures and cleanup passed")
     -- Verify migration against actual loaded nodes, including preservation of an
     -- existing occupied space. Restore the fixture for the restart checks.
     local fixture=S.interiors[1]

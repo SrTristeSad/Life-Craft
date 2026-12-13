@@ -1,4 +1,4 @@
-# Life Craft 0.0.42 — candidata a alfa
+# Life Craft 0.0.43 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -55,3 +55,6 @@ Os cinco moradores receberam 22 novos objetos residenciais (camas, armarios, est
 
 ## Audio
 O jogo inclui dez efeitos originais sintetizados em Ogg Vorbis mono: passos suaves e duros, madeira, metal, agua, passaros, insetos, chuva, galinha e vaca. Passos dependem de deslocamento e piso; sons de ferramentas sao acionados por acoes bem-sucedidas. Chuva em loop e sons ambientes dependem da regiao, clima e horario. Animais carregados e ferreiro/carpinteira em trabalho podem emitir sons nas proximidades. Use `/audio effects 80`, `/audio ambience 60`, `/audio mute` ou `/audio reset`; preferencias individuais sao salvas. Sons de outros animais e musica original ainda nao foram adicionados. O audio e sintetico, nao gravacoes reais. A reproducao e o balanceamento auditivo precisam de teste no cliente.
+
+## Festivais da cidade
+As quatro datas e contribuicoes originais permanecem. Durante o evento, das 10h as 18h, a praca recebe duas barracas e duas bandeiras com cores sazonais. Os objetos temporarios nao substituem espacos ocupados ou protegidos; a limpeza remove somente as decoracoes geradas pelo evento. No calendario, abra Festival perto do quadro de avisos para participar do desafio opcional: selecao de sementes, cozinha de piquenique, avaliacao da colheita ou conhecimentos de pesca. Cada desafio tem tres perguntas, uma resposta por rodada, progresso salvo e premio de 0/25/50/100 G por 0/1/2/3 acertos. O premio pode ser resgatado uma vez no dia do evento, durante seu horario, e e independente da contribuicao original. Nao ha novos itens nem mudancas nos precos. A apresentacao grafica e os controles ainda precisam ser testados no cliente.
