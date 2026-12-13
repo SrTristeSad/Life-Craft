@@ -133,4 +133,8 @@ function A.route(from,to,allowed,limit)
         end
     end
 end
+A.trough_capacity=20
+function A.trough_fill(stock,count)
+    return math.max(0,math.min(count,A.trough_capacity-stock))
+end
 return A

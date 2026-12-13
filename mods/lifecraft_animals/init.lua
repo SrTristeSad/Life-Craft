@@ -36,6 +36,20 @@ local function load(p)
     return herd
 end
 M.load=load
+function M.feed_from_trough(p,pos,stock)
+    local herd=load(p)
+    local used=0
+    for _,animal in ipairs(herd) do
+        if used>=stock then break end
+        local obj=M.active[p:get_player_name()..":"..animal.kind..":"..animal.slot]
+        local q=obj and obj:get_pos()
+        if q and vector.distance(q,pos)<=4 and animal.fed~=L.day() and A.feed(animal,L.day()) then
+            used=used+1; M.feedback(p,animal.kind,animal.slot)
+        end
+    end
+    if used>0 then save(p,herd) end
+    return used
+end
 local function distance(p,q)
     local pos=p:get_pos()
     return pos and vector.distance(pos,q) or math.huge

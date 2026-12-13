@@ -75,3 +75,7 @@ local prev={x=0,y=9,z=0}
 for _,p in ipairs(route) do assert(safe(p) and math.abs(p.x-prev.x)+math.abs(p.z-prev.z)==1); prev=p end
 assert(not A.route({x=0,y=9,z=0},{x=2,y=9,z=0},safe,64))
 assert(not A.route({x=0,y=9,z=0},{x=4,y=9,z=0},safe,2))
+
+assert(A.trough_fill(0,25)==20)
+assert(A.trough_fill(19,5)==1)
+assert(A.trough_fill(20,5)==0)

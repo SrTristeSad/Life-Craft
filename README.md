@@ -305,3 +305,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.62 - bounded livestock navigation
 - Livestock use a bounded four-neighbour route search on loaded, clear farm cells. Grazing animals explore the existing pasture and attempt to walk back to their shelter when grazing ends. Obstacles and unloaded nodes invalidate routes; blocked animals wait and retry rather than teleport. No automatic gate opening or feeding; existing herd data and care rules are retained. Unit tests cover detours and blocked routes. Real shelter connectivity and client movement require playtesting.
+
+## 0.0.63 - pasture gates and hay troughs
+- All three 0.0.62 workflows passed. Craft a pasture gate from four wood and a hay trough from 15 wood at farming level 1. Owner-operated gates preserve orientation and metadata; open gates are traversable by livestock, and occupied gates cannot be closed. Troughs store up to 20 hay; right-click with hay to fill, then empty-handed to feed nearby owned unfed animals within four nodes, consuming one hay each. Nonempty troughs cannot be dismantled. No unattended feeding or water requirement introduced. Client interactions and new CI results remain to be verified.

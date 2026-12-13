@@ -48,3 +48,66 @@ function M.find_pasture(p,kind)
         end
     end
 end
+
+local function owned(pos,player)
+    return allowed(player,pos) and core.get_meta(pos):get_string("owner")==player:get_player_name()
+end
+local function placed(pos,player)
+    if player then core.get_meta(pos):set_string("owner",player:get_player_name()) end
+end
+local function equipment_place(stack,player,pointed)
+    if not pointed or pointed.type~="node" or not allowed(player,pointed.above) or pointed.above.y~=9 then return stack end
+    local ground=core.get_node(pointed.under).name
+    if ground~="lifecraft_world:grass" and ground~="lifecraft_world:planks" then return stack end
+    return core.item_place_node(stack,player,pointed,core.dir_to_facedir(player:get_look_dir()))
+end
+for _,open in ipairs({false,true}) do
+    local name=P.."pasture_gate"..(open and "_open" or "")
+    local boxes={{-.5,-.5,-.09,-.38,.5,.09},{.38,-.5,-.09,.5,.5,.09}}
+    if not open then
+        boxes[#boxes+1]={-.38,-.25,-.06,.38,-.08,.06}
+        boxes[#boxes+1]={-.38,.18,-.06,.38,.35,.06}
+    end
+    core.register_node(":"..name,{
+        description="Pasture gate",drawtype="nodebox",tiles={tex(148,101,55)},paramtype="light",paramtype2="facedir",
+        node_box={type="fixed",fixed=boxes},walkable=not open,sunlight_propagates=true,
+        groups={dig_immediate=3,not_in_creative_inventory=open and 1 or 0},drop=P.."pasture_gate",
+        on_place=equipment_place,after_place_node=placed,can_dig=owned,
+        on_rightclick=function(pos,node,player,stack)
+            if owned(pos,player) then
+                if open then
+                    for _,obj in ipairs(core.get_objects_inside_radius(pos,1.2)) do
+                        if obj:is_player() or obj:get_luaentity() then return stack end
+                    end
+                end
+                core.swap_node(pos,{name=P.."pasture_gate"..(open and "" or "_open"),param2=node.param2})
+            end
+            return stack
+        end,
+    })
+end
+local function trough_label(pos)
+    local meta=core.get_meta(pos)
+    meta:set_string("infotext","Hay trough: "..meta:get_int("hay").."/"..A.trough_capacity)
+end
+core.register_node(":"..P.."hay_trough",{
+    description="Hay trough",drawtype="nodebox",tiles={tex(160,112,65)},paramtype="light",paramtype2="facedir",
+    node_box={type="fixed",fixed={{-.48,-.5,-.32,.48,-.34,.32},{-.48,-.34,-.32,.48,-.08,-.23},{-.48,-.34,.23,.48,-.08,.32},{-.48,-.34,-.23,-.38,-.08,.23},{.38,-.34,-.23,.48,-.08,.23}}},
+    groups={dig_immediate=3},on_place=equipment_place,after_place_node=function(pos,player) placed(pos,player); trough_label(pos) end,
+    can_dig=function(pos,player) return owned(pos,player) and core.get_meta(pos):get_int("hay")==0 end,
+    on_rightclick=function(pos,node,player,stack)
+        if not owned(pos,player) then return stack end
+        local meta=core.get_meta(pos)
+        local stock=meta:get_int("hay")
+        if stack:get_name()==P.."hay" then
+            local n=A.trough_fill(stock,stack:get_count())
+            stack:take_item(n); meta:set_int("hay",stock+n)
+        elseif stack:is_empty() and stock>0 then
+            local used=M.feed_from_trough(player,pos,stock)
+            meta:set_int("hay",stock-used)
+            core.chat_send_player(player:get_player_name(),"Animals fed: "..used)
+        end
+        trough_label(pos)
+        return stack
+    end,
+})

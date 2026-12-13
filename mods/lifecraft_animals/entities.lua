@@ -27,7 +27,7 @@ local function clear(q)
     local n=core.get_node_or_nil(q)
     local floor=core.get_node_or_nil({x=q.x,y=q.y-1,z=q.z})
     local head=core.get_node_or_nil({x=q.x,y=q.y+1,z=q.z})
-    return n and floor and head and head.name=="air" and (n.name=="air" or n.name=="lifecraft_life:pasture_grass") and (floor.name=="lifecraft_world:planks" or floor.name=="lifecraft_world:grass")
+    return n and floor and head and head.name=="air" and (n.name=="air" or n.name=="lifecraft_life:pasture_grass" or n.name=="lifecraft_life:pasture_gate_open") and (floor.name=="lifecraft_world:planks" or floor.name=="lifecraft_world:grass")
 end
 for _,species in ipairs(A.order) do
     local kind=species
