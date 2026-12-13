@@ -46,17 +46,14 @@ local function regrow(job,players)
         local h=M.tree(p.x,p.z)
         local nodes={}
         for dy=0,h-1 do nodes[id({x=p.x,y=p.y+dy,z=p.z})]={pos={x=p.x,y=p.y+dy,z=p.z},name=prefix.."trunk"} end
-        local leaf=({prefix.."leaves",prefix.."leaves_summer",prefix.."leaves_autumn",prefix.."leaves_winter"})[L.season()]
-        for dy=-1,2 do
-            local r=dy==2 and 1 or 2
-            for dz=-r,r do for dx=-r,r do
-                if math.abs(dx)+math.abs(dz)<=r+1 then
-                    local q={x=p.x+dx,y=p.y+h-1+dy,z=p.z+dz}
-                    local k=id(q)
-                    if not nodes[k] then nodes[k]={pos=q,name=leaf} end
-                end
-            end end
-        end
+        local V=lifecraft_world.visual
+        local kind=V.species(M,p.x,p.z)
+        local leaf=prefix..V.leaf(kind,L.season())
+        V.crown(kind,function(dx,dy,dz)
+            local q={x=p.x+dx,y=p.y+h-1+dy,z=p.z+dz}
+            local k=id(q)
+            if not nodes[k] then nodes[k]={pos=q,name=leaf} end
+        end)
         for _,v in pairs(nodes) do if not safe(v.pos,job.owner) then return false end end
         for _,v in pairs(nodes) do core.set_node(v.pos,{name=v.name}) end
         return true

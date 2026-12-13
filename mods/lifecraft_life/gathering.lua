@@ -72,16 +72,19 @@ local function chop_tree(p,pos)
         if n.name==W.."trunk" then nodes[#nodes+1]=q; trunks=trunks+1 end
     end
     if trunks==0 then return end
-    for dy=-1,2 do
-        local r=dy==2 and 1 or 2
-        for dz=-r,r do for dx=-r,r do
-            if math.abs(dx)+math.abs(dz)<=r+1 then
-                local q={x=pos.x+dx,y=y+h+dy,z=pos.z+dz}
-                local n=core.get_node_or_nil(q)
-                if n and core.get_item_group(n.name,"leaves")>0 and not core.is_protected(q,p:get_player_name()) then nodes[#nodes+1]=q end
-            end
-        end end
+    local V=lifecraft_world.visual
+    local kind=V.species(M,pos.x,pos.z)
+    local seen={}
+    local function collect_leaf(dx,dy,dz)
+        local key=dx..":"..dy..":"..dz
+        if seen[key] then return end
+        seen[key]=true
+        local q={x=pos.x+dx,y=y+h+dy,z=pos.z+dz}
+        local n=core.get_node_or_nil(q)
+        if n and core.get_item_group(n.name,"leaves")>0 and not core.is_protected(q,p:get_player_name()) then nodes[#nodes+1]=q end
     end
+    V.crown(kind,collect_leaf)
+    V.crown(kind,collect_leaf,true)
     if reward(p,"wood",trunks*2,"foraging",12,6) then
         local extra=L.forest_rules.hardwood(L.forest_rules.tree_type(M,pos.x,pos.z),L.has_profession(p,"foraging","lumberjack"))
         if extra>0 then

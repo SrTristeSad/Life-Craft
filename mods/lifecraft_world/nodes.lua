@@ -249,3 +249,69 @@ core.register_node("lifecraft_world:artifact_spot",{
  node_box={type="fixed",fixed={{-0.36,-0.5,-0.28,0.36,-0.38,0.28},{-0.18,-0.38,-0.16,0.18,-0.27,0.16}}},
  paramtype="light",walkable=false,diggable=false,groups={not_in_creative_inventory=1},
 })
+
+-- Distinct foliage silhouettes and palettes, while retaining the original leaf group.
+local tree_palettes={
+ oak={{"#76964B","#92AF60"},{"#507D40","#709E51"},{"#A9783E","#C89E52"},{"#A8B9B8","#DDE4DF"}},
+ maple={{"#83B85B","#A5D079"},{"#518A48","#78AA55"},{"#BD5E38","#E49943"},{"#BAC9C8","#E5EAE4"}},
+ pine={{"#466F55","#659275"},{"#3D694D","#59876B"},{"#496D4F","#668B69"},{"#547469","#B1CAC5"}},
+}
+for kind,palette in pairs(tree_palettes) do
+    for season,pair in ipairs(palette) do
+        core.register_node("lifecraft_world:leaves_"..kind.."_"..season,{
+            description=kind.." foliage",tiles={tex(pair[1],pair[2],season+31)},
+            paramtype="light",groups={leaves=1,snappy=3,not_in_creative_inventory=1},
+            sunlight_propagates=true,diggable=false,drop="lifecraft_world:leaves",
+        })
+    end
+end
+local function patterned(colors,style)
+    local data={}
+    for y=0,31 do for x=0,31 do
+        local index=1
+        if style=="planks" then
+            if y%8==0 or (x+math.floor(y/8)*11)%32==0 then index=2
+            elseif (x*7+y*3)%19==0 then index=3 end
+        elseif style=="brick" then
+            if y%8==0 or (x+math.floor(y/8)*8)%16==0 then index=2
+            elseif (x*5+y*7)%23==0 then index=3 end
+        elseif style=="roof" then
+            if y%8==0 or (x+math.floor(y/8)*4)%8==0 then index=2
+            elseif y%8==1 then index=3 end
+        elseif style=="bark" then
+            if x%7==0 or (x*3+y)%29==0 then index=2 elseif x%7==1 then index=3 end
+        end
+        data[#data+1]=rgba(colors[index])
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
+end
+core.override_item("lifecraft_world:planks",{tiles={patterned({"#B99465","#8E6A45","#D0AA78"},"planks")}})
+core.override_item("lifecraft_world:stone_brick",{tiles={patterned({"#93978F","#6F746D","#ACAEA3"},"brick")}})
+core.override_item("lifecraft_world:roof_red",{tiles={patterned({"#AD5841","#7F3C32","#CE7956"},"roof")}})
+core.override_item("lifecraft_world:roof_dark",{tiles={patterned({"#566B78","#394C59","#788A90"},"roof")}})
+core.override_item("lifecraft_world:trunk",{tiles={rings,rings,patterned({"#795336","#543A28","#99704B"},"bark")}})
+local metal=tex("#51595B","#727C7C",51)
+local light=tex("#F5D18B","#FFE5AC",52)
+local flowers=tex("#67934D","#EAA069",53)
+local function town_prop(name,label,tiles,boxes,light_level)
+    core.register_node("lifecraft_world:"..name,{
+        description=label,drawtype="nodebox",tiles=tiles,paramtype="light",
+        node_box={type="fixed",fixed=boxes},selection_box={type="fixed",fixed=boxes},
+        groups={not_in_creative_inventory=1},diggable=false,light_source=light_level or 0,
+    })
+end
+town_prop("town_lantern","Street lantern",{light,metal,metal},{
+    {-0.2,-0.5,-0.2,0.2,-0.36,0.2},{-0.065,-0.36,-0.065,0.065,0.75,0.065},
+    {-0.23,0.75,-0.23,0.23,0.85,0.23},{-0.17,0.85,-0.17,0.17,1.15,0.17},
+    {-0.25,1.15,-0.25,0.25,1.25,0.25},
+},12)
+town_prop("town_bench","Town bench",{wood,dark,wood},{
+    {-0.43,-0.5,-0.26,-0.32,-0.06,0.26},{0.32,-0.5,-0.26,0.43,-0.06,0.26},
+    {-0.49,-0.06,-0.28,0.49,0.07,0.28},{-0.43,0.07,0.19,-0.32,0.48,0.28},
+    {0.32,0.07,0.19,0.43,0.48,0.28},{-0.49,0.28,0.19,0.49,0.45,0.3},
+})
+town_prop("town_planter","Flower planter",{flowers,wood,wood},{
+    {-0.42,-0.5,-0.42,0.42,-0.12,0.42},{-0.34,-0.12,-0.34,0.34,0.07,0.34},
+    {-0.16,0.07,-0.16,0.16,0.3,0.16},{-0.34,0.06,0.13,-0.17,0.23,0.32},
+    {0.17,0.06,-0.32,0.34,0.23,-0.13},
+})

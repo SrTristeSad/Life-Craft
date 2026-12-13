@@ -1,9 +1,12 @@
 local L=lifecraft_life
 local W=L.weather_rules
 local prefix="lifecraft_world:"
-local foliage={prefix.."leaves",prefix.."leaves_summer",prefix.."leaves_autumn",prefix.."leaves_winter"}
+local V=lifecraft_world.visual
+local M=lifecraft_world.layout
 local function update_leaf(pos,node)
-    local target=foliage[L.season()]
+    local kind=node.name:match("^lifecraft_world:leaves_([a-z]+)_%d$")
+    if not kind then kind=V.owner(M,pos.x,pos.y,pos.z) end
+    local target=prefix..V.leaf(kind,L.season())
     if node.name~=target then core.swap_node(pos,{name=target,param2=node.param2}) end
 end
 core.register_abm({label="Seasonal foliage",nodenames={"group:leaves"},interval=15,chance=3,catch_up=false,action=update_leaf})

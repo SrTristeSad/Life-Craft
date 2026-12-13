@@ -47,7 +47,7 @@ core.register_entity(entity,{
         if not v or (N.active[id] and N.active[id]:get_pos()) then self.object:remove(); return end
         self.id=id
         N.active[id]=self.object
-        self.object:set_properties({textures={textures[id]},nametag=v.name,nametag_color="#F1E9D4"})
+        self.object:set_properties({mesh="lc_"..id..".obj",textures={textures[id]},nametag=v.name,nametag_color="#F1E9D4"})
         self.object:set_acceleration({x=0,y=-9.81,z=0})
         self.repath=0
     end,

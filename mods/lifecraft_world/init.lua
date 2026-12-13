@@ -2,7 +2,7 @@ local path=core.get_modpath(core.get_current_modname())
 local M=dofile(path.."/layout.lua")
 dofile(path.."/nodes.lua")
 local Mine=dofile(path.."/mine_layout.lua")
-lifecraft_world={layout=M,mine=Mine}
+lifecraft_world={layout=M,mine=Mine,visual=dofile(path.."/visual_layout.lua")}
 core.set_mapgen_setting("mg_name","singlenode",true)
 core.set_mapgen_setting("mapgen_limit","256",true)
 core.register_mapgen_script(path.."/mapgen.lua")
@@ -59,3 +59,31 @@ core.register_chatcommand("region",{
         return true,string.format("%s | X=%d Z=%d",labels[M.zone(x,z)] or "Unknown",x,z)
     end,
 })
+
+local V=lifecraft_world.visual
+local decor_elapsed=0
+core.register_globalstep(function(dt)
+    decor_elapsed=decor_elapsed+dt
+    if decor_elapsed<5 then return end
+    decor_elapsed=0
+    for _,p in ipairs(core.get_connected_players()) do
+        local q=p:get_pos()
+        if q and vector.distance(q,{x=74,y=9,z=64})<40 then
+            for _,d in ipairs(V.decor) do
+                local pos={x=d.x,y=9,z=d.z}
+                local node=core.get_node_or_nil(pos)
+                local floor=core.get_node_or_nil({x=d.x,y=8,z=d.z})
+                local head=core.get_node_or_nil({x=d.x,y=10,z=d.z})
+                if node and node.name=="air" and floor and floor.name=="lifecraft_world:grass"
+                    and head and head.name=="air" and not core.is_protected(pos,p:get_player_name()) then
+                    local clear=true
+                    for _,other in ipairs(core.get_connected_players()) do
+                        if other:get_pos() and vector.distance(other:get_pos(),pos)<2 then clear=false; break end
+                    end
+                    if clear then core.set_node(pos,{name="lifecraft_world:"..d.node}) end
+                end
+            end
+            break
+        end
+    end
+end)
