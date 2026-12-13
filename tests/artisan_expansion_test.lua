@@ -2,6 +2,12 @@ local A=dofile("mods/lifecraft_life/artisan_rules.lua")
 local E=dofile("mods/lifecraft_life/economy_rules.lua")
 local M=dofile("mods/lifecraft_life/metal_rules.lua")
 local expected={
+    sunflower={"oil_maker","sunflower_oil",360,220},
+    wild_berry={"preserves_jar","wild_berry_jam",1200,190},
+    wild_leek={"preserves_jar","pickled_leek",1200,160},
+    forest_mushroom={"preserves_jar","pickled_mushroom",1200,270},
+    winter_root={"keg","winter_root_juice",600,180},
+    maple_syrup={"preserves_jar","maple_candy",600,450},
     goat_milk={"cheese_press","goat_cheese",200,400},
     cranberry={"preserves_jar","cranberry_jam",1200,220},
     wool={"loom","cloth",240,470},
@@ -9,7 +15,7 @@ local expected={
     apple={"keg","apple_cider",2400,300},
     blueberry={"keg","blueberry_juice",600,160},
 }
-assert(#A.machine_order==6 and #A.product_order==12)
+assert(#A.machine_order==6 and #A.product_order==18)
 for input,row in pairs(expected) do
     local machine,product,minutes,price=unpack(row)
     local start=M.stamp(28,1550)

@@ -323,3 +323,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.68 - artisan production queues
 - All three 0.0.67 workflows passed. Each existing machine accepts five sequential jobs including uncollected products. Inputs are consumed on enqueue; jobs finish according to game time even when earlier outputs await collection. The panel lists waiting, processing and ready jobs, with one-at-a-time collection. Existing lc_job metadata is retained as the first job and extra jobs use lc_queue. Recipe costs, output and duration remain unchanged. Busy machines cannot be dismantled. Queue capacity is provisional; no cancellation or automatic collection. New CI and graphical validation pending.
+
+## 0.0.69 - expanded artisan recipes
+- All three 0.0.68 workflows passed. Six new products use existing sunflower and forest ingredients: sunflower oil, wild berry jam, pickled leek, pickled mushroom, winter root juice and maple candy. Three shipping pages and paginated machine recipe menus support the expanded catalog. Existing recipes, saved jobs and queue capacity remain intact. The current one-recipe-per-input architecture is preserved; multiple recipes for the same ingredient are deferred. New prices and durations are provisional. New CI and client validation pending.

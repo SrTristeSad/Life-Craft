@@ -23,7 +23,8 @@ local bottle={"...ss...","...ss...","...cc...","..cccc..","..cccc..","..cccc..",
 local function product_sprite(key)
     if key=="cheese" or key=="goat_cheese" then return cheese end
     if key=="cloth" then return fabric end
-    if key=="truffle_oil" or key=="apple_cider" or key=="blueberry_juice" then return bottle end
+    if key:match("_oil$") or key:match("_juice$") or key=="apple_cider" then return bottle end
+    if key=="maple_candy" then return {"........","...cc...","..cccc..",".cccccc.","..cccc..","...cc...","........","........"} end
     return jar
 end
 for _,key in ipairs(A.product_order) do
@@ -100,7 +101,7 @@ local function count(inv,key)
     for _,s in ipairs(inv:get_list("main") or {}) do if matches(s,key) then total=total+s:get_count() end end
     return total
 end
-local function show(p,pos,msg)
+local function show(p,pos,msg,input_page)
     local key=access(p,pos)
     if not key then return end
     local def=A.machines[key]
@@ -108,6 +109,8 @@ local function show(p,pos,msg)
     local inv=p:get_inventory()
     local ready,working=A.queue_state(key,jobs,now())
     local height=10.6
+    local pages=math.max(1,math.ceil(#def.inputs/5))
+    input_page=math.max(1,math.min(pages,input_page or 1))
     local form={"formspec_version[4]size[11,"..height.."]label[0.5,0.4;"..def.label.."]"}
     form[#form+1]="label[0.5,0.95;Queue: "..#jobs.."/"..A.queue_capacity.." | Ready: "..ready.."]"
     if working then
@@ -126,18 +129,20 @@ local function show(p,pos,msg)
     end
     if ready>0 then form[#form+1]="button[7.6,2.3;2.9,0.7;collect;Collect 1]" end
     form[#form+1]="button[7.6,3.15;2.9,0.7;refresh;Refresh]"
-    for j,input in ipairs(def.inputs) do
+    for j=(input_page-1)*5+1,math.min(input_page*5,#def.inputs) do
+        local input=def.inputs[j]
         local recipe=A.recipes[input]
-        local y=4.15+(j-1)*0.92
+        local y=4.15+((j-1)%5)*0.92
         form[#form+1]="item_image[0.5,"..y..";0.7,0.7;"..P..input.."]"
         form[#form+1]="label[1.4,"..(y+0.2)..";"..A.products[recipe.output].label.." | Input: "..count(inv,input).."]"
         if #jobs<A.queue_capacity then
             form[#form+1]="button[7.6,"..y..";2.9,0.7;start_"..input..";Queue 1]"
         end
     end
-    if msg then form[#form+1]="label[0.5,9.25;"..core.formspec_escape(msg).."]" end
-    form[#form+1]="button_exit[7.6,9.65;2.9,0.7;close;Close]"
-    sessions[p:get_player_name()]={pos=vector.new(pos),key=key}
+    if pages>1 then form[#form+1]="button[0.5,9.65;3.5,0.7;input_next;Recipes "..input_page.."/"..pages.."]" end
+    if msg then form[#form+1]="label[0.5,"..(height-1.35)..";"..core.formspec_escape(msg).."]" end
+    form[#form+1]="button_exit[7.6,"..(height-0.95)..";2.9,0.7;close;Close]"
+    sessions[p:get_player_name()]={pos=vector.new(pos),key=key,input_page=input_page}
     core.show_formspec(p:get_player_name(),formname,table.concat(form))
 end
 for _,machine in ipairs(A.machine_order) do
@@ -166,6 +171,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
     local name=p:get_player_name()
     local s=sessions[name]
     if fields.quit or not s or access(p,s.pos)~=s.key then sessions[name]=nil; return true end
+    if fields.input_next then show(p,s.pos,nil,(s.input_page or 1)%math.max(1,math.ceil(#A.machines[s.key].inputs/5))+1); return true end
     local meta=core.get_meta(s.pos)
     local jobs=read_queue(meta)
     local job=jobs[1]
@@ -198,7 +204,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
         end
     end
     if refresh_machine(s.pos,s.key) then core.get_node_timer(s.pos):start(2) else core.get_node_timer(s.pos):stop() end
-    show(p,s.pos,msg)
+    show(p,s.pos,msg,s.input_page)
     return true
 end)
 core.register_on_leaveplayer(function(p) sessions[p:get_player_name()]=nil end)

@@ -18,6 +18,12 @@ local E={starting_gold=500,prices={
     catfish={sale=200},pike={sale=100},salmon={sale=125},eel={sale=185},red_snapper={sale=90},halibut={sale=110},
     crayfish={sale=75},snail={sale=65},crab={sale=100},shrimp={sale=60},lobster={sale=150},
 }}
+E.prices.sunflower_oil={sale=220}
+E.prices.wild_berry_jam={sale=190}
+E.prices.pickled_leek={sale=160}
+E.prices.pickled_mushroom={sale=270}
+E.prices.winter_root_juice={sale=180}
+E.prices.maple_candy={sale=450}
 E.animal_products={"egg","milk","wool","goat_milk","truffle"}
 for _,key in ipairs(E.animal_products) do
     E.prices[key.."_silver"]={sale=math.floor(E.prices[key].sale*125/100)}

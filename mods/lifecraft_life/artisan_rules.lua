@@ -38,6 +38,32 @@ A.products={
     apple_cider={label="Apple cider",price=300,color={206,153,68}},
     blueberry_juice={label="Blueberry juice",price=160,color={85,76,155}},
 }
+
+-- Additional recipes use distinct existing ingredients, preserving saved jobs.
+A.product_order[#A.product_order+1]="sunflower_oil"
+A.machines.oil_maker.inputs[#A.machines.oil_maker.inputs+1]="sunflower"
+A.recipes.sunflower={machine="oil_maker",output="sunflower_oil",minutes=360}
+A.products.sunflower_oil={label="Sunflower oil",price=220,color={235,194,76}}
+A.product_order[#A.product_order+1]="wild_berry_jam"
+A.machines.preserves_jar.inputs[#A.machines.preserves_jar.inputs+1]="wild_berry"
+A.recipes.wild_berry={machine="preserves_jar",output="wild_berry_jam",minutes=1200}
+A.products.wild_berry_jam={label="Wild berry jam",price=190,color={128,66,122}}
+A.product_order[#A.product_order+1]="pickled_leek"
+A.machines.preserves_jar.inputs[#A.machines.preserves_jar.inputs+1]="wild_leek"
+A.recipes.wild_leek={machine="preserves_jar",output="pickled_leek",minutes=1200}
+A.products.pickled_leek={label="Pickled wild leek",price=160,color={128,157,85}}
+A.product_order[#A.product_order+1]="pickled_mushroom"
+A.machines.preserves_jar.inputs[#A.machines.preserves_jar.inputs+1]="forest_mushroom"
+A.recipes.forest_mushroom={machine="preserves_jar",output="pickled_mushroom",minutes=1200}
+A.products.pickled_mushroom={label="Pickled forest mushroom",price=270,color={157,114,80}}
+A.product_order[#A.product_order+1]="winter_root_juice"
+A.machines.keg.inputs[#A.machines.keg.inputs+1]="winter_root"
+A.recipes.winter_root={machine="keg",output="winter_root_juice",minutes=600}
+A.products.winter_root_juice={label="Winter root juice",price=180,color={183,124,86}}
+A.product_order[#A.product_order+1]="maple_candy"
+A.machines.preserves_jar.inputs[#A.machines.preserves_jar.inputs+1]="maple_syrup"
+A.recipes.maple_syrup={machine="preserves_jar",output="maple_candy",minutes=600}
+A.products.maple_candy={label="Maple candy",price=450,color={193,125,45}}
 function A.price(key,artisan)
     local p=A.products[key]
     if not p then return end
