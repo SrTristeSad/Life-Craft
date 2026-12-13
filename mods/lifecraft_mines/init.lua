@@ -90,12 +90,12 @@ function A.mine(p,pos,name)
     local ore=R.ores[name:sub(#W+1)]
     if not ore or not near(p,pos,6) or not M.level_at(pos) or core.get_node(pos).name~=name
         or core.is_protected(pos,p:get_player_name()) then return end
-    local count=ore.count+(L.has_profession(p,"mining","miner") and 1 or 0)
+    local count=L.metal_rules.yield(ore.count,L.tool_tier(p:get_wielded_item()))+(L.has_profession(p,"mining","miner") and 1 or 0)
     if ore.item=="coal" and L.has_profession(p,"mining","prospector") then count=count+1 end
     local inv=p:get_inventory()
     local stack=ItemStack(P..ore.item.." "..count)
     if not inv:room_for_item("main",stack) then msg(p,"Inventory full."); return end
-    if not L.spend(p,L.skill_cost(p,"mining",4)) then return end
+    if not L.spend(p,L.tool_cost(p,"mining",4)) then return end
     inv:add_item("main",stack)
     core.remove_node(pos)
     L.add_xp(p,"mining",ore.xp)

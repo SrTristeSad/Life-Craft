@@ -149,7 +149,7 @@ local function hoe(stack,p,pointed)
     local pos=pointed.under
     if not allowed(pos,p) or not farm(pos) then return stack end
     local n=core.get_node(pos).name
-    if (n=="lifecraft_world:grass" or n=="lifecraft_world:dirt") and core.get_node(above(pos)).name=="air" and L.spend(p,L.skill_cost(p,"farming",2)) then
+    if (n=="lifecraft_world:grass" or n=="lifecraft_world:dirt") and core.get_node(above(pos)).name=="air" and L.spend(p,L.tool_cost(p,"farming",2,stack)) then
         core.set_node(pos,{name=dry})
     end
     return stack
@@ -161,7 +161,7 @@ local function water(stack,p,pointed)
     if not allowed(pos,p) or not farm(pos) then return stack end
     update_soil(pos)
     local n=core.get_node(pos).name
-    if n==dry and L.spend(p,L.skill_cost(p,"farming",2)) then
+    if n==dry and L.spend(p,L.tool_cost(p,"farming",2,stack)) then
         core.swap_node(pos,{name=wet})
         core.get_meta(pos):set_int("lc_watered",L.day())
     end

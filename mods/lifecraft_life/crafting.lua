@@ -107,7 +107,7 @@ end
 local function show(p,msg)
     local inv=p:get_inventory()
     local materials=counts(inv)
-    local form={"formspec_version[4]size[12,7.4]label[0.5,0.4;Crafting]"}
+    local form={"formspec_version[4]size[12,8.8]label[0.5,0.4;Crafting]"}
     for i,r in ipairs(C.recipes) do
         local y=0.9+(i-1)*1.25
         local level=L.skill_level(p,r.skill)
@@ -121,8 +121,8 @@ local function show(p,msg)
         if ready then form[#form+1]="button[8.5,"..y..";2.8,0.75;make_"..r.id..";Craft]"
         else form[#form+1]="label[7.7,"..(y+0.35)..";"..L.skill_rules.labels[r.skill].." Lv "..r.level.."]" end
     end
-    if msg then form[#form+1]="label[0.5,6.1;"..core.formspec_escape(msg).."]" end
-    form[#form+1]="button_exit[9,6.5;2.3,0.7;close;Close]"
+    if msg then form[#form+1]="label[0.5,7.5;"..core.formspec_escape(msg).."]" end
+    form[#form+1]="button_exit[9,7.9;2.3,0.7;close;Close]"
     core.show_formspec(p:get_player_name(),formname,table.concat(form))
 end
 core.register_on_player_receive_fields(function(p,form,fields)

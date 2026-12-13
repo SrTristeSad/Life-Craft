@@ -8,7 +8,9 @@ local order={"turnip","potato","tomato","pumpkin"}
 local shipping={"turnip","potato","tomato","pumpkin","egg","milk"}
 local labels={egg="Egg",milk="Milk"}
 local F=dofile(core.get_modpath("lifecraft_life").."/fishing_rules.lua")
-local function ship_order(page) return page==2 and F.order or shipping end
+local bars={"copper_bar","iron_bar","gold_bar"}
+local bar_labels={copper_bar="Copper bar",iron_bar="Iron bar",gold_bar="Gold bar"}
+local function ship_order(page) return page==3 and bars or page==2 and F.order or shipping end
 local function save(p,a)
     p:get_meta():set_string("lc_economy",core.serialize(a))
 end
@@ -47,6 +49,7 @@ local function shop_open()
     return m>=540 and m<1020
 end
 local function sale_price(p,key)
+    if bar_labels[key] then return math.floor(E.prices[key].sale*(L.has_profession(p,"mining","blacksmith") and 1.5 or 1)) end
     if F.fish[key] then
         return F.price(E.prices[key].sale,L.has_profession(p,"fishing","fisher"),L.has_profession(p,"fishing","angler"))
     end
@@ -57,7 +60,7 @@ local function sale_price(p,key)
     return L.profession_rules.crop_price(E.prices[key].sale,L.has_profession(p,"farming","tiller"))
 end
 local function show(p,id,msg,page)
-    page=page==2 and 2 or 1
+    page=page==3 and 3 or page==2 and 2 or 1
     if not nearby(p,id) then return end
     local a=account(p)
     local esc=core.formspec_escape
@@ -84,7 +87,7 @@ local function show(p,id,msg,page)
         else s[#s+1]="label[0.5,2.1;The store is closed.]" end
     else
         s[#s+1]="label[0.5,1.4;Payment arrives tomorrow.]"
-        s[#s+1]="button[6.2,1.1;2.5,0.65;page_farm;Farm goods]button[8.9,1.1;2.3,0.65;page_fish;Fish]"
+        s[#s+1]="button[4.9,1.1;2,0.65;page_farm;Farm]button[7,1.1;2,0.65;page_fish;Fish]button[9.1,1.1;2,0.65;page_bars;Bars]"
         for i,key in ipairs(ship_order(page)) do
             local y=1.8+(i-1)*0.85
             local count=0
@@ -92,7 +95,7 @@ local function show(p,id,msg,page)
                 if stack:get_name()==prefix..key then count=count+stack:get_count() end
             end
             s[#s+1]="item_image[0.5,"..y..";0.7,0.7;"..prefix..key.."]"
-            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc((labels[key] or (F.fish[key] and F.fish[key].label) or L.rules.crops[key].label).." - "..sale_price(p,key).."g | Owned: "..count).."]"
+            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc((bar_labels[key] or labels[key] or (F.fish[key] and F.fish[key].label) or L.rules.crops[key].label).." - "..sale_price(p,key).."g | Owned: "..count).."]"
             s[#s+1]="button[7.2,"..y..";1.8,0.7;ship_"..key.."_1;Ship 1]"
             s[#s+1]="button[9.2,"..y..";2,0.7;ship_"..key.."_all;Ship all]"
         end
@@ -110,8 +113,8 @@ core.register_on_player_receive_fields(function(p,name,fields)
     local session=sessions[pname]
     local id=session and session.id
     if fields.quit or not id or not nearby(p,id) then sessions[pname]=nil; return true end
-    if id=="shipping" and (fields.page_farm or fields.page_fish) then
-        show(p,id,nil,fields.page_fish and 2 or 1); return true
+    if id=="shipping" and (fields.page_farm or fields.page_fish or fields.page_bars) then
+        show(p,id,nil,fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
     end
     local inv=p:get_inventory()
     local a=account(p)

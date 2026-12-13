@@ -11,7 +11,7 @@ P.trees={
    {id="agriculturist",name="Agriculturist",desc="Crop growth 10% faster"}}}},
  mining={
   {id="miner",name="Miner",desc="One extra material per deposit or loose rock",children={
-   {id="blacksmith",name="Blacksmith",desc="Metal bar value +50% (future)"},
+   {id="blacksmith",name="Blacksmith",desc="Metal bar value +50%"},
    {id="prospector",name="Prospector",desc="One extra coal per coal deposit"}}},
   {id="geologist",name="Geologist",desc="Chance of extra gems (future)",children={
    {id="excavator",name="Excavator",desc="More geodes (future)"},

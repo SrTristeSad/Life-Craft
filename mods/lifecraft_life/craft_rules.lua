@@ -4,6 +4,7 @@ C.recipes={
  {id="chest",label="Chest",skill="foraging",level=0,output="chest",count=1,ingredients={wood=50}},
  {id="field_snack",label="Field snack",skill="foraging",level=1,output="field_snack",count=1,ingredients={herb=2}},
  {id="torch",label="Torch",skill="mining",level=1,output="torch",count=2,ingredients={wood=1,fiber=2}},
+ {id="furnace",label="Furnace",skill="mining",level=1,output="furnace",count=1,ingredients={stone=25,copper_ore=20}},
  {id="gravel_path",label="Gravel path",skill="mining",level=2,output="path",count=4,ingredients={stone=2}},
 }
 function C.unlocked(recipe,level) return level>=recipe.level end

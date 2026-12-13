@@ -85,3 +85,8 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - Use pickaxe on deposits for stone, coal, copper, iron and gold. Deeper floors contain different ores. Mining XP and Miner/Prospector bonuses are active. Deposits are finite for now; no smelting or ore shipping yet.
 - Starter rusty sword, one slime per occupied floor (respawns on the next day), combat XP and gel loot. A custom mine-only health pool starts at 100; defeat sends the player to the farm, without item loss. Fighter, Brute, Defender, Scout and Desperado bonuses are active. Native damage remains disabled. No boss, equipment upgrades, randomized cave layouts or enemy animations yet.
 - Run lua5.1 tests/mines_test.lua for floor geometry, resources and combat rules.
+
+## Metalwork v1
+- Mining level 1 unlocks a furnace (25 stone, 20 copper ore). Place it on the farm; right-click with empty hand. Each owner-only furnace processes 5 ore + 1 coal into a bar, in 30/120/300 game minutes for copper/iron/gold. Progress is saved and continues while the area is unloaded, based on world time. Collect the completed bar before starting another batch.
+- Bram's counter (52,9,48), open 09:00-17:00, upgrades axe, pickaxe, hoe and watering can in copper, iron and gold tiers. Each tier costs five corresponding bars plus 2000/5000/10000 gold; the tool is held for two days. One pending upgrade per player. Tool metadata preserves tier; upgrades reduce energy use, and upgraded pickaxes yield more mine resources. No multi-tile hoe or watering yet. Existing worlds install the counter on its original floor if space is free.
+- Bars can be shipped in a separate tab; Blacksmith profession increases bar prices by 50%. Prices and timing are provisional. Run lua5.1 tests/metalwork_test.lua.

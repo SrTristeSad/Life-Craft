@@ -40,7 +40,7 @@ local function reward(p,key,count,skill,xp,cost)
         core.chat_send_player(p:get_player_name(),"Inventory full.")
         return false
     end
-    if cost>0 and not L.spend(p,L.skill_cost(p,skill,cost)) then return false end
+    if cost>0 and not L.spend(p,L.tool_cost(p,skill,cost)) then return false end
     inv:add_item("main",stack)
     L.add_xp(p,skill,xp)
     return true

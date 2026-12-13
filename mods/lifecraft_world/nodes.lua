@@ -170,3 +170,13 @@ for key,color in pairs({rock="#81858B",coal="#292C31",copper="#BF784B",iron="#B4
         paramtype="light",walkable=false,diggable=false,groups={not_in_creative_inventory=1,lc_mine_ore=1}
     })
 end
+
+core.register_node("lifecraft_world:smith_counter",{
+    description="Blacksmith counter",drawtype="nodebox",tiles={tex("#8C9297"),dark,wood},
+    node_box={type="fixed",fixed={{-0.45,-0.5,-0.4,0.45,0.12,0.4},{-0.5,0.12,-0.45,0.5,0.35,0.45}}},
+    paramtype="light",diggable=false,groups={not_in_creative_inventory=1},
+    on_rightclick=function(q,node,p,stack)
+        if p and lifecraft_life and lifecraft_life.show_smith then lifecraft_life.show_smith(p) end
+        return stack
+    end,
+})
