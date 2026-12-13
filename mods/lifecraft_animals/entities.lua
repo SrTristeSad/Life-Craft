@@ -26,7 +26,8 @@ for _,kind in ipairs(A.order) do textures[kind]=texture(kind) end
 local function clear(q)
     local n=core.get_node_or_nil(q)
     local floor=core.get_node_or_nil({x=q.x,y=q.y-1,z=q.z})
-    return n and floor and n.name=="air" and (floor.name=="lifecraft_world:planks" or floor.name=="lifecraft_world:grass")
+    local head=core.get_node_or_nil({x=q.x,y=q.y+1,z=q.z})
+    return n and floor and head and head.name=="air" and (n.name=="air" or n.name=="lifecraft_life:pasture_grass") and (floor.name=="lifecraft_world:planks" or floor.name=="lifecraft_world:grass")
 end
 for _,species in ipairs(A.order) do
     local kind=species
@@ -76,40 +77,61 @@ for _,species in ipairs(A.order) do
             local velocity=self.object:get_velocity()
             self.feeding=math.max(0,(self.feeding or 0)-dt)
             local activity=A.activity(lifecraft_life.minute(),self.feeding)
-            if vector.distance(pos,home)>1.7 then
-                self.target=nil
-                self.object:set_velocity({x=0,y=velocity.y,z=0})
-                if clear(home) then self.object:set_pos(home) end
-            elseif activity~="roam" then
-                self.target=nil
-                self.wait=math.max(self.wait,1)
-                self.object:set_velocity({x=0,y=velocity.y,z=0})
-            else
-                if self.target and vector.distance({x=pos.x,y=home.y,z=pos.z},self.target)<0.16 then
-                    self.target=nil
+            local shelter=A.position(kind,self.slot)
+            local function allowed(q)
+                if q.y~=9 or not clear(q) then return false end
+                if kind=="chicken" then return q.x>=-145 and q.x<=-133 and q.z>=53 and q.z<=78 end
+                return q.x>=-128 and q.x<=-110 and q.z>=59 and q.z<=85
+            end
+            local cell={x=math.floor(pos.x+0.5),y=9,z=math.floor(pos.z+0.5)}
+                        if not self.zone_home or vector.distance(self.zone_home,home)>0.1 then
+                self.zone_home=vector.new(home)
+                self.destination=nil; self.path=nil; self.target=nil; self.wait=0
+            end
+            local returning=vector.distance(cell,home)>2 and
+                (not A.pasture(cell,kind) or not A.pasture(home,kind))
+            local vx,vz=0,0
+            if activity=="eat" then
+                self.path=nil; self.target=nil; self.destination=nil
+            elseif activity=="roam" or returning then
+                if not self.path and self.wait<=0 then
+                    local goal=home
+                    if not returning and A.pasture(home,kind) then
+                        local q={x=cell.x+math.random(-4,4),y=9,z=cell.z+math.random(-4,4)}
+                        if A.pasture(q,kind) and allowed(q) then goal=q end
+                    elseif not returning then
+                        local q={x=shelter.x+math.random(-1,1),y=9,z=shelter.z+math.random(-1,1)}
+                        if allowed(q) then goal=q end
+                    end
+                    self.path=A.route(cell,goal,allowed,512)
+                    self.destination=goal
                     self.wait=math.random(2,5)
                 end
-                if not self.target and self.wait<=0 then
-                    self.wait=math.random(2,5)
-                    local angle=math.random()*math.pi*2
-                    local target={x=home.x+math.cos(angle),y=home.y,z=home.z+math.sin(angle)}
-                    if clear(vector.round(target)) then self.target=target end
-                end
-                local vx,vz=0,0
-                if self.target then
-                    local dx,dz=self.target.x-pos.x,self.target.z-pos.z
-                    local length=math.sqrt(dx*dx+dz*dz)
-                    local speed=(kind=="chicken" and 0.95 or 0.65)*(0.75+0.25*(self.scale or 1))
-                    if length>0.01 then
-                        vx,vz=dx/length*speed,dz/length*speed
-                        self.object:set_yaw(core.dir_to_yaw({x=vx,y=0,z=vz})+math.pi)
-                        local ahead=vector.round({x=pos.x+vx*0.4,y=home.y,z=pos.z+vz*0.4})
-                        if not clear(ahead) then self.target=nil; vx,vz=0,0 end
+                if self.path then
+                    local target=self.path[1]
+                    if target and math.sqrt((target.x-pos.x)^2+(target.z-pos.z)^2)<0.13 then
+                        table.remove(self.path,1); target=self.path[1]
+                    end
+                    if target and allowed(target) then
+                        local dx,dz=target.x-pos.x,target.z-pos.z
+                        local length=math.sqrt(dx*dx+dz*dz)
+                        local speed=(kind=="chicken" and 0.95 or 0.65)*(0.75+0.25*(self.scale or 1))
+                        if length>0.01 then
+                            speed=math.min(speed,length/math.max(dt,0.01))
+                            vx,vz=dx/length*speed,dz/length*speed
+                            self.object:set_yaw(core.dir_to_yaw({x=vx,y=0,z=vz})+math.pi)
+                        end
+                        self.target=target
+                    else
+                        self.path=nil; self.target=nil; self.destination=nil
+                        self.wait=math.random(2,5)
                     end
                 end
-                self.object:set_velocity({x=vx,y=velocity.y,z=vz})
-                if self.target and self.wait<=-3 then self.target=nil; self.wait=math.random(2,5) end
+            else
+                self.path=nil; self.target=nil; self.destination=nil
             end
+            self.object:set_velocity({x=vx,y=velocity.y,z=vz})
+            if vx~=0 or vz~=0 then activity="roam" end
             local pose=activity=="roam" and (self.target and "walk" or "idle") or activity
             if pose~=self.pose then
                 self.pose=pose

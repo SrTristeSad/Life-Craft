@@ -302,3 +302,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.61 - articulated livestock
 - All three 0.0.60 workflows passed. Five original B3D livestock rigs reuse the existing rounded geometry and palette. Four 20-frame loops for idle, walk, feeding and rest. Rigid skin groups for legs, head, tail and chicken wings. Existing behavior and growth rules remain unchanged. Regenerate with node tools/generate_livestock.mjs. Rest is now a subtle head/tail animation, not a lying-down pose. Client animation playback and skin deformation need validation.
+
+## 0.0.62 - bounded livestock navigation
+- Livestock use a bounded four-neighbour route search on loaded, clear farm cells. Grazing animals explore the existing pasture and attempt to walk back to their shelter when grazing ends. Obstacles and unloaded nodes invalidate routes; blocked animals wait and retry rather than teleport. No automatic gate opening or feeding; existing herd data and care rules are retained. Unit tests cover detours and blocked routes. Real shelter connectivity and client movement require playtesting.

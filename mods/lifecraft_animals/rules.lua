@@ -109,4 +109,28 @@ function A.pasture(pos,kind)
     if kind=="chicken" then return pos.x>=-143 and pos.x<=-135 and pos.z>=66 and pos.z<=78 end
     return pos.x>=-126 and pos.x<=-112 and pos.z>=74 and pos.z<=85
 end
+-- Bounded four-neighbour search; all visited cells must be loaded and safe.
+function A.route(from,to,allowed,limit)
+    if from.y~=to.y or not allowed(from) or not allowed(to) then return nil end
+    local function key(p) return p.x..":"..p.z end
+    local queue={from}
+    local seen={[key(from)]=true}
+    local prev={}
+    local head=1
+    while head<=#queue and head<=(limit or 512) do
+        local p=queue[head]; head=head+1
+        if key(p)==key(to) then
+            local path={}
+            while prev[key(p)] do table.insert(path,1,p); p=prev[key(p)] end
+            return path
+        end
+        for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+            local q={x=p.x+d[1],y=p.y,z=p.z+d[2]}
+            local k=key(q)
+            if not seen[k] and allowed(q) and #queue<(limit or 512) then
+                seen[k]=true; prev[k]=p; queue[#queue+1]=q
+            end
+        end
+    end
+end
 return A

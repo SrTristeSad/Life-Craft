@@ -67,3 +67,11 @@ for _,kind in ipairs(A.order) do
     local data=f:read("*a"); f:close()
     assert(data:sub(1,4)=="BB3D" and data:find("ANIM",1,true) and data:find("BONE",1,true) and data:find("KEYS",1,true))
 end
+
+local function safe(p) return p.x>=0 and p.x<=4 and p.z>=0 and p.z<=4 and not (p.x==2 and p.z<4) end
+local route=A.route({x=0,y=9,z=0},{x=4,y=9,z=0},safe,64)
+assert(route and #route==12)
+local prev={x=0,y=9,z=0}
+for _,p in ipairs(route) do assert(safe(p) and math.abs(p.x-prev.x)+math.abs(p.z-prev.z)==1); prev=p end
+assert(not A.route({x=0,y=9,z=0},{x=2,y=9,z=0},safe,64))
+assert(not A.route({x=0,y=9,z=0},{x=4,y=9,z=0},safe,2))
