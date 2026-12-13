@@ -1,0 +1,28 @@
+name: Generate original sound assets
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/generate_sfx.py
+      - .github/workflows/audio-build.yml
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install encoder dependencies
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-numpy
+      - name: Synthesize and validate sound effects
+        run: /usr/bin/python3 tools/generate_sfx.py generated-sounds
+      - name: Export verified binary data
+        run: |
+          for f in generated-sounds/*.ogg; do
+            printf 'LIFECRAFT_AUDIO %s %s\n' "$(basename "$f")" "$(base64 -w0 "$f")"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lifecraft-original-sounds
+          path: generated-sounds/*.ogg
