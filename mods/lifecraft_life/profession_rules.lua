@@ -24,9 +24,9 @@ P.trees={
    {id="botanist",name="Botanist",desc="Highest forage quality (future)"},
    {id="tracker",name="Tracker",desc="Forage indicators (future)"}}}},
  fishing={
-  {id="fisher",name="Fisher",desc="Fish value +25% (future)",children={
-   {id="angler",name="Angler",desc="Fish value +50% (future)"},
-   {id="pirate",name="Pirate",desc="More treasure (future)"}}},
+  {id="fisher",name="Fisher",desc="Fish value +25%",children={
+   {id="angler",name="Angler",desc="Fish value +50%"},
+   {id="pirate",name="Pirate",desc="20% chance of bonus stone treasure"}}},
   {id="trapper",name="Trapper",desc="Cheaper crab pots (future)",children={
    {id="mariner",name="Mariner",desc="No trash in crab pots (future)"},
    {id="luremaster",name="Luremaster",desc="Crab pots need no bait (future)"}}}},

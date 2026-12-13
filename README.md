@@ -54,7 +54,7 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - Five independent skills (farming, mining, foraging, fishing and combat), levels 0-10, persistent XP and a Skills button in inventory or /skills.
 - Harvest crops for farming XP; use axe on branches and full generated trees for wood, pickaxe on loose rocks for stone, scythe on weeds for fiber, or right-click wild herbs to forage. Higher relevant levels reduce tool energy cost. Native digging is disabled for generated trees and debris.
 - New tools are granted once per player on join, without truncating old inventory. If full, free space and rejoin.
-- New chunks contain deterministic surface debris; use a new world to see it everywhere. Existing generated areas are not overwritten. Resources do not yet respawn; no fishing/combat activities or tool upgrades yet. Loose stone is separate from the underlying terrain; mining caves come later.
+- New chunks contain deterministic surface debris; use a new world to see it everywhere. Existing generated areas are not overwritten. Resources do not yet respawn; no combat activities or tool upgrades yet. Loose stone is separate from the underlying terrain; mining caves come later.
 - Run lua5.1 tests/skills_test.lua for progression and debris placement checks.
 
 ## Professions and crafting v1
@@ -74,3 +74,8 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - Animal supplies counter (34,9,48) in the general store, 09:00-17:00: chicken 800g, cow 1500g, 10 hay 100g. Each animal is owned and persisted per player. Buy animals and visit their shelter. Right-click your animal to feed one hay, pet, or collect its product.
 - Chickens mature in 3 days, cows in 5. Feeding produces at most one egg/milk on the next eligible day; uncollected products are capped at one. Missed feeding reduces friendship, not animal survival. No automatic feeding, breeding or milk pail yet. Original simple OBJ models wander within their shelter slots; no skeletal animation.
 - Eggs sell for 50g, milk 125g, Rancher adds 20%. Shipping settles the next morning. Collection gives farming XP. Prices and capacities are provisional. Run lua5.1 tests/animals_test.lua.
+
+## Fishing v1
+- A fishing rod is granted once on join. Clear an inventory slot and rejoin if needed. Cast into lake or sea water from shore (up to 12 nodes), wait for the bite, click within 2.5 seconds, then click when the moving marker crosses the target zone. Three hits catch the fish; two misses release it. Moving away or switching tools cancels the attempt. Casting costs energy.
+- Six fish have seasonal, time-of-day and habitat availability. Fishing level widens the target zone; successful catches grant XP. Fisher and Angler improve sale price, Pirate can grant bonus stone. Fish are sold on a separate page of the existing overnight shipping box.
+- Prototype timing HUD, no visible bobber, rod casting animation, bait or crab pots yet. Prices and timing are provisional. Run lua5.1 tests/fishing_test.lua.

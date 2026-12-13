@@ -1,0 +1,161 @@
+local L=lifecraft_life
+local F=dofile(core.get_modpath("lifecraft_life").."/fishing_rules.lua")
+local P="lifecraft_life:"
+local W="lifecraft_world:"
+local sessions={}
+local rod=P.."fishing_rod"
+local function sprite(rows,colors)
+    local data={}
+    for _,row in ipairs(rows) do for x=1,#row do
+        local c=colors[row:sub(x,x)] or {0,0,0,0}
+        data[#data+1]=string.char(c[1],c[2],c[3],c[4] or 255)
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(#rows[1],#rows,table.concat(data)))
+end
+for _,key in ipairs(F.order) do
+    local fish=F.fish[key]
+    core.register_craftitem(P..key,{description=fish.label,inventory_image=sprite({
+        "........","....c...","...cc..c",".cccc.cc","sccccccc",".cccc.cc","...cc..c","........"
+    },{c=fish.color,s={40,46,50}})})
+end
+local function message(p,msg)
+    core.chat_send_player(p:get_player_name(),msg)
+end
+local function clear(p,msg)
+    local name=p:get_player_name()
+    local s=sessions[name]
+    if s then
+        if s.hud then p:hud_remove(s.hud) end
+        sessions[name]=nil
+    end
+    if msg then message(p,msg) end
+end
+local function water_at(pos)
+    local n=core.get_node_or_nil(pos)
+    if not n or (n.name~=W.."water" and n.name~=W.."water_flowing") then return end
+    local zone=lifecraft_world.layout.zone(pos.x,pos.z)
+    if zone=="lake" or zone=="sea" then return zone end
+end
+local function valid(p,s)
+    local pos=p:get_pos()
+    return pos and p:get_wielded_item():get_name()==rod
+        and vector.distance(pos,s.origin)<=2
+        and vector.distance(pos,s.water)<=13
+        and water_at(s.water)==s.kind
+end
+local function display(p,s,text)
+    if not s.hud then
+        s.hud=p:hud_add({hud_elem_type="text",position={x=0.5,y=0.72},alignment={x=0,y=0},
+            offset={x=0,y=0},number=0xFFFFFF,text=text,scale={x=100,y=30}})
+    else p:hud_change(s.hud,"text",text) end
+end
+local function target(s)
+    s.target=0.24+math.random()*0.52
+    s.elapsed=0
+    s.cooldown=0.35
+end
+local function bar(s)
+    local chars={}
+    local marker=F.marker(s.elapsed,F.fish[s.fish].difficulty)
+    for i=0,30 do
+        local x=i/30
+        if math.abs(x-marker)<=1/60 then chars[#chars+1]="|"
+        elseif F.hit(x,s.target,s.width) then chars[#chars+1]="="
+        else chars[#chars+1]="-" end
+    end
+    return "["..table.concat(chars).."]"
+end
+local function landed(p,s)
+    local inv=p:get_inventory()
+    local fish=F.fish[s.fish]
+    local stack=ItemStack(P..s.fish)
+    if not inv:room_for_item("main",stack) then clear(p,"Inventory full; fish released."); return end
+    inv:add_item("main",stack)
+    L.add_xp(p,"fishing",fish.xp)
+    if L.has_profession(p,"fishing","pirate") and math.random(5)==1 then
+        local treasure=ItemStack(P.."stone 3")
+        if inv:room_for_item("main",treasure) then inv:add_item("main",treasure); message(p,"Found treasure: 3 stone.") end
+    end
+    clear(p,"Caught "..fish.label.."! +"..fish.xp.." fishing XP.")
+end
+local function use(stack,p,pointed)
+    if not p or not p:is_player() then return stack end
+    local name=p:get_player_name()
+    local s=sessions[name]
+    if s then
+        if not valid(p,s) then clear(p,"Fishing cancelled."); return stack end
+        if s.phase=="waiting" then clear(p,"Reeled in too early."); return stack end
+        if s.phase=="bite" then
+            s.phase="reeling"; s.hits=0; s.misses=0
+            s.width=F.width(L.skill_level(p,"fishing"),F.fish[s.fish].difficulty)
+            target(s)
+            display(p,s,"Reel when | crosses =\n"..bar(s))
+            return stack
+        end
+        if s.cooldown>0 then return stack end
+        local result=F.strike(s,F.hit(F.marker(s.elapsed,F.fish[s.fish].difficulty),s.target,s.width))
+        if result=="caught" then landed(p,s)
+        elseif result=="escaped" then clear(p,"The fish escaped.")
+        else target(s) end
+        return stack
+    end
+    if not pointed or pointed.type~="node" then return stack end
+    local q=pointed.under
+    local pos=p:get_pos()
+    if not pos or vector.distance(pos,q)>12 then return stack end
+    local kind=water_at(q)
+    if not kind then message(p,"Cast into the lake or sea."); return stack end
+    local feet=core.get_node_or_nil(vector.round(pos))
+    if feet and core.get_item_group(feet.name,"water")>0 then message(p,"Fish from the shore."); return stack end
+    local available=F.available(kind,L.season(),L.minute())
+    if #available==0 then message(p,"No fish are biting at this time."); return stack end
+    if not L.spend(p,L.skill_cost(p,"fishing",4)) then return stack end
+    s={origin=vector.new(pos),water=vector.new(q),kind=kind,fish=available[math.random(#available)],
+        phase="waiting",elapsed=0,wait=math.random(25,60)/10,hud=nil}
+    sessions[name]=s
+    display(p,s,"Fishing... wait for a bite.")
+    return stack
+end
+core.register_tool(rod,{
+    description="Fishing rod",inventory_image=sprite({
+        ".....bb.","....b.s.","...b..s.","..b...s.",".b....s.","b.....s.","......r.","......r."
+    },{b={145,95,51},s={199,207,212},r={197,67,58}}),
+    range=12,liquids_pointable=true,on_use=use,on_place=use,
+})
+local refresh=0
+core.register_globalstep(function(dt)
+    refresh=refresh+dt
+    local redraw=refresh>=0.10
+    if redraw then refresh=0 end
+    for name,s in pairs(sessions) do
+        local p=core.get_player_by_name(name)
+        if not p then sessions[name]=nil
+        elseif not valid(p,s) then clear(p,"Fishing cancelled.")
+        else
+            s.elapsed=s.elapsed+dt
+            if s.phase=="waiting" and s.elapsed>=s.wait then
+                s.phase="bite"; s.elapsed=0
+                display(p,s,"BITE! Click the rod now!")
+            elseif s.phase=="bite" and s.elapsed>2.5 then clear(p,"Missed the bite.")
+            elseif s.phase=="reeling" then
+                s.cooldown=math.max(0,s.cooldown-dt)
+                if s.elapsed>7 then
+                    local result=F.strike(s,false)
+                    if result=="escaped" then clear(p,"The fish escaped.") else target(s) end
+                elseif redraw then
+                    display(p,s,"Reel when | crosses =   "..s.hits.."/3   Misses "..s.misses.."/2\n"..bar(s))
+                end
+            end
+        end
+    end
+end)
+core.register_on_leaveplayer(function(p) sessions[p:get_player_name()]=nil end)
+core.register_on_joinplayer(function(p)
+    local m=p:get_meta()
+    local inv=p:get_inventory()
+    if m:get_int("lc_granted_fishing_rod")==1 then return end
+    if inv:contains_item("main",rod) then m:set_int("lc_granted_fishing_rod",1)
+    elseif inv:room_for_item("main",rod) then
+        inv:add_item("main",rod); m:set_int("lc_granted_fishing_rod",1)
+    else message(p,"Free an inventory slot and rejoin to receive your fishing rod.") end
+end)
