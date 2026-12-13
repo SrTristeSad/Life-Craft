@@ -131,6 +131,7 @@ local function harvest(pos,node,player,itemstack)
         return itemstack
     end
     inv:add_item("main",product)
+    if L.guide_mark then L.guide_mark(player,"harvest") end
     local regrow=F.regrow(R.crops[key])
     if regrow then
         meta:set_int("lc_target_days",regrow)
@@ -162,6 +163,7 @@ local function plant(key,stack,player,pointed)
     m:set_int("progress",0)
     m:set_int("lc_target_days",L.profession_rules.crop_days(c.days,L.has_profession(player,"farming","agriculturist")))
     stack:take_item(1)
+    if L.guide_mark then L.guide_mark(player,"plant") end
     return stack
 end
 core.register_node(prefix.."withered",{
@@ -200,6 +202,7 @@ local function hoe(stack,p,pointed)
     local n=core.get_node(pos).name
     if (n=="lifecraft_world:grass" or n=="lifecraft_world:dirt") and core.get_node(above(pos)).name=="air" and L.spend(p,L.tool_cost(p,"farming",2,stack)) then
         core.set_node(pos,{name=dry})
+        if L.guide_mark then L.guide_mark(p,"till") end
     end
     return stack
 end
@@ -213,6 +216,7 @@ local function water(stack,p,pointed)
     if n==dry and L.spend(p,L.tool_cost(p,"farming",2,stack)) then
         core.swap_node(pos,{name=wet})
         core.get_meta(pos):set_int("lc_watered",L.day())
+        if L.guide_mark then L.guide_mark(p,"water") end
     end
     return stack
 end

@@ -61,6 +61,7 @@ function L.sleep(p)
     accumulator=0
     sync()
     newday()
+    if L.guide_mark then L.guide_mark(p,"sleep") end
     return true,"A new day begins."
 end
 sync()

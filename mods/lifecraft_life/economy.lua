@@ -58,6 +58,7 @@ local function account(p)
         save(p,a)
         core.chat_send_player(p:get_player_name(),"Shipping earnings: +"..paid.." gold.")
         if L.notify then L.notify(p,"shipping","Shipment earnings (G)",paid) end
+        if L.guide_mark then L.guide_mark(p,"payment") end
     end
     return a
 end
@@ -214,7 +215,9 @@ core.register_on_player_receive_fields(function(p,name,fields)
             elseif not E.purchase(a,key,count) then message="Not enough gold."
             else
                 local leftover=inv:add_item("main",stack)
-                if leftover:is_empty() then save(p,a); message="Purchased "..count.." seeds."
+                if leftover:is_empty() then
+                    save(p,a); message="Purchased "..count.." seeds."
+                    if L.guide_mark then L.guide_mark(p,"shop") end
                 else
                     local added=count-leftover:get_count()
                     if added>0 then inv:remove_item("main",ItemStack(prefix..key.."_seed "..added)) end
@@ -239,7 +242,9 @@ core.register_on_player_receive_fields(function(p,name,fields)
                     removed=removed+actual
                     remaining=remaining-actual
                 end
-                if removed>0 then E.ship(a,key,removed,L.day(),sale_price(p,key)); save(p,a); message="Shipped "..removed.." items."
+                if removed>0 then
+                    E.ship(a,key,removed,L.day(),sale_price(p,key)); save(p,a); message="Shipped "..removed.." items."
+                    if L.guide_mark and L.rules.crops[Q.split(key)] then L.guide_mark(p,"ship") end
                 else message="No crops to ship." end
             end
             break

@@ -19,14 +19,18 @@ cp -a "$root/tools/smoke_mod" "$game/mods/lifecraft_smoke"
 cat "$root/minetest.conf" > "$tmp/config/minetest.conf"
 printf '\nserver_announce = false\nport = 30000\nmax_users = 1\n' >> "$tmp/config/minetest.conf"
 printf 'gameid = lifecraft\nbackend = sqlite3\nplayer_backend = sqlite3\nauth_backend = sqlite3\n' > "$tmp/data/.minetest/worlds/smoke/world.mt"
-# Official image uses uid 30000. Use caller uid on the isolated CI files
-# so cleanup can remove the SQLite world, even when running without sudo.
+# A numeric caller UID may not exist in the image's passwd database.
+# Explicitly select the mounted home and data paths instead of relying on
+# account lookup; this also keeps the temporary world removable by the caller.
 chmod 755 "$tmp" "$tmp/config"
+test -w "$tmp/data/.minetest"
+test -w "$tmp/data/.minetest/worlds/smoke"
 docker pull "$image"
 set +e
 timeout 180s docker run --name "$name" --rm --user "$(id -u):$(id -g)" \
-    --network none -v "$tmp/data:/var/lib/minetest" -v "$tmp/config:/etc/minetest:ro" \
-    "$image" --config /etc/minetest/minetest.conf --gameid lifecraft --worldname smoke 2>&1 | tee "$log"
+    --network none -e HOME=/var/lib/minetest -e LUANTI_USER_PATH=/var/lib/minetest/.minetest \
+    -v "$tmp/data:/var/lib/minetest" -v "$tmp/config:/etc/minetest:ro" \
+    "$image" --verbose --config /etc/minetest/minetest.conf --gameid lifecraft --world /var/lib/minetest/.minetest/worlds/smoke 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 set -e
 if [ "$status" -ne 0 ]; then echo "Luanti exited with status $status"; exit "$status"; fi

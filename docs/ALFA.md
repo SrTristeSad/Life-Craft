@@ -1,4 +1,4 @@
-# Life Craft 0.0.33 — candidata a alfa
+# Life Craft 0.0.34 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -22,3 +22,6 @@ Ainda não é uma versão alfa validada no cliente. O teste automatizado do serv
 
 ## Teste automatizado de execução
 No Linux com Docker, rode `bash tools/smoke.sh`. Usa a imagem oficial Luanti 5.16.1 e um mundo temporário, verifica registro de receitas/itens, geração de terreno e estações, minas 1/5/10/15, raycast na água e um ciclo real de cultivo e economia com callbacks Lua e inventário destacado. O mod de teste não integra o jogo normal. O GitHub Actions publica o log; o marcador LIFECRAFT_SMOKE_PASS indica conclusão. Não é teste de cliente gráfico nem simulação de jogador de rede.
+
+## Primeiros passos
+Abra Guide no inventário ou use `/guide`. O guia registra oito ações reais, do preparo do solo à compra de sementes. Não bloqueia conteúdo, não altera a economia e permite desativar notificações. Saves antigos podem utilizá-lo sem reiniciar o progresso; ações anteriores à introdução do guia não são inferidas.

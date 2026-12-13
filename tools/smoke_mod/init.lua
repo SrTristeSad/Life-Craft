@@ -29,7 +29,7 @@ local function registry()
         for key in pairs(r.ingredients) do item(key) end
     end
     for _,s in pairs(S.stations) do check(core.registered_nodes[W..s.node]~=nil,"unregistered station "..s.node) end
-    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring"}) do
+    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide"}) do
         check(core.registered_chatcommands[name]~=nil,"unregistered command "..name)
     end
     check(core.registered_nodes[W.."water"].pointable,"water must be selectable with a liquid-pointing tool")
@@ -87,6 +87,9 @@ local function farm_cycle()
     end
     check(count==1,"harvest produces exactly one crop")
     check(L.skill_xp(p,"farming")>0,"harvest awards farming XP")
+    local guide=core.deserialize(meta:get_string("lc_guide"),true)
+    check(guide and guide.till and guide.plant and guide.water and guide.sleep and guide.harvest,"guide tracks actual farming callbacks")
+    check(not guide.ship and not guide.payment and not guide.shop,"guide does not award unrelated progress")
     core.remove_detached_inventory("lifecraft_smoke_inventory")
     core.log("action","LIFECRAFT_SMOKE farm cycle passed")
 end

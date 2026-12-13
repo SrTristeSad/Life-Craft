@@ -1,0 +1,12 @@
+local G=dofile("mods/lifecraft_life/guide_rules.lua")
+local s=G.normalize({plant=true,till=false,invalid=true,water=1})
+local done,total,next_step=G.progress(s)
+assert(done==1 and total==8 and next_step.id=="till")
+assert(not G.mark(s,"plant") and not G.mark(s,"invalid"))
+assert(G.mark(s,"till"))
+for _,step in ipairs(G.steps) do G.mark(s,step.id) end
+done,total,next_step=G.progress(s)
+assert(done==8 and total==8 and next_step==nil)
+assert(G.progress(G.normalize(nil))==0)
+assert(G.progress(G.normalize(s))==8)
+print("Optional guide milestones and saved progress passed")

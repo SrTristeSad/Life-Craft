@@ -17,6 +17,7 @@ function L.refresh_inventory(p)
         "label[0.4,2.6;Storage]list[current_player;main;0.4,2.9;"..width..","..rows..";8]",
         "button[0.4,"..(3.15+rows*1.25)..";2.6,0.65;lc_appearance;Appearance]",
         "button[3.2,"..(3.15+rows*1.25)..";2.1,0.65;lc_map;Map]",
+        "button[5.5,"..(3.15+rows*1.25)..";2.2,0.65;lc_guide;Guide]",
         "button[7.9,"..(3.15+rows*1.25)..";2.45,0.65;lc_sort;Organize storage]"}
     p:set_inventory_formspec(table.concat(form))
 end

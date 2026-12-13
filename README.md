@@ -188,3 +188,7 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.33 — alpha preparation
 - See [the Portuguese installation and alpha checklist](docs/ALFA.md). Added a separate Luanti engine smoke workflow, using the official pinned server Docker image, a disposable world, registered-item/recipe checks, real map generation probes, liquid raycast and crop/economy callbacks. This does not test client graphics or network-player controls. The normal game does not load the smoke mod. Water is now selectable by liquid-pointing tools, and farming interactions check distance and protection for the soil and crop. Alpha status remains provisional until the engine and manual checklist are validated.
+
+## 0.0.34 — startup fix and optional first steps
+- First engine CI run failed before loading mods: Cannot create user data directory. Explicit HOME, LUANTI_USER_PATH and absolute disposable world path now avoid reliance on the numeric container user's passwd entry. Verbose startup logging enabled. This fix still needs confirmation from the next engine run.
+- Optional Guide in backpack or /guide: eight persistent milestones recorded only after successful actions (till, plant, water, sleep, harvest, ship crop, receive earnings, purchase seed). New players get one welcome chat message; older saves may enable notifications manually. No progression gates or gold rewards. Smoke test checks five milestones through actual farming callbacks. Pure guide rules have regression tests.
