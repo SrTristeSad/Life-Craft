@@ -14,7 +14,7 @@ try {
     $save = Join-Path $world 'world.mt'
     Set-Content -LiteralPath $save -Value 'gameid = lifecraft'
     $hash = (Get-FileHash -LiteralPath $save).Hash
-    & $installer -DataPath $data -SourcePath $root -NonInteractive
+    & $installer -DataPath $data -NonInteractive
     $game = Join-Path $data 'games/lifecraft'
     Check (Test-Path -LiteralPath (Join-Path $game 'mods/lifecraft_life/init.lua')) 'first installation'
     Check (Test-Path -LiteralPath (Join-Path $game 'update.bat')) 'updater included'

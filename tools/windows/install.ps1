@@ -1,12 +1,18 @@
 [CmdletBinding()]
 param(
     [string]$DataPath,
-    [string]$SourcePath = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
+    [string]$SourcePath,
     [switch]$Update,
     [switch]$NonInteractive
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+if (!$SourcePath -and !$Update) {
+    $scriptDirectory = $PSScriptRoot
+    if (!$scriptDirectory) { $scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path }
+    if (!$scriptDirectory) { throw 'Nao foi possivel localizar a pasta do instalador.' }
+    $SourcePath = [IO.Path]::GetFullPath((Join-Path $scriptDirectory '../..'))
+}
 function Confirm-Game([string]$Path) {
     $conf = Join-Path $Path 'game.conf'
     if (!(Test-Path -LiteralPath $conf -PathType Leaf) -or
