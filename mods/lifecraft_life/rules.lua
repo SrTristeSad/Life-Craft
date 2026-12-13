@@ -3,6 +3,10 @@ R.crops={
     turnip={label="Turnip",days=4,season=1,color="#F1D8C5"},
     potato={label="Potato",days=6,season=1,color="#C6A46D"},
     tomato={label="Tomato",days=5,regrow=3,season=2,color="#D84E3D"},
+    tulip={label="Tulip",days=6,season=1,color="#DC6590",flower=true},
+    sunflower={label="Sunflower",days=8,season=2,color="#F1CA49",flower=true},
+    blueberry={label="Blueberry",days=8,regrow=4,season=2,color="#5B76BC"},
+    cranberry={label="Cranberry",days=7,regrow=5,season=3,color="#A92C47"},
     pumpkin={label="Pumpkin",days=8,season=3,color="#E69432"},
 }
 function R.date(day)
@@ -20,11 +24,12 @@ function R.tick(day,minute)
 end
 -- Only a watered previous day can contribute one growth day.
 -- No phantom growth from time spent unloaded or multiple visits.
-function R.advance(crop,progress,processed,watered,day,rained)
+function R.advance(crop,progress,processed,watered,day,rained,greenhouse)
     local _,season=R.date(day)
-    if season~=crop.season or (processed>0 and math.floor((processed-1)/28)~=math.floor((day-1)/28)) then return progress,day,false end
+    if not greenhouse and (season~=crop.season or (processed>0 and math.floor((processed-1)/28)~=math.floor((day-1)/28))) then return progress,day,false end
     if day>processed then
         for d=math.max(1,processed),day-1 do
+            if progress>=crop.days then break end
             if watered==d or (rained and rained(d)) then progress=math.min(crop.days,progress+1) end
         end
         processed=day

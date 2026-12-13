@@ -60,6 +60,7 @@ function S.plot(id)
     if id=="house_upgrade" then return {id=id,x=-124,z=44,w=13,d=9,wall="planks",roof="roof_red",purchased=true} end
 end
 function S.reserved(x,z)
+    if x>=-92 and x<=-78 and z>=65 and z<=77 then return true end
     for _,id in ipairs({"coop","barn","house_upgrade"}) do
         local h=S.plot(id)
         if x>=h.x-1 and x<=h.x+h.w and z>=h.z-1 and z<=h.z+h.d then return true end

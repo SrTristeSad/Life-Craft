@@ -20,6 +20,7 @@ for _,key in ipairs(F.order) do
     local item=F.items[key]
     C.recipes[#C.recipes+1]={id=key,label=item.label,skill="foraging",level=item.level,output=key,count=1,ingredients=item.ingredients}
 end
+C.recipes[#C.recipes+1]={id="bee_house",label="Bee house",skill="farming",level=3,output="bee_house",count=1,ingredients={wood=40,coal=8,iron_bar=1}}
 function C.unlocked(recipe,level) return level>=recipe.level end
 function C.has_materials(recipe,counts)
     for item,n in pairs(recipe.ingredients) do if (counts[item] or 0)<n then return false end end

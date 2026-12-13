@@ -75,6 +75,8 @@ local function install(id)
     end
     core.set_node(q,{name=P.."community_"..id})
 end
+function L.community_restored(id) return restored[id]~=nil end
+function L.community_restorer(id) return restored[id] end
 local function mark(id,p)
     if not restored[id] then
         restored[id]=p:get_player_name()

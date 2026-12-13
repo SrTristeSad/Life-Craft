@@ -27,6 +27,7 @@ local function croptex(c,i)
     local p={}
     for k,v in pairs(greens) do p[k]=v end
     p.f={tonumber(c.color:sub(2,3),16),tonumber(c.color:sub(4,5),16),tonumber(c.color:sub(6,7),16)}
+    if c.flower and i==4 then return sprite({"..fff...","..ffff..","..fff...","...g....","..gggl..","...gg...","...g....","...g...."},p) end
     return sprite(stages[i],p)
 end
 local function soiltex(base,line)
@@ -60,6 +61,9 @@ local function outdoors(pos)
     end
     return true
 end
+local function greenhouse(pos)
+    return L.in_greenhouse and L.in_greenhouse(pos) or false
+end
 local function update_crop(pos)
     local key,node=read_crop(pos)
     if not key then return end
@@ -72,8 +76,9 @@ local function update_crop(pos)
     local target=meta:get_int("lc_target_days")
     if target>0 then c={days=target,season=c.season} end
     local water=core.get_meta(soil):get_int("lc_watered")
-    local rain=outdoors(soil) and L.weather_rules.waters or nil
-    local progress,processed,alive=R.advance(c,meta:get_int("progress"),meta:get_int("processed"),water,L.day(),rain)
+    local sheltered=greenhouse(soil)
+    local rain=not sheltered and outdoors(soil) and L.weather_rules.waters or nil
+    local progress,processed,alive=R.advance(c,meta:get_int("progress"),meta:get_int("processed"),water,L.day(),rain,sheltered)
     if not alive then
         core.swap_node(pos,{name=prefix.."withered"})
         return
@@ -89,7 +94,7 @@ local function update_soil(pos)
     if not node or (node.name~=dry and node.name~=wet) then return end
     update_crop(above(pos))
     local meta=core.get_meta(pos)
-    if L.weather_rules.waters(L.day()) and outdoors(pos) then
+    if not greenhouse(pos) and L.weather_rules.waters(L.day()) and outdoors(pos) then
         if node.name~=wet then core.swap_node(pos,{name=wet}) end
         meta:set_int("lc_watered",L.day())
     elseif node.name==wet and meta:get_int("lc_watered")~=L.day() then
@@ -133,7 +138,7 @@ local function harvest(pos,node,player,itemstack)
         meta:set_string("lc_harvest_quality","")
         core.swap_node(pos,{name=crop_name(key,2)})
     else core.remove_node(pos) end
-    L.add_xp(player,"farming",({turnip=8,potato=14,tomato=10,pumpkin=31})[key] or 5)
+    L.add_xp(player,"farming",({turnip=8,potato=14,tomato=10,pumpkin=31,tulip=12,sunflower=18,blueberry=15,cranberry=18})[key] or 5)
     return itemstack
 end
 local function plant(key,stack,player,pointed)
@@ -146,7 +151,7 @@ local function plant(key,stack,player,pointed)
     if soil~=dry and soil~=wet then return stack end
     if core.get_node(q).name~="air" then return stack end
     local c=R.crops[key]
-    if c.season~=L.season() then
+    if not L.greenhouse_rules.can_plant(c,L.season(),greenhouse(p)) then
         core.chat_send_player(player:get_player_name(),"This crop grows in "..R.seasons[c.season]..".")
         return stack
     end

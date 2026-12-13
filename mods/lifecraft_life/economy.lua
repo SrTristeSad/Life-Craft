@@ -4,7 +4,8 @@ local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
 local prefix="lifecraft_life:"
 local formname=prefix.."economy"
 local sessions={}
-local order={"turnip","potato","tomato","pumpkin"}
+local order={"turnip","potato","tomato","pumpkin","tulip","sunflower","blueberry","cranberry"}
+local G=L.greenhouse_rules
 local shipping={"turnip","potato","tomato","pumpkin","egg","milk"}
 local labels={egg="Egg",milk="Milk"}
 local F=dofile(core.get_modpath("lifecraft_life").."/fishing_rules.lua")
@@ -14,8 +15,29 @@ local A=dofile(core.get_modpath("lifecraft_life").."/artisan_rules.lua")
 local Q=L.farm_rules
 local quality_goods={}
 for _,key in ipairs(order) do for _,q in ipairs({"silver","gold"}) do quality_goods[#quality_goods+1]=Q.item(key,q) end end
-local quality_pages={{quality_goods[1],quality_goods[2],quality_goods[3],quality_goods[4]},{quality_goods[5],quality_goods[6],quality_goods[7],quality_goods[8],"apple"}}
-local function ship_order(page) return page>=5 and quality_pages[page-4] or page==4 and A.product_order or page==3 and bars or page==2 and F.order or shipping end
+local quality_pages={}
+quality_goods[#quality_goods+1]="apple"
+for i=1,#quality_goods,5 do
+    local group={}
+    for j=i,math.min(i+4,#quality_goods) do group[#group+1]=quality_goods[j] end
+    quality_pages[#quality_pages+1]=group
+end
+local extra={"tulip","sunflower","blueberry","cranberry"}
+local honey=G.honey_order
+local function ship_order(page)
+    if page==9 then return extra elseif page==10 then return honey end
+    return page>=5 and quality_pages[page-4] or page==4 and A.product_order or page==3 and bars or page==2 and F.order or shipping
+end
+local function seeds(page)
+    local available={}
+    for _,key in ipairs(order) do
+        if L.rules.crops[key].season==L.season() or (L.greenhouse_built and L.greenhouse_built()) then available[#available+1]=key end
+    end
+    local pages=math.max(1,math.ceil(#available/3))
+    local out={}
+    for i=(page-1)*3+1,math.min(page*3,#available) do out[#out+1]=available[i] end
+    return out,pages
+end
 local function save(p,a)
     p:get_meta():set_string("lc_economy",core.serialize(a))
 end
@@ -62,6 +84,7 @@ local function shop_open()
     return m>=540 and m<1020
 end
 local function sale_price(p,key)
+    if G.honey_prices[key] then return math.floor(G.honey_prices[key]*(L.has_profession(p,"farming","artisan") and 140 or 100)/100) end
     local crop,q=Q.split(key)
     if q~="normal" and L.rules.crops[crop] then return Q.price(L.profession_rules.crop_price(E.prices[crop].sale,L.has_profession(p,"farming","tiller")),q) end
     if key=="apple" then return L.profession_rules.crop_price(E.prices.apple.sale,L.has_profession(p,"farming","tiller")) end
@@ -77,7 +100,8 @@ local function sale_price(p,key)
     return L.profession_rules.crop_price(E.prices[key].sale,L.has_profession(p,"farming","tiller"))
 end
 local function show(p,id,msg,page)
-    page=math.max(1,math.min(6,math.floor(page or 1)))
+    page=math.max(1,math.min(10,math.floor(page or 1)))
+    if id=="shop" then local _,pages=seeds(1); page=math.min(page,pages) end
     if not nearby(p,id) then return end
     local a=account(p)
     local esc=core.formspec_escape
@@ -89,9 +113,10 @@ local function show(p,id,msg,page)
         s[#s+1]="label[0.5,1.4;Open 09:00 - 17:00 | Seasonal seeds]"
         if shop_open() then
             local row=0
-            for _,key in ipairs(order) do
+            local seedlist,pages=seeds(page)
+            for _,key in ipairs(seedlist) do
                 local c=L.rules.crops[key]
-                if c.season==L.season() then
+                do
                     local y=2+row
                     s[#s+1]="item_image[0.5,"..y..";0.8,0.8;"..prefix..key.."_seed]"
                     s[#s+1]="label[1.5,"..(y+0.35)..";"..esc(c.label.." seeds - "..E.prices[key].seed.."g each").."]"
@@ -101,6 +126,7 @@ local function show(p,id,msg,page)
                 end
             end
             if row==0 then s[#s+1]="label[0.5,2.1;No seasonal seeds available.]" end
+            if pages>1 then s[#s+1]="button[0.5,7;2.5,0.65;seed_next;Seeds "..page.."/"..pages.."]" end
             s[#s+1]="label[0.5,5.2;Apple tree seedling - 2000g]button[7.2,4.9;4,0.75;buy_apple_seedling;Buy]"
             local tier=L.inventory_rules.next_upgrade(inv:get_size("main"))
             if tier then
@@ -110,11 +136,12 @@ local function show(p,id,msg,page)
     else
         s[#s+1]="label[0.5,1.4;Payment arrives tomorrow.]"
         s[#s+1]="button[4.0,1.1;1.25,0.65;page_farm;Farm]button[5.3,1.1;1.25,0.65;page_fish;Fish]button[6.6,1.1;1.25,0.65;page_bars;Bars]button[7.9,1.1;1.6,0.65;page_artisan;Artisan]button[9.55,1.1;1.8,0.65;page_quality;Quality]"
-        if page>=5 then s[#s+1]="button[0.5,7.0;3,0.65;quality_next;Quality page "..(page-4).."/2]" end
+        s[#s+1]="button[7.6,7;1.8,0.65;page_extra;New crops]button[9.6,7;1.6,0.65;page_honey;Honey]"
+        if page>=5 and page<=8 then s[#s+1]="button[0.5,7.0;3,0.65;quality_next;Quality page "..(page-4).."/4]" end
         for i,key in ipairs(ship_order(page)) do
             local y=1.8+(i-1)*0.85
             local crop,q=Q.split(key)
-            local quality_label=q~="normal" and L.rules.crops[crop] and (L.rules.crops[crop].label.." ("..q..")") or (key=="apple" and "Apple")
+            local quality_label=q~="normal" and L.rules.crops[crop] and (L.rules.crops[crop].label.." ("..q..")") or (key=="apple" and "Apple") or (G.honey_prices[key] and ({honey="Honey",tulip_honey="Tulip honey",sunflower_honey="Sunflower honey"})[key])
             local count=0
             for _,stack in ipairs(inv:get_list("main") or {}) do
                 if stack:get_name()==prefix..key then count=count+stack:get_count() end
@@ -138,8 +165,11 @@ core.register_on_player_receive_fields(function(p,name,fields)
     local session=sessions[pname]
     local id=session and session.id
     if fields.quit or not id or not nearby(p,id) then sessions[pname]=nil; return true end
-    if id=="shipping" and (fields.page_farm or fields.page_fish or fields.page_bars or fields.page_artisan or fields.page_quality or fields.quality_next) then
-        show(p,id,nil,fields.quality_next and (session.page==5 and 6 or 5) or fields.page_quality and 5 or fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
+    if id=="shop" and fields.seed_next then
+        local _,pages=seeds(1); show(p,id,nil,session.page%pages+1); return true
+    end
+    if id=="shipping" and (fields.page_extra or fields.page_honey or fields.page_farm or fields.page_fish or fields.page_bars or fields.page_artisan or fields.page_quality or fields.quality_next) then
+        show(p,id,nil,fields.page_extra and 9 or fields.page_honey and 10 or fields.quality_next and (session.page==8 and 5 or session.page+1) or fields.page_quality and 5 or fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
     end
     local inv=p:get_inventory()
     local a=account(p)
@@ -157,12 +187,12 @@ core.register_on_player_receive_fields(function(p,name,fields)
         if L.refresh_hud then L.refresh_hud(p) end
         show(p,id,message,session.page); return true
     end
-    for _,key in ipairs(id=="shop" and order or ship_order(session.page)) do
+    for _,key in ipairs(id=="shop" and seeds(session.page) or ship_order(session.page)) do
         local count=fields["buy_"..key.."_1"] and 1 or fields["buy_"..key.."_5"] and 5
         if id=="shop" and count then
             local stack=ItemStack(prefix..key.."_seed "..count)
             if not shop_open() then message="Store is closed."
-            elseif L.rules.crops[key].season~=L.season() then message="Not in season."
+            elseif L.rules.crops[key].season~=L.season() and not (L.greenhouse_built and L.greenhouse_built()) then message="Not in season."
             elseif not inv:room_for_item("main",stack) then message="Inventory full."
             elseif not E.purchase(a,key,count) then message="Not enough gold."
             else

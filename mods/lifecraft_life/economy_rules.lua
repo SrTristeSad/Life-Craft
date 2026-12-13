@@ -2,6 +2,10 @@
 local E={starting_gold=500,prices={
     turnip={seed=20,sale=35}, potato={seed=50,sale=80},
     tomato={seed=50,sale=65}, pumpkin={seed=100,sale=320},
+    tulip={seed=20,sale=30},sunflower={seed=60,sale=100},blueberry={seed=80,sale=60},cranberry={seed=100,sale=85},
+    tulip_silver={sale=37},tulip_gold={sale=45},sunflower_silver={sale=125},sunflower_gold={sale=150},
+    blueberry_silver={sale=75},blueberry_gold={sale=90},cranberry_silver={sale=106},cranberry_gold={sale=127},
+    honey={sale=100},tulip_honey={sale=160},sunflower_honey={sale=200},
     egg={sale=50}, milk={sale=125},apple={sale=100},
     turnip_silver={sale=43},turnip_gold={sale=52},potato_silver={sale=100},potato_gold={sale=120},
     tomato_silver={sale=81},tomato_gold={sale=97},pumpkin_silver={sale=400},pumpkin_gold={sale=480},
