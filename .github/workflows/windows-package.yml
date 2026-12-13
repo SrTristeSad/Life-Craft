@@ -17,3 +17,17 @@ jobs:
           name: Life-Craft-Windows-candidate
           path: dist/lifecraft/
           if-no-files-found: error
+      - name: Prepare portable game with official engine
+        shell: powershell
+        run: |
+          $env:LIFECRAFT_PREPARE_ONLY = '1'
+          & ./tools/windows/play.ps1
+          Copy-Item runtime dist/lifecraft/runtime -Recurse
+          Copy-Item jogar.bat dist/lifecraft/
+          Copy-Item tools/windows/play.ps1 dist/lifecraft/tools/windows/
+      - name: Upload ready-to-play Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Life-Craft-Windows-Portable
+          path: dist/lifecraft/
+          if-no-files-found: error

@@ -3,7 +3,10 @@
 Independent farming and life simulation game built on Luanti 5.9+.
 No VoxeLibre or other game dependency. Engine not bundled.
 
-## Run on Windows or Linux
+## Windows portable
+Run `jogar.bat` from the extracted source ZIP. The first run downloads the official pinned Luanti Windows x64 engine, checks SHA-256 and keeps saves in `runtime`. The portable CI artifact includes the engine and does not require a separate installation. The original installer remains optional.
+
+## Manual installation on Windows or Linux
 1. Install Luanti from https://www.luanti.org/downloads/.
 2. Clone or extract this repository as `life_craft` into the Luanti user data `games` directory.
    On Windows portable builds this is usually the `games` directory next to `bin`.
