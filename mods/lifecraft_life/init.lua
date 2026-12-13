@@ -1,0 +1,4 @@
+local path=core.get_modpath(core.get_current_modname())
+lifecraft_life={rules=dofile(path.."/rules.lua")}
+dofile(path.."/clock.lua")
+dofile(path.."/farming.lua")

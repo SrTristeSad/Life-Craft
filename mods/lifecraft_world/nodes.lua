@@ -1,18 +1,26 @@
 -- Original prototype textures generated from colors; no external assets.
-local function tex(color, detail, seed)
-    local t = "[fill:16x16:"..color
-    if detail then
-        for i=0,11 do
-            local x=(i*7+seed*3)%15
-            local y=(i*i*3+i*5+seed)%15
-            t=t.."^[fill:2x1:"..x..","..y..":"..detail
-        end
-    end
-    return t
+local function rgba(hex)
+    return string.char(tonumber(hex:sub(2,3),16),tonumber(hex:sub(4,5),16),
+        tonumber(hex:sub(6,7),16),tonumber(hex:sub(8,9),16) or 255)
+end
+local function tex(color,detail,seed,top)
+    local dots={}
+    if detail then for i=0,11 do
+        local x=(i*7+seed*3)%15
+        local y=(i*i*3+i*5+seed)%15
+        dots[y*16+x]=true
+        dots[y*16+x+1]=true
+    end end
+    local data={}
+    for y=0,15 do for x=0,15 do
+        local c=(top and y<4 and top) or (dots[y*16+x] and detail) or color
+        data[#data+1]=rgba(c)
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(16,16,table.concat(data)))
 end
 local dirt=tex("#986C49","#805638",1)
 local grass=tex("#79A75A","#67944B",2)
-local side=dirt.."^[fill:16x4:0,0:#79A75A"
+local side=tex("#986C49","#805638",1,"#79A75A")
 local function block(name, description, tiles, groups)
     core.register_node("lifecraft_world:"..name, {
         description=description, tiles=tiles, groups=groups,
@@ -29,7 +37,7 @@ block("stone_brick","Stone masonry",{tex("#999B91","#777C74",13)},{cracky=2})
 block("roof_red","Terracotta roof",{tex("#A95743","#834133",14)},{cracky=3})
 block("roof_dark","Slate roof",{tex("#566773","#414E59",15)},{cracky=3})
 core.register_node("lifecraft_world:glass",{
-    description="Window glass",drawtype="glasslike",tiles={"[fill:16x16:#B7D8DF70"},
+    description="Window glass",drawtype="glasslike",tiles={tex("#B7D8DF70")},
     use_texture_alpha="blend",paramtype="light",sunlight_propagates=true,
     groups={cracky=3},
 })
