@@ -4,6 +4,9 @@ local prefix="lifecraft_animals:"
 local palettes={
     chicken={{240,230,204},{207,72,45},{224,165,54},{47,41,36}},
     cow={{237,224,206},{94,65,49},{183,126,105},{47,41,36}},
+    sheep={{238,232,210},{126,104,83},{219,203,179},{47,41,36}},
+    goat={{209,202,183},{129,105,77},{226,217,193},{47,41,36}},
+    pig={{227,157,149},{184,107,108},{241,184,178},{47,41,36}},
 }
 local function texture(kind)
     local data={}
@@ -13,15 +16,16 @@ local function texture(kind)
     end end
     return "[png:"..core.encode_base64(core.encode_png(32,8,table.concat(data)))
 end
-local textures={chicken=texture("chicken"),cow=texture("cow")}
+local textures={}
+for _,kind in ipairs(A.order) do textures[kind]=texture(kind) end
 local function clear(q)
     local n=core.get_node_or_nil(q)
     local floor=core.get_node_or_nil({x=q.x,y=q.y-1,z=q.z})
-    return n and floor and n.name=="air" and floor.name=="lifecraft_world:planks"
+    return n and floor and n.name=="air" and (floor.name=="lifecraft_world:planks" or floor.name=="lifecraft_world:grass")
 end
 for _,species in ipairs(A.order) do
     local kind=species
-    local cow=kind=="cow"
+    local cow=kind~="chicken"
     core.register_entity(prefix..kind,{
         initial_properties={physical=true,collide_with_objects=false,static_save=false,
             collisionbox=cow and {-0.55,-0.5,-0.4,0.55,0.8,0.4} or {-0.22,-0.5,-0.22,0.22,0.15,0.22},
@@ -51,7 +55,7 @@ for _,species in ipairs(A.order) do
             self.wait=self.wait-dt
             local pos=self.object:get_pos()
             if not pos then return end
-            local home=A.position(kind,self.slot)
+            local home=self.home or A.position(kind,self.slot)
             if vector.distance(pos,home)>1.7 then
                 self.object:set_velocity({x=0,y=0,z=0})
                 if clear(home) then self.object:set_pos(home) end
@@ -78,12 +82,16 @@ core.register_globalstep(function(dt)
         if pos and vector.distance(pos,{x=-132,y=9,z=62})<50 then
             for _,a in ipairs(M.load(p)) do
                 local q=A.position(a.kind,a.slot)
+                if a.grazed==lifecraft_life.day() and a.pasture_pos and lifecraft_life.minute()<1080 and clear(a.pasture_pos) then q=a.pasture_pos end
                 local id=p:get_player_name()..":"..a.kind..":"..a.slot
                 wanted[id]=true
                 if (not M.active[id] or not M.active[id]:get_pos()) and clear(q) then
                     M.active[id]=nil
                     core.add_entity(q,prefix..a.kind,core.serialize({owner=p:get_player_name(),slot=a.slot}))
                 end
+                local obj=M.active[id]
+                local ent=obj and obj:get_luaentity()
+                if ent then ent.home=q end
             end
         end
     end

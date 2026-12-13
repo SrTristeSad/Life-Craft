@@ -6,7 +6,7 @@ local E={starting_gold=500,prices={
     tulip_silver={sale=37},tulip_gold={sale=45},sunflower_silver={sale=125},sunflower_gold={sale=150},
     blueberry_silver={sale=75},blueberry_gold={sale=90},cranberry_silver={sale=106},cranberry_gold={sale=127},
     honey={sale=100},tulip_honey={sale=160},sunflower_honey={sale=200},
-    egg={sale=50}, milk={sale=125},apple={sale=100},
+    egg={sale=50}, milk={sale=125},wool={sale=280},goat_milk={sale=225},truffle={sale=625},apple={sale=100},
     turnip_silver={sale=43},turnip_gold={sale=52},potato_silver={sale=100},potato_gold={sale=120},
     tomato_silver={sale=81},tomato_gold={sale=97},pumpkin_silver={sale=400},pumpkin_gold={sale=480},
     copper_bar={sale=60},iron_bar={sale=120},gold_bar={sale=250},

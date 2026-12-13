@@ -7,7 +7,7 @@ local sessions={}
 local order={"turnip","potato","tomato","pumpkin","tulip","sunflower","blueberry","cranberry"}
 local G=L.greenhouse_rules
 local shipping={"turnip","potato","tomato","pumpkin","egg","milk"}
-local labels={egg="Egg",milk="Milk"}
+local labels={egg="Egg",milk="Milk",wool="Wool",goat_milk="Goat milk",truffle="Truffle"}
 local F=dofile(core.get_modpath("lifecraft_life").."/fishing_rules.lua")
 local bars={"copper_bar","iron_bar","gold_bar"}
 local bar_labels={copper_bar="Copper bar",iron_bar="Iron bar",gold_bar="Gold bar"}
@@ -25,7 +25,7 @@ end
 local extra={"tulip","sunflower","blueberry","cranberry"}
 local honey=G.honey_order
 local function ship_order(page)
-    if page==9 then return extra elseif page==10 then return honey end
+    if page==9 then return extra elseif page==10 then return honey elseif page==11 then return {"wool","goat_milk","truffle"} end
     return page>=5 and quality_pages[page-4] or page==4 and A.product_order or page==3 and bars or page==2 and F.order or shipping
 end
 local function seeds(page)
@@ -100,7 +100,7 @@ local function sale_price(p,key)
     return L.profession_rules.crop_price(E.prices[key].sale,L.has_profession(p,"farming","tiller"))
 end
 local function show(p,id,msg,page)
-    page=math.max(1,math.min(10,math.floor(page or 1)))
+    page=math.max(1,math.min(11,math.floor(page or 1)))
     if id=="shop" then local _,pages=seeds(1); page=math.min(page,pages) end
     if not nearby(p,id) then return end
     local a=account(p)
@@ -136,7 +136,7 @@ local function show(p,id,msg,page)
     else
         s[#s+1]="label[0.5,1.4;Payment arrives tomorrow.]"
         s[#s+1]="button[4.0,1.1;1.25,0.65;page_farm;Farm]button[5.3,1.1;1.25,0.65;page_fish;Fish]button[6.6,1.1;1.25,0.65;page_bars;Bars]button[7.9,1.1;1.6,0.65;page_artisan;Artisan]button[9.55,1.1;1.8,0.65;page_quality;Quality]"
-        s[#s+1]="button[7.6,7;1.8,0.65;page_extra;New crops]button[9.6,7;1.6,0.65;page_honey;Honey]"
+        s[#s+1]="button[5.6,7;1.8,0.65;page_animals;Animals]button[7.6,7;1.8,0.65;page_extra;New crops]button[9.6,7;1.6,0.65;page_honey;Honey]"
         if page>=5 and page<=8 then s[#s+1]="button[0.5,7.0;3,0.65;quality_next;Quality page "..(page-4).."/4]" end
         for i,key in ipairs(ship_order(page)) do
             local y=1.8+(i-1)*0.85
@@ -168,8 +168,8 @@ core.register_on_player_receive_fields(function(p,name,fields)
     if id=="shop" and fields.seed_next then
         local _,pages=seeds(1); show(p,id,nil,session.page%pages+1); return true
     end
-    if id=="shipping" and (fields.page_extra or fields.page_honey or fields.page_farm or fields.page_fish or fields.page_bars or fields.page_artisan or fields.page_quality or fields.quality_next) then
-        show(p,id,nil,fields.page_extra and 9 or fields.page_honey and 10 or fields.quality_next and (session.page==8 and 5 or session.page+1) or fields.page_quality and 5 or fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
+    if id=="shipping" and (fields.page_animals or fields.page_extra or fields.page_honey or fields.page_farm or fields.page_fish or fields.page_bars or fields.page_artisan or fields.page_quality or fields.quality_next) then
+        show(p,id,nil,fields.page_animals and 11 or fields.page_extra and 9 or fields.page_honey and 10 or fields.quality_next and (session.page==8 and 5 or session.page+1) or fields.page_quality and 5 or fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
     end
     local inv=p:get_inventory()
     local a=account(p)
