@@ -1,4 +1,4 @@
-# Life Craft 0.0.43 — candidata a alfa
+# Life Craft 0.0.44 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -58,3 +58,6 @@ O jogo inclui dez efeitos originais sintetizados em Ogg Vorbis mono: passos suav
 
 ## Festivais da cidade
 As quatro datas e contribuicoes originais permanecem. Durante o evento, das 10h as 18h, a praca recebe duas barracas e duas bandeiras com cores sazonais. Os objetos temporarios nao substituem espacos ocupados ou protegidos; a limpeza remove somente as decoracoes geradas pelo evento. No calendario, abra Festival perto do quadro de avisos para participar do desafio opcional: selecao de sementes, cozinha de piquenique, avaliacao da colheita ou conhecimentos de pesca. Cada desafio tem tres perguntas, uma resposta por rodada, progresso salvo e premio de 0/25/50/100 G por 0/1/2/3 acertos. O premio pode ser resgatado uma vez no dia do evento, durante seu horario, e e independente da contribuicao original. Nao ha novos itens nem mudancas nos precos. A apresentacao grafica e os controles ainda precisam ser testados no cliente.
+
+## Exploracao
+Abra o diario pelo mapa regional ou `/explore`. Seis esconderijos de superficie contem baus e pares de pedras antigas nas regioes de campo, floresta oeste/norte, margem do lago, praia e montanha. Pistas nao revelam coordenadas antes de descobrir o bau. Cada jogador pode resgatar o conteudo uma vez por esconderijo, recebendo materiais, 100 a 250 G e 20 XP de coleta. O bau permanece para outros jogadores. Se nao houver espaco, a descoberta fica registrada, mas nenhuma recompensa e entregue ate liberar espaco. Os pontos sao deterministicos e inseridos em mundos existentes apenas sobre terreno original livre. Nao foram criadas novas cavernas ou regioes subterraneas. Todos os tres workflows da 0.0.43 passaram.

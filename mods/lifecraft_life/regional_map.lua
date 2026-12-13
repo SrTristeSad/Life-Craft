@@ -59,6 +59,7 @@ local function show(p)
  f[#f+1]="label[9.2,6.45;"..core.formspec_escape(string.format("X: %d   Z: %d",math.floor(q.x+0.5),math.floor(q.z+0.5))).."]"
  f[#f+1]="label[9.2,6.9;"..core.formspec_escape(T.stops[target] and ("Target: "..T.stops[target].label) or "No target selected").."]"
  f[#f+1]="button[9.2,7.4;2.6,0.7;clear;Clear target]button[12,7.4;2.5,0.7;refresh;Refresh]"
+ f[#f+1]="button[9.2,9.5;2.6,0.7;explore;Journal]"
  f[#f+1]="button_exit[12,9.5;2.5,0.7;close;Close]"
  f[#f+1]="label[9.2,8.5;Navigation only. Use /travel at a stop.]"
  core.show_formspec(p:get_player_name(),formname,table.concat(f))
@@ -73,6 +74,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
  if form=="" and fields.lc_map then show(p); return true end
  if form~=formname then return end
  if fields.quit then return true end
+ if fields.explore and L.open_exploration then L.open_exploration(p); return true end
  if fields.clear then p:get_meta():set_string("lc_map_target",""); show(p); return true end
  for _,id in ipairs(T.order) do
   if fields["target_"..id] then p:get_meta():set_string("lc_map_target",id); show(p); return true end

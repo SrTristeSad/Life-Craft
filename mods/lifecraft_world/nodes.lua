@@ -337,3 +337,35 @@ core.register_node("lifecraft_world:farmhouse_bed",{
 
 -- Original, fixed professional furniture. No player inventory is stored here.
 dofile(core.get_modpath("lifecraft_world").."/interior_nodes.lua")(tex,wood,dark,metal,light)
+
+-- Exploration landmarks: fixed shared nodes, loot is tracked per player.
+core.register_node("lifecraft_world:exploration_cache",{
+    description="Hidden supply chest",drawtype="nodebox",
+    tiles={tex("#BA9160","#D2AD78",91),dark,wood},paramtype="light",
+    groups={not_in_creative_inventory=1},diggable=false,drop="",
+    node_box={type="fixed",fixed={
+        {-0.43,-0.5,-0.34,0.43,-0.06,0.34},
+        {-0.45,-0.06,-0.36,0.45,0.12,0.36},
+        {-0.35,0.12,-0.31,0.35,0.23,0.31},
+        {-0.34,-0.5,-0.37,-0.24,0.19,0.37},
+        {0.24,-0.5,-0.37,0.34,0.19,0.37},
+        {-0.09,-0.10,-0.39,0.09,0.06,-0.34},
+    }},
+    on_rightclick=function(pos,node,p,stack)
+        if lifecraft_life and lifecraft_life.claim_cache then
+            local msg=lifecraft_life.claim_cache(p,pos)
+            if msg and p and p:is_player() then core.chat_send_player(p:get_player_name(),msg) end
+        end
+        return stack
+    end,
+})
+core.register_node("lifecraft_world:cache_marker",{
+    description="Weathered stone",drawtype="nodebox",
+    tiles={tex("#91998A","#657B60",92)},paramtype="light",
+    groups={not_in_creative_inventory=1},diggable=false,drop="",
+    node_box={type="fixed",fixed={
+        {-0.39,-0.5,-0.31,0.37,-0.16,0.34},
+        {-0.27,-0.16,-0.24,0.29,0.34,0.27},
+        {-0.16,0.34,-0.13,0.22,0.55,0.16},
+    }},
+})

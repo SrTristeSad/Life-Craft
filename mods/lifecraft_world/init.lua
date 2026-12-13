@@ -129,3 +129,40 @@ core.register_lbm({
 })
 
 dofile(path.."/lighting.lua")
+
+-- Existing worlds receive the same landmarks only on intact, empty terrain.
+local K=dofile(path.."/cache_layout.lua")
+local D=dofile(path.."/resources.lua")
+lifecraft_world.caches=K.layout(M,D)
+local fixtures_by_pos={}
+local function cache_key(p) return p.x..":"..p.y..":"..p.z end
+for _,site in ipairs(lifecraft_world.caches) do
+    for _,d in ipairs(site.fixtures) do fixtures_by_pos[cache_key(d)]=d end
+end
+function lifecraft_world.install_cache_fixture(pos)
+    local d=fixtures_by_pos[cache_key(pos)]
+    if not d then return false end
+    local floor={x=d.x,y=d.y-1,z=d.z}
+    local head={x=d.x,y=d.y+1,z=d.z}
+    local a,b,c=core.get_node_or_nil(pos),core.get_node_or_nil(floor),core.get_node_or_nil(head)
+    if not a or a.name~="air" or not b or b.name~="lifecraft_world:"..K.floor(M,d)
+        or not c or c.name~="air" then return false end
+    if core.is_protected(pos,"") or core.is_protected(floor,"") or core.is_protected(head,"")
+        or #core.get_objects_inside_radius(pos,1.5)>0 then return false end
+    core.set_node(pos,{name="lifecraft_world:"..d.node})
+    return true
+end
+local cache_elapsed=0
+core.register_globalstep(function(dt)
+    cache_elapsed=cache_elapsed+dt
+    if cache_elapsed<5 then return end
+    cache_elapsed=0
+    local players=core.get_connected_players()
+    for _,site in ipairs(lifecraft_world.caches) do
+        if any_near(players,site.pos,36) then
+            for _,d in ipairs(site.fixtures) do
+                if not any_near(players,d,2) then lifecraft_world.install_cache_fixture(d) end
+            end
+        end
+    end
+end)

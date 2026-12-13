@@ -38,9 +38,10 @@ local function registry()
         for key in pairs(r.ingredients) do item(key) end
     end
     for _,s in pairs(S.stations) do check(core.registered_nodes[W..s.node]~=nil,"unregistered station "..s.node) end
-    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio"}) do
+    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore"}) do
         check(core.registered_chatcommands[name]~=nil,"unregistered command "..name)
     end
+    for _,site in ipairs(lifecraft_world.caches) do for key in pairs(site.loot) do item(key) end end
     check(core.registered_nodes[W.."water"].pointable,"water must be selectable with a liquid-pointing tool")
     core.log("action","LIFECRAFT_SMOKE registry passed")
 end
@@ -172,6 +173,9 @@ end
 local lake={x=-66,y=6,z=126}
 add(lake,W.."water")
 local N=lifecraft_npcs
+for _,site in ipairs(lifecraft_world.caches) do
+    for _,d in ipairs(site.fixtures) do add(d,W..d.node) end
+end
 for _,slot in ipairs(N.festival_rules.slots) do add(slot,"air") end
 for _,id in ipairs(N.rules.order) do
     local v=N.rules.villagers[id]
@@ -243,6 +247,48 @@ local function finish()
         lifecraft_world.refresh_light(d.pos,L.minute())
     end
     core.log("action","LIFECRAFT_SMOKE residential furnishings and scheduled lighting passed")
+    -- Test a real cache against a separate test ledger and detached inventory.
+    local site=lifecraft_world.caches[1]
+    local cp=site.pos
+    local meta=core.get_meta(cp)
+    local inv=core.create_detached_inventory("lifecraft_cache_test",{})
+    inv:set_size("main",1)
+    local p={}
+    local pos={x=cp.x+20,y=cp.y,z=cp.z}
+    function p:is_player() return true end
+    function p:get_player_name() return "lifecraft_cache_test" end
+    function p:get_pos() return pos end
+    function p:get_inventory() return inv end
+    function p:get_meta() return meta end
+    if not reopening then
+        check(L.claim_cache(p,cp):find("closer",1,true),"reject remote cache")
+        check(meta:get_string("lc_exploration")=="","remote claim does not discover")
+        pos={x=cp.x,y=cp.y,z=cp.z-1}
+        inv:set_stack("main",1,ItemStack(P.."stone 99"))
+        check(L.claim_cache(p,cp):find("Free inventory space",1,true),"full cache inventory")
+        check(inv:get_stack("main",1):get_count()==99,"full inventory unchanged")
+        check(L.gold(p)==E.starting_gold,"no payout on full inventory")
+        inv:set_size("main",8)
+        check(L.claim_cache(p,cp):find("recovered",1,true),"recover cache with room")
+        check(L.gold(p)==E.starting_gold+site.gold,"cache gold")
+        for key,count in pairs(site.loot) do check(inv:contains_item("main",P..key.." "..count),"cache loot "..key) end
+        check(L.skill_xp(p,"foraging")==20,"cache XP")
+    else
+        pos={x=cp.x,y=cp.y,z=cp.z-1}
+        check(L.gold(p)==E.starting_gold+site.gold,"cache gold survived restart")
+        check(L.skill_xp(p,"foraging")==20,"cache XP survived restart")
+    end
+    check(L.claim_cache(p,cp):find("already",1,true),"cache cannot be claimed again")
+    check(L.gold(p)==E.starting_gold+site.gold,"no duplicate cache payout")
+    core.remove_detached_inventory("lifecraft_cache_test")
+    local marker=site.fixtures[2]
+    core.set_node(marker,{name=W.."planks"})
+    check(not lifecraft_world.install_cache_fixture(marker),"cache migration respects occupied space")
+    node(marker,W.."planks")
+    core.remove_node(marker)
+    check(lifecraft_world.install_cache_fixture(marker),"cache migration restores empty marker")
+    node(marker,W..marker.node)
+    core.log("action","LIFECRAFT_SMOKE exploration caches, loot and persistence passed")
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()
     check(hit and hit.type=="node" and core.get_item_group(core.get_node(hit.under).name,"water")>0,"liquid raycast")
