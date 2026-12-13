@@ -27,6 +27,7 @@ end
 N.nearby=nearby
 local function show(p,id,msg)
     if not nearby(p,id) then return end
+    if N.hold then N.hold(id,p) end
     local v=R.villagers[id]
     local r=relation(p,id)
     local dialogue=not r.met and v.intro or v.lines[(L.day()-1)%#v.lines+1]
@@ -58,7 +59,11 @@ N.talk=show
 core.register_on_player_receive_fields(function(p,form,fields)
     local id=form:match("^lifecraft_npcs:talk:([a-z]+)$")
     if not id or not R.villagers[id] then return end
-    if fields.quit or not nearby(p,id) then return true end
+    if fields.quit or not nearby(p,id) then
+        if N.release then N.release(id,p) end
+        return true
+    end
+    if N.hold then N.hold(id,p) end
     if fields.shop and id=="mira" then L.open_station(p,"shop"); return true end
     if fields.smith and id=="bram" then L.show_smith(p); return true end
     if fields.build and id=="ada" then L.show_carpenter(p); return true end
@@ -81,17 +86,25 @@ core.register_on_player_receive_fields(function(p,form,fields)
     return true
 end)
 local function show_social(p)
-    local f={"formspec_version[4]size[10,7.7]label[0.5,0.4;Villagers]"}
+    local f={"formspec_version[4]size[11.5,10]label[0.5,0.4;Villagers]"}
     for i,id in ipairs(R.order) do
         local r=relation(p,id)
         local v=R.villagers[id]
-        local y=0.9+(i-1)*1.15
+        local y=0.9+(i-1)*1.57
         f[#f+1]="label[0.5,"..y..";"..(r.met and v.name.." - "..v.job..(N.relationship_status and N.relationship_status(p,id) or "") or "Unknown villager").."]"
         f[#f+1]="label[7.1,"..y..";"..R.hearts(r).." / 10 hearts]"
+        if r.met and N.location then
+            local q,state,place,loaded=N.location(id)
+            if q then
+                local location=(loaded and "Seen: " or "Schedule: ")..state.." | "..place..
+                    " ("..math.floor(q.x+0.5)..", "..math.floor(q.z+0.5)..")"
+                f[#f+1]="label[0.5,"..(y+0.77)..";"..core.formspec_escape(location).."]"
+            end
+        end
         f[#f+1]="box[0.5,"..(y+0.4)..";9,0.17;#665B51]"
         if r.points>0 then f[#f+1]="box[0.5,"..(y+0.4)..";"..(9*r.points/2500)..",0.17;#C46C76]" end
     end
-    f[#f+1]="button_exit[7,6.9;2.5,0.65;close;Close]"
+    f[#f+1]="button_exit[8.3,8.9;2.5,0.65;close;Close]"
     core.show_formspec(p:get_player_name(),prefix.."social",table.concat(f))
 end
 core.register_chatcommand("social",{description="View villager friendships",func=function(name)

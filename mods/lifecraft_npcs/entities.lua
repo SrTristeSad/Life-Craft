@@ -1,6 +1,10 @@
 local N=lifecraft_npcs
 local R=N.rules
 local L=lifecraft_life
+local P=dofile(core.get_modpath("lifecraft_npcs").."/route_rules.lua")
+local M=lifecraft_world.layout
+local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
+local static_open=P.static_grid(M,S,lifecraft_world.visual)
 local entity="lifecraft_npcs:villager"
 local textures={}
 local function palette(v)
@@ -24,10 +28,55 @@ local function passable(pos)
     local n=core.get_node_or_nil(pos)
     local floor=core.get_node_or_nil({x=pos.x,y=pos.y-1,z=pos.z})
     local head=core.get_node_or_nil({x=pos.x,y=pos.y+1,z=pos.z})
-    if not n or not floor or not head then return false end
+    if not n or not floor or not head or n.name=="ignore" or floor.name=="ignore" or head.name=="ignore" then return nil end
     local a,b,c=core.registered_nodes[n.name],core.registered_nodes[floor.name],core.registered_nodes[head.name]
-    return a and b and c and n.name~="ignore" and floor.name~="ignore" and head.name~="ignore"
-        and not a.walkable and b.walkable and not c.walkable
+    return not not (a and b and c and not a.walkable and b.walkable and not c.walkable
+        and (not a.liquidtype or a.liquidtype=="none") and (not c.liquidtype or c.liquidtype=="none"))
+end
+local function planned_open(x,z)
+    if not static_open(x,z) then return false end
+    local live=passable({x=x,y=9,z=z})
+    return live~=false -- plan through unloaded cells; movement requires loaded cells
+end
+function N.plan_route(start,target)
+    return P.path(start,target,planned_open,M.road)
+end
+local function destination(id)
+    return R.destination(id,L.minute(),L.day(),L.weather_rules.kind(L.day()))
+end
+function N.location(id)
+    local target,state,place=destination(id)
+    local obj=N.active[id]
+    local q=obj and obj:get_pos()
+    local e=q and obj:get_luaentity()
+    if e then return q,e.status or state,place,true end
+    return target,state,place,false
+end
+function N.hold(id,p)
+    local obj=N.active[id]
+    local q=obj and obj:get_pos()
+    if not q or not p:get_pos() or vector.distance(q,p:get_pos())>4 then return end
+    local e=obj:get_luaentity()
+    if e then
+        e.talkers=e.talkers or {}
+        e.talkers[p:get_player_name()]=core.get_us_time()/1000000+25
+    end
+end
+function N.release(id,p)
+    local obj=N.active[id]
+    local e=obj and obj:get_pos() and obj:get_luaentity()
+    if e and e.talkers then e.talkers[p:get_player_name()]=nil end
+end
+local function talking(self,pos)
+    local t=core.get_us_time()/1000000
+    local any=false
+    for name,expires in pairs(self.talkers or {}) do
+        local p=core.get_player_by_name(name)
+        local q=p and p:get_pos()
+        if expires<=t or not q or vector.distance(pos,q)>4.5 then self.talkers[name]=nil
+        else any=true end
+    end
+    return any
 end
 local function halt(obj)
     local vel=obj:get_velocity()
@@ -50,6 +99,8 @@ core.register_entity(entity,{
         self.object:set_properties({mesh="lc_"..id..".obj",textures={textures[id]},nametag=v.name,nametag_color="#F1E9D4"})
         self.object:set_acceleration({x=0,y=-9.81,z=0})
         self.repath=0
+        self.stuck=0
+        self.talkers={}
     end,
     on_deactivate=function(self)
         if self.id and N.active[self.id]==self.object then N.active[self.id]=nil end
@@ -61,36 +112,61 @@ core.register_entity(entity,{
         if not self.id then return end
         local pos=self.object:get_pos()
         if not pos then return end
-        local target,state=R.destination(self.id,L.minute(),L.day())
+        local target,state=destination(self.id)
         if not same(self.target,target) then
             self.target=target
             self.route=nil
             self.repath=0
-            self.object:set_properties({nametag=R.villagers[self.id].name.." | "..state})
+            self.stuck=0
         end
-        if vector.distance(pos,target)<0.4 then halt(self.object); return end
+        local function mark(label)
+            if self.status~=label then
+                self.status=label
+                self.object:set_properties({nametag=R.villagers[self.id].name.." | "..label})
+            end
+        end
+        if talking(self,pos) then mark("Talking"); halt(self.object); self.last_pos=nil; return end
+        if vector.distance(pos,target)<0.4 then
+            mark(state); halt(self.object); self.route=nil; self.last_pos=nil; self.stuck=0; return
+        end
+        mark("Walking")
         self.repath=math.max(0,self.repath-dt)
-        if self.repath==0 then
-            self.repath=3
+        if self.last_pos and self.route then
+            local dx,dz=pos.x-self.last_pos.x,pos.z-self.last_pos.z
+            self.stuck=(dx*dx+dz*dz)<0.0025 and self.stuck+dt or 0
+            if self.stuck>1.8 then self.route=nil; self.stuck=0; self.repath=0 end
+        end
+        self.last_pos=vector.new(pos)
+        -- Hold a valid route until the destination changes or movement is blocked.
+        if not self.route and self.repath==0 then
+            self.repath=2
             local start=vector.round(pos)
-            if passable(start) and passable(target) then
-                self.route=core.find_path(start,target,96,1,1,"A*_noprefetch")
+            if start.y==9 and passable(start)==true then
+                self.route=N.plan_route(start,target)
                 self.index=2
-            else self.route=nil end
+            end
         end
         local route=self.route
-        if not route or not route[self.index] then halt(self.object); return end
+        if not route then mark("Waiting for route"); halt(self.object); return end
         local q=route[self.index]
-        local dx,dz=q.x-pos.x,q.z-pos.z
-        local distance=math.sqrt(dx*dx+dz*dz)
-        if distance<0.25 then
+        while q and math.sqrt((q.x-pos.x)^2+(q.z-pos.z)^2)<0.22 do
             self.index=self.index+1
+            q=route[self.index]
+        end
+        if not q then self.route=nil; halt(self.object); return end
+        local clear=passable(q)
+        if clear~=true then
+            mark(clear==nil and "Waiting for terrain" or "Waiting for route")
             halt(self.object)
+            if clear==false then self.route=nil; self.repath=0.5 end
             return
         end
+        local dx,dz=q.x-pos.x,q.z-pos.z
+        local distance=math.sqrt(dx*dx+dz*dz)
         local speed=math.min(2.4,distance/math.max(dt,0.03))
         local vel=self.object:get_velocity()
         self.object:set_velocity({x=dx/distance*speed,y=vel and vel.y or 0,z=dz/distance*speed})
+
     end,
 })
 -- The schedule is authoritative, not a persistent object. Unloaded villagers
@@ -107,7 +183,7 @@ core.register_globalstep(function(dt)
             if not near(pos,56) then obj:remove(); N.active[id]=nil end
         else
             N.active[id]=nil
-            local target=R.destination(id,L.minute(),L.day())
+            local target=destination(id)
             if near(target,40) and passable(target) then core.add_entity(target,entity,id) end
         end
     end

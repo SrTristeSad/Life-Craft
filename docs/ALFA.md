@@ -1,4 +1,4 @@
-# Life Craft 0.0.37 — candidata a alfa
+# Life Craft 0.0.38 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -40,3 +40,6 @@ O Luanti 5.16.1 concluiu 295 verificacoes na primeira abertura e 272 na reabertu
 - A casa inicial inclui uma cama fixa. Clique com o botao direito e confirme para avancar o dia; /sleep continua disponivel. A cama fabricavel usa a mesma confirmacao. A cama inicial e instalada em casas antigas apenas quando o local especifico estiver livre.
 - Aponte para uma cultura para ver dias de crescimento restantes, irrigacao e fertilizante. Culturas vivas nao podem ser destruidas por escavacao normal; use a foice segurando a tecla de agachar para removelas intencionalmente. Culturas murchas podem ser limpas com a foice sem agachar. O solo com uma cultura nao pode ser escavado. A colheita continua com o botao direito.
 - Todos os tres workflows de 0.0.36 passaram, incluindo o teste do instalador no Windows. A nova versao ainda requer validacao no cliente grafico.
+
+## Rotinas da cidade
+Os cinco moradores agora alternam passeios em dias pares e impares, antecipam o deslocamento para o trabalho e permanecem em locais internos durante o mau tempo. Festivais e horarios comerciais continuam iguais. O painel Social mostra a atividade e a posicao atual dos conhecidos quando carregados, ou o destino previsto pela rotina. Rotas urbanas usam A* em uma grade de quatro vizinhos e respeitam os edificios, decoracao e obstaculos carregados; nao atravessam blocos descarregados. A conversa interrompe a caminhada temporariamente. As rotas e criacao de entidades sao testadas no servidor; a animacao e a movimentacao observada em jogo ainda exigem validacao do cliente.

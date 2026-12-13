@@ -163,8 +163,29 @@ for _,level in ipairs({1,5,10,15}) do
 end
 local lake={x=-66,y=6,z=126}
 add(lake,W.."water")
+local N=lifecraft_npcs
+for _,id in ipairs(N.rules.order) do
+    local v=N.rules.villagers[id]
+    add(v.home,"air")
+    add(v.work,"air")
+    add(v.leisure,"air")
+    add(N.rules.places[id].alternate,"air")
+    add(N.rules.festival_spots[id],"air")
+end
 local index=1
 local function finish()
+    for _,id in ipairs(N.rules.order) do
+        local v=N.rules.villagers[id]
+        local route=N.plan_route(v.home,v.work)
+        check(route and #route>1,"villager route "..id)
+        check(vector.equals(route[1],v.home) and vector.equals(route[#route],v.work),"villager route endpoints "..id)
+        local obj=core.add_entity(v.home,"lifecraft_npcs:villager",id)
+        check(obj and obj:get_pos() and N.active[id]==obj,"villager spawned "..id)
+        local e=obj:get_luaentity()
+        check(e and e.id==id,"villager identity "..id)
+        obj:remove()
+    end
+    core.log("action","LIFECRAFT_SMOKE town route and entity checks passed")
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()
     check(hit and hit.type=="node" and core.get_item_group(core.get_node(hit.under).name,"water")>0,"liquid raycast")

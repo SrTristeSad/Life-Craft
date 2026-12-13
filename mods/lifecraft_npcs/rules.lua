@@ -30,19 +30,35 @@ N.villagers={
         loved={potato=true,pumpkin=true},disliked={stone=true}},
 }
 N.order={"mira","bram","elin","rowan","ada"}
-function N.destination(id,minute,day)
-    local v=N.villagers[id]
+-- Separate destinations from friendship state. Weather never changes shop hours.
+N.places={
+    mira={home="West residence",work="General store",leisure="Town plaza",alternate=at(61,73),alt_name="Northern walk"},
+    bram={home="East residence",work="Smithy",leisure="Town plaza",alternate=at(75,73),alt_name="Northern walk"},
+    elin={home="Clinic residence",work="Clinic",leisure="Town plaza",alternate=at(94,56),alt_name="Clinic garden"},
+    rowan={home="Inn residence",work="Inn",leisure="Town plaza",alternate=at(100,57),alt_name="Inn garden"},
+    ada={home="Workshop residence",work="Carpentry",leisure="Town plaza",alternate=at(115,62),alt_name="Workshop yard"},
+}
+N.festival_spots={mira=at(76,63),bram=at(78,63),elin=at(80,63),rowan=at(76,66),ada=at(80,66)}
+function N.destination(id,minute,day,weather)
+    local v,places=N.villagers[id],N.places[id]
     if not v then return end
-    if C.event_open(day,minute) then
-        local spots={mira=at(76,63),bram=at(78,63),elin=at(80,63),rowan=at(76,66),ada=at(80,66)}
-        return spots[id],"At the festival"
-    end
+    if C.event_open(day,minute) then return N.festival_spots[id],"At the festival","Festival plaza" end
     local start=id=="rowan" and 660 or 540
     local finish=id=="rowan" and 1260 or 1020
-    if minute>=start and minute<finish then return v.work,"Working" end
-    if minute>=finish and minute<1320 then return v.leisure,"Relaxing" end
-    if minute>=420 and minute<start then return v.leisure,"Morning walk" end
-    return v.home,"At home"
+    local sheltered=weather=="rain" or weather=="storm" or weather=="snow"
+    if minute>=start and minute<finish then return v.work,"Working",places.work end
+    if minute>=start-45 and minute<start then return v.work,"Going to work",places.work end
+    if minute>=finish and minute<1320 then
+        if sheltered then return v.home,"Resting indoors",places.home end
+        if (day%2==0) or id=="rowan" then return places.alternate,"Relaxing",places.alt_name end
+        return v.leisure,"Relaxing",places.leisure
+    end
+    if minute>=420 and minute<start-45 then
+        if sheltered then return v.home,"Staying indoors",places.home end
+        if day%2==0 then return places.alternate,"Morning walk",places.alt_name end
+        return v.leisure,"Morning walk",places.leisure
+    end
+    return v.home,"At home",places.home
 end
 function N.new_relation() return {points=0,talk_day=0,gift_day=0,gift_week=-1,gifts=0,met=false} end
 function N.talk(r,day)
