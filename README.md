@@ -317,3 +317,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.66 - animal product quality
 - Five livestock products have silver and gold variants. Daily feed and water plus 400 friendship yields silver; 800 friendship and daily petting yields gold. Otherwise normal quality. Quality is fixed at production and old pending products remain normal. Shipping animal pages include all variants and prices increase 25%/50% before the existing Rancher bonus. Artisan machines accept quality variants and retain normal outputs. No thirst penalty or price change for standard goods. Cooking and other uses of quality livestock goods remain future integration. New CI and client validation pending.
+
+## 0.0.67 - artisan machine visual overhaul
+- Six original palette-mapped low-poly machine meshes replace generic nodeboxes. Existing node identities, collision shapes, recipe costs and job metadata are retained. New placement follows player orientation. Processing progress is shown in the machine panel, with a manual refresh button, persistent status infotext and periodic cosmetic particles while loaded. An LBM resumes indicators on load. Processing is still time-based, not dependent on node timers. New tests cover progress and mesh presence; client rendering and CI remain unverified.

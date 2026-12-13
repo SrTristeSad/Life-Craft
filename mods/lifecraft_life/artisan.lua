@@ -53,6 +53,17 @@ end
 local function save(meta,job)
     meta:set_string("lc_job",job and core.serialize(job) or "")
 end
+local function refresh_machine(pos,key)
+    local meta=core.get_meta(pos)
+    local job=read(meta)
+    local state=job and (A.result(key,job,now()) and "Ready" or "Processing") or "Idle"
+    meta:set_string("infotext",A.machines[key].label.." | "..state)
+    if job and state=="Processing" then
+        core.add_particle({pos={x=pos.x,y=pos.y+0.52,z=pos.z},velocity={x=0,y=0.28,z=0},
+            expirationtime=1.2,size=2,texture=texture({"..ss..",".ssss.","ssssss",".ssss.","..ss.."},{s={240,223,166,190}})})
+    end
+    return state=="Processing"
+end
 local function access(p,pos)
     if not p or not p:is_player() or not p:get_pos() or vector.distance(p:get_pos(),pos)>4 then return end
     local node=core.get_node_or_nil(pos)
@@ -88,6 +99,10 @@ local function show(p,pos,msg)
         elseif recipe and type(job.finish)=="number" then
             form[#form+1]="label[0.5,1.2;Processing "..A.products[recipe.output].label.."]"
             form[#form+1]="label[0.5,1.8;"..math.max(0,job.finish-now()).." game minutes remaining]"
+            local progress=A.progress(key,job,now())
+            form[#form+1]="box[0.5,2.4;8,0.35;#333333]"
+            if progress>0 then form[#form+1]="box[0.5,2.4;"..(8*progress)..",0.35;#73ad69]" end
+            form[#form+1]="label[8.8,2.55;"..math.floor(progress*100).."%]button[0.5,3;2.6,0.7;refresh;Refresh]"
         else form[#form+1]="label[0.5,1.2;Invalid saved job.]" end
     else
         for i,input in ipairs(def.inputs) do
@@ -106,18 +121,20 @@ local function show(p,pos,msg)
 end
 for _,machine in ipairs(A.machine_order) do
     local key=machine
-    local tiles=key=="preserves_jar" and {wood,ceramic,ceramic} or key=="keg" and {wood,metal,wood} or {metal,wood,wood}
+    local palette=texture({"aaaaaaaabbbbbbbbccccccccdddddddd"},{a={151,106,62},b={159,170,175},c={239,210,139},d={166,107,75}})
     core.register_node(P..key,{
-        description=A.machines[key].label,drawtype="nodebox",tiles=tiles,paramtype="light",
-        node_box={type="fixed",fixed=boxes[key]},groups={dig_immediate=3},
+        description=A.machines[key].label,drawtype="mesh",mesh="lc_artisan_"..key..".obj",tiles={palette},paramtype="light",paramtype2="facedir",
+        collision_box={type="fixed",fixed=boxes[key]},selection_box={type="fixed",fixed={-.5,-.5,-.5,.5,.5,.5}},groups={dig_immediate=3},
+        on_timer=function(pos) return refresh_machine(pos,key) end,
         on_place=function(stack,p,pointed)
             if not p or not pointed or pointed.type~="node" then return stack end
             local pos=pointed.above
             if lifecraft_world.layout.zone(pos.x,pos.z)~="farm" then return stack end
-            return core.item_place_node(stack,p,pointed)
+            return core.item_place_node(stack,p,pointed,core.dir_to_facedir(p:get_look_dir()))
         end,
         after_place_node=function(pos,p)
             if p then core.get_meta(pos):set_string("owner",p:get_player_name()) end
+            refresh_machine(pos,key)
         end,
         can_dig=function(pos,p) return access(p,pos)==key and not read(core.get_meta(pos)) end,
         on_rightclick=function(pos,node,p,stack) show(p,pos); return stack end,
@@ -159,7 +176,15 @@ core.register_on_player_receive_fields(function(p,form,fields)
             end
         end
     end
+    if refresh_machine(s.pos,s.key) then core.get_node_timer(s.pos):start(2) else core.get_node_timer(s.pos):stop() end
     show(p,s.pos,msg)
     return true
 end)
 core.register_on_leaveplayer(function(p) sessions[p:get_player_name()]=nil end)
+
+local machine_nodes={}
+for _,key in ipairs(A.machine_order) do machine_nodes[#machine_nodes+1]=P..key end
+core.register_lbm({label="Resume artisan visual indicators",name=P.."artisan_visual_resume",nodenames=machine_nodes,run_at_every_load=true,action=function(pos,node)
+    local key=node.name:sub(#P+1)
+    if refresh_machine(pos,key) then core.get_node_timer(pos):start(2) end
+end})

@@ -48,6 +48,12 @@ function A.start(machine,input,stamp)
     if not r or r.machine~=machine then return end
     return {input=input,finish=stamp+r.minutes}
 end
+function A.progress(machine,job,stamp)
+    if type(job)~="table" or type(job.finish)~="number" then return 0 end
+    local recipe=A.recipes[job.input]
+    if not recipe or recipe.machine~=machine then return 0 end
+    return math.max(0,math.min(1,1-(job.finish-stamp)/recipe.minutes))
+end
 function A.result(machine,job,stamp)
     if type(job)~="table" or type(job.finish)~="number" then return end
     local r=A.recipes[job.input]

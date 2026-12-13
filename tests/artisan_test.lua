@@ -28,3 +28,13 @@ local ledger=E.new()
 assert(E.ship(ledger,"cheese",2,1,A.price("cheese",true)))
 assert(E.settle(ledger,2)==644 and E.settle(ledger,2)==0)
 print("Artisan machines, recipes and shipping checks passed")
+
+local job=A.start("mayonnaise_machine","egg",100)
+assert(A.progress("mayonnaise_machine",job,100)==0)
+assert(A.progress("mayonnaise_machine",job,190)==0.5)
+assert(A.progress("mayonnaise_machine",job,300)==1)
+assert(A.progress("loom",job,190)==0)
+for _,key in ipairs(A.machine_order) do
+    local f=assert(io.open("mods/lifecraft_life/models/lc_artisan_"..key..".obj","r"))
+    local data=f:read("*a"); f:close(); assert(data:find("\nv ") and data:find("\nf "))
+end
