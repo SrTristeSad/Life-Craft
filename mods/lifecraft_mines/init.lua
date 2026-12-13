@@ -106,6 +106,7 @@ function A.mine(p,pos,name)
     if R.geode(math.random(),L.has_profession(p,"mining","excavator")) then bonus("geode") end
     if L.find_artifact then L.find_artifact(p,"mine",pos) end
     core.remove_node(pos)
+    if L.sound_effect then L.sound_effect(p,"metal",0.5,pos) end
     if L.schedule_renewal then L.schedule_renewal("mine",pos,p:get_player_name(),name) end
     L.add_xp(p,"mining",ore.xp)
 end

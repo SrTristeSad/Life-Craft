@@ -166,7 +166,10 @@ core.register_on_player_receive_fields(function(p,form,fields)
         if slot and building_ready(kind,slot) and A.breed(herd,a,L.day()) then msg="Offspring expected on day "..a.birth_day.."."
         else msg="Need two fed adults, 200 friendship each and a free shelter space." end
     elseif fields.pet then
-        if A.pet(a,L.day()) then msg="Animal is happy." else msg="Already petted." end
+        if A.pet(a,L.day()) then
+            msg="Animal is happy."
+            if L.sound_effect and (kind=="cow" or kind=="chicken") then L.sound_effect(p,kind,0.4) end
+        else msg="Already petted." end
     elseif fields.collect then
         local product=P..A.species[kind].product
         if a.ready<1 then msg="No product ready."

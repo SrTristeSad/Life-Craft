@@ -1,4 +1,4 @@
-# Life Craft 0.0.41 — candidata a alfa
+# Life Craft 0.0.42 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -52,3 +52,6 @@ Cinco estabelecimentos recebem 27 objetos fixos de mobiliario em 16 tipos: prate
 
 ## Residencias e iluminacao noturna
 Os cinco moradores receberam 22 novos objetos residenciais (camas, armarios, estantes, bau decorativo, mesas, cadeiras e luminarias) nas duas casas e nos alojamentos existentes da clinica, pousada e carpintaria. Os leitos dos moradores nao permitem avancar o dia; as regras de descanso do jogador permanecem iguais. O mobiliario usa o mesmo sistema de migracao segura e rotas da cidade. Oito novos postes complementam os quatro da praca. Os postes acendem das 18h as 6h30; as luminarias residenciais, das 17h as 7h. Luminarias comerciais continuam acesas. As variantes acesa/apagada mantem a mesma geometria e nao alteram o inventario. O motor testa as trocas, mas a aparencia em tela e a ambientacao sonora ainda nao foram validadas. Todos os tres workflows de 0.0.40 passaram.
+
+## Audio
+O jogo inclui dez efeitos originais sintetizados em Ogg Vorbis mono: passos suaves e duros, madeira, metal, agua, passaros, insetos, chuva, galinha e vaca. Passos dependem de deslocamento e piso; sons de ferramentas sao acionados por acoes bem-sucedidas. Chuva em loop e sons ambientes dependem da regiao, clima e horario. Animais carregados e ferreiro/carpinteira em trabalho podem emitir sons nas proximidades. Use `/audio effects 80`, `/audio ambience 60`, `/audio mute` ou `/audio reset`; preferencias individuais sao salvas. Sons de outros animais e musica original ainda nao foram adicionados. O audio e sintetico, nao gravacoes reais. A reproducao e o balanceamento auditivo precisam de teste no cliente.

@@ -32,6 +32,7 @@ local function attack(stack,p,pointed)
     local damage=R.damage(w.damage+R.ring_bonus(p:get_meta():get_string("lc_ring"),"damage"),L.has_profession(p,"combat","fighter"),L.has_profession(p,"combat","brute"),
         L.has_profession(p,"combat","scout"),L.has_profession(p,"combat","desperado"),math.random())
     e.health=e.health-damage
+    if L.sound_effect then L.sound_effect(p,"metal",0.45,pos) end
     if e.health<=0 then
         storage:set_int("defeated_"..e.level,L.day())
         local enemy=R.enemies[e.kind]

@@ -127,6 +127,7 @@ local function use(stack,p,pointed)
     s={origin=vector.new(pos),water=vector.new(q),kind=kind,fish=available[math.random(#available)],rod=key,
         phase="waiting",elapsed=0,wait=F.wait(math.random(25,60)/10,key,bait),hud=nil}
     sessions[name]=s
+    if L.sound_effect then L.sound_effect(p,"water",0.5,q) end
     display(p,s,"Fishing... wait for a bite.")
     return stack
 end
@@ -153,6 +154,7 @@ core.register_globalstep(function(dt)
             s.elapsed=s.elapsed+dt
             if s.phase=="waiting" and s.elapsed>=s.wait then
                 s.phase="bite"; s.elapsed=0
+                if L.sound_effect then L.sound_effect(p,"water",0.45,s.water) end
                 display(p,s,"BITE! Click the rod now!")
             elseif s.phase=="bite" and s.elapsed>2.5 then clear(p,"Missed the bite.")
             elseif s.phase=="reeling" then

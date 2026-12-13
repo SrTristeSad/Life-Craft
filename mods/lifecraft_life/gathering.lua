@@ -49,6 +49,7 @@ local function collect(p,pos,expected,item,count,skill,xp,cost)
     if not valid(p,pos) or core.get_node(pos).name~=W..expected then return end
     if reward(p,item,count,skill,xp,cost) then
         core.remove_node(pos)
+        if L.sound_effect then L.sound_effect(p,item=="wood" and "wood" or item=="stone" and "metal" or "step_soft",0.45,pos) end
         if L.schedule_renewal then L.schedule_renewal(expected,pos,p:get_player_name()) end
         if L.find_artifact and M.zone(pos.x,pos.z)~="farm" then L.find_artifact(p,"gather",pos) end
     end
@@ -92,6 +93,7 @@ local function chop_tree(p,pos)
             if not leftover:is_empty() then core.add_item(pos,leftover) end
         end
         for _,q in ipairs(nodes) do core.remove_node(q) end
+        if L.sound_effect then L.sound_effect(p,"wood",0.65,pos) end
         if L.schedule_renewal then L.schedule_renewal("tree",{x=pos.x,y=y+1,z=pos.z},p:get_player_name()) end
     end
 end

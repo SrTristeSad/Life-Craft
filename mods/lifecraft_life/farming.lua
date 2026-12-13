@@ -163,6 +163,7 @@ local function harvest(pos,node,player,itemstack)
         return itemstack
     end
     inv:add_item("main",product)
+    if L.sound_effect then L.sound_effect(player,"step_soft",0.42,pos) end
     if L.guide_mark then L.guide_mark(player,"harvest") end
     local regrow=F.regrow(R.crops[key])
     if regrow then
@@ -196,6 +197,7 @@ local function plant(key,stack,player,pointed)
     m:set_int("progress",0)
     m:set_int("lc_target_days",L.profession_rules.crop_days(c.days,L.has_profession(player,"farming","agriculturist")))
     stack:take_item(1)
+    if L.sound_effect then L.sound_effect(player,"step_soft",0.32,q) end
     if L.guide_mark then L.guide_mark(player,"plant") end
     status(q)
     return stack
@@ -215,6 +217,7 @@ function L.clear_crop(p,pos)
         return false
     end
     core.remove_node(pos)
+    if L.sound_effect then L.sound_effect(p,"step_soft",0.42,pos) end
     return true
 end
 for key,c in pairs(R.crops) do
@@ -249,6 +252,7 @@ local function hoe(stack,p,pointed)
     local n=core.get_node(pos).name
     if (n=="lifecraft_world:grass" or n=="lifecraft_world:dirt") and core.get_node(above(pos)).name=="air" and L.spend(p,L.tool_cost(p,"farming",2,stack)) then
         core.set_node(pos,{name=dry})
+        if L.sound_effect then L.sound_effect(p,"wood",0.34,pos) end
         if L.guide_mark then L.guide_mark(p,"till") end
     end
     return stack
@@ -263,6 +267,7 @@ local function water(stack,p,pointed)
     if n==dry and L.spend(p,L.tool_cost(p,"farming",2,stack)) then
         core.swap_node(pos,{name=wet})
         core.get_meta(pos):set_int("lc_watered",L.day())
+        if L.sound_effect then L.sound_effect(p,"water",0.45,pos) end
         if L.guide_mark then L.guide_mark(p,"water") end
     end
     status(above(pos))
