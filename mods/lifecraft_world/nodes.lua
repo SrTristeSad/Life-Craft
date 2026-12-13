@@ -1,0 +1,63 @@
+-- Original prototype textures generated from colors; no external assets.
+local function tex(color, detail, seed)
+    local t = "[fill:16x16:"..color
+    if detail then
+        for i=0,11 do
+            local x=(i*7+seed*3)%15
+            local y=(i*i*3+i*5+seed)%15
+            t=t.."^[fill:2x1:"..x..","..y..":"..detail
+        end
+    end
+    return t
+end
+local dirt=tex("#986C49","#805638",1)
+local grass=tex("#79A75A","#67944B",2)
+local side=dirt.."^[fill:16x4:0,0:#79A75A"
+local function block(name, description, tiles, groups)
+    core.register_node("lifecraft_world:"..name, {
+        description=description, tiles=tiles, groups=groups,
+    })
+end
+block("grass","Grass soil",{grass,dirt,side},{crumbly=2,soil=1})
+block("dirt","Soil",{dirt},{crumbly=2,soil=1})
+block("stone","Stone",{tex("#858984","#70766F",4)},{cracky=3})
+block("sand","Sand",{tex("#E6CF99","#CBB780",5)},{crumbly=2})
+block("road","Gravel path",{tex("#B9A58B","#998872",6)},{crumbly=2})
+local bark=tex("#795336","#614127",7)
+local rings=tex("#B38A58","#987044",8)
+block("trunk","Tree trunk",{rings,rings,bark},{choppy=2,tree=1})
+core.register_node("lifecraft_world:leaves",{
+    description="Leaves", tiles={tex("#537C43","#68934F",9)},
+    paramtype="light", groups={snappy=3,leaves=1}, sunlight_propagates=true,
+})
+local water=tex("#579EBDBB","#73B1C8BB",10)
+core.register_node("lifecraft_world:water",{
+    description="Sea water", drawtype="liquid", tiles={water},
+    special_tiles={{name=water,backface_culling=false}},
+    use_texture_alpha="blend", paramtype="light", sunlight_propagates=true,
+    walkable=false, pointable=false, diggable=false, buildable_to=true,
+    liquidtype="source", liquid_alternative_source="lifecraft_world:water",
+    liquid_alternative_flowing="lifecraft_world:water_flowing",
+    liquid_viscosity=1, liquid_renewable=false, drowning=1,
+    groups={water=1,liquid=1},
+    post_effect_color={a=85,r=35,g=95,b=135},
+})
+core.register_node("lifecraft_world:water_flowing",{
+    description="Flowing sea water", drawtype="flowingliquid", tiles={water},
+    special_tiles={{name=water,backface_culling=false},{name=water,backface_culling=true}},
+    use_texture_alpha="blend", paramtype="light", paramtype2="flowingliquid",
+    sunlight_propagates=true, walkable=false, pointable=false, diggable=false,
+    buildable_to=true, liquidtype="flowing",
+    liquid_alternative_source="lifecraft_world:water",
+    liquid_alternative_flowing="lifecraft_world:water_flowing",
+    liquid_viscosity=1, liquid_renewable=false, drowning=1,
+    groups={water=1,liquid=1,not_in_creative_inventory=1},
+})
+core.register_node("lifecraft_world:boundary",{
+    description="Regional boundary", drawtype="airlike", paramtype="light",
+    sunlight_propagates=true, walkable=true, pointable=false, diggable=false,
+    groups={not_in_creative_inventory=1},
+})
+core.register_alias("mapgen_singlenode","air")
+core.register_alias("mapgen_stone","lifecraft_world:stone")
+core.register_alias("mapgen_water_source","lifecraft_world:water")
