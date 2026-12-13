@@ -18,6 +18,11 @@ local E={starting_gold=500,prices={
     catfish={sale=200},pike={sale=100},salmon={sale=125},eel={sale=185},red_snapper={sale=90},halibut={sale=110},
     crayfish={sale=75},snail={sale=65},crab={sale=100},shrimp={sale=60},lobster={sale=150},
 }}
+E.animal_products={"egg","milk","wool","goat_milk","truffle"}
+for _,key in ipairs(E.animal_products) do
+    E.prices[key.."_silver"]={sale=math.floor(E.prices[key].sale*125/100)}
+    E.prices[key.."_gold"]={sale=math.floor(E.prices[key].sale*150/100)}
+end
 function E.new() return {gold=E.starting_gold,pending=0,due=0,last_sale=0} end
 function E.settle(a,day)
     if a.pending>0 and a.due<=day then

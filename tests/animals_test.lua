@@ -97,3 +97,14 @@ assert(A.water_stock(nil,true)==10)
 assert(A.water_stock(0,true)==0)
 assert(A.water_stock(20,true)==10)
 assert(A.water_stock(5,false)==0)
+
+local cared=A.new("cow",1,1)
+cared.friendship=800; cared.fed=6; cared.watered=6; cared.petted=6
+assert(A.product_quality(cared,6)=="gold")
+A.advance(cared,7)
+assert(cared.ready==1 and A.product_item(cared)=="milk_gold")
+cared.friendship=0
+assert(A.product_item(cared)=="milk_gold")
+local older=A.new("cow",1,1); older.ready=1
+assert(A.product_item(older)=="milk")
+assert(E.prices.milk_silver.sale==156 and E.prices.milk_gold.sale==187)

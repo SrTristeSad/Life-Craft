@@ -64,7 +64,7 @@ end
 local function matches(stack,key)
     local name=stack:get_name()
     if name==P..key then return true end
-    return L.rules.crops[key] and (name==P..key.."_silver" or name==P..key.."_gold")
+    return (L.rules.crops[key] or key=="egg" or key=="milk" or key=="goat_milk" or key=="wool" or key=="truffle") and (name==P..key.."_silver" or name==P..key.."_gold")
 end
 local function count(inv,key)
     local total=0

@@ -314,3 +314,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.65 - daily water consumption
 - All three 0.0.64 workflows passed. Filled water troughs provide ten portions, replenished with the watering can. Livestock seek reachable owned water troughs after food (or if no food route exists), drink at most once per game day and play the existing head-lowering animation for three seconds. The trough empties after ten portions and the care panel shows daily water status. Previously filled troughs without metadata start at full capacity. Water is a care indicator only: no production or health penalty yet. New tests cover daily limits and stock migration; client rendering and new CI remain unverified.
+
+## 0.0.66 - animal product quality
+- Five livestock products have silver and gold variants. Daily feed and water plus 400 friendship yields silver; 800 friendship and daily petting yields gold. Otherwise normal quality. Quality is fixed at production and old pending products remain normal. Shipping animal pages include all variants and prices increase 25%/50% before the existing Rancher bonus. Artisan machines accept quality variants and retain normal outputs. No thirst penalty or price change for standard goods. Cooking and other uses of quality livestock goods remain future integration. New CI and client validation pending.

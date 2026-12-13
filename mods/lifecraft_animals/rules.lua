@@ -23,6 +23,17 @@ function A.activity(minute,feeding)
     if minute>=1200 or minute<360 then return "rest" end
     return "roam"
 end
+function A.product_quality(a,day)
+    if a.fed~=day or a.watered~=day then return "normal" end
+    if a.friendship>=800 and a.petted==day then return "gold" end
+    if a.friendship>=400 then return "silver" end
+    return "normal"
+end
+function A.product_item(a)
+    local key=A.species[a.kind].product
+    local q=a.ready_quality
+    return (q=="silver" or q=="gold") and key.."_"..q or key
+end
 function A.advance(a,day)
     if day<=a.processed then return end
     local elapsed=day-a.processed
@@ -32,6 +43,7 @@ function A.advance(a,day)
         and a.fed+1-(a.last_product or 0)>=kind.interval
         and (not kind.pasture_only or a.grazed==a.fed) then
         a.ready=1
+        a.ready_quality=A.product_quality(a,a.fed)
         a.last_product=a.fed+1
     end
     local hungry=elapsed-(fed and 1 or 0)

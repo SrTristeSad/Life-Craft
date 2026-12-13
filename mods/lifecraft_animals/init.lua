@@ -20,6 +20,19 @@ core.register_craftitem(":"..P.."milk",{description="Milk",inventory_image=icon(
 for _,product in ipairs({{"wool","Wool",{"........","..wwww..",".wwwwww.",".wwwwww.",".wwwwww.","..wwww..","........","........"}},{"goat_milk","Goat milk",{"...ss...","...ss...","..mmmm..","..mmmm..","..mmmm..","..mmmm..","..mmmm..","........"}},{"truffle","Truffle",{"........","........","..bbbb..",".bbbbbb.",".bbbbbb.","..bbbb..","...bb...","........"}}}) do
     core.register_craftitem(":"..P..product[1],{description=product[2],inventory_image=icon(product[3],colors)})
 end
+for _,kind in ipairs(A.order) do
+    local key=A.species[kind].product
+    local def=core.registered_items[P..key]
+    for _,quality in ipairs({"silver","gold"}) do
+        local mark=quality=="silver" and {205,218,230} or {255,192,53}
+        local rows={"........","........","........","........","........","......s.",".....sss","......s."}
+        local marker=icon(rows,{s=mark})
+        core.register_craftitem(":"..P..key.."_"..quality,{
+            description=def.description.." ("..quality..")",
+            inventory_image=def.inventory_image.."^"..marker,
+        })
+    end
+end
 local function save(p,herd)
     p:get_meta():set_string("lc_livestock",core.serialize(herd))
 end
@@ -170,7 +183,7 @@ function M.show_animal(p,kind,slot,msg)
         "label[0.5,0.4;"..s.label.." "..slot.." | "..(mature and "Adult" or "Young").."]",
         "label[0.5,1;Age: "..A.age(a,L.day()).." days | Friendship: "..a.friendship.."/1000]",
         "label[0.5,1.6;"..(a.fed==L.day() and "Fed today" or "Needs hay").." | "..(a.petted==L.day() and "Petted today" or "Needs attention").."]",
-        "label[0.5,2.2;Product ready: "..a.ready.." | "..(a.watered==L.day() and "Watered today" or "Needs water").."]"}
+        "label[0.5,2.2;Product ready: "..a.ready..(a.ready>0 and " ("..(a.ready_quality or "normal")..")" or "").." | "..(a.watered==L.day() and "Watered today" or "Needs water").."]"}
     if a.fed~=L.day() then f[#f+1]="button[0.5,2.9;2.7,0.75;feed;Feed hay]" end
     if a.petted~=L.day() then f[#f+1]="button[3.6,2.9;2.7,0.75;pet;Pet]" end
     if a.ready>0 then f[#f+1]="button[6.7,2.9;2.8,0.75;collect;Collect]" end
@@ -212,12 +225,13 @@ core.register_on_player_receive_fields(function(p,form,fields)
             if L.sound_effect and (kind=="cow" or kind=="chicken") then L.sound_effect(p,kind,0.4) end
         else msg="Already petted." end
     elseif fields.collect then
-        local product=P..A.species[kind].product
+        local product=P..A.product_item(a)
         if a.ready<1 then msg="No product ready."
         elseif not inv:room_for_item("main",product) then msg="Inventory full."
         else
             inv:add_item("main",product)
             a.ready=a.ready-1
+            if a.ready==0 then a.ready_quality=nil end
             L.add_xp(p,"farming",5)
             msg="Product collected."
         end
