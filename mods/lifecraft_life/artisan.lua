@@ -1,0 +1,143 @@
+local L=lifecraft_life
+local A=dofile(core.get_modpath("lifecraft_life").."/artisan_rules.lua")
+local P="lifecraft_life:"
+local formname=P.."artisan"
+local sessions={}
+local function texture(rows,colors)
+    local data={}
+    for _,row in ipairs(rows) do
+        for i=1,#row do
+            local c=colors[row:sub(i,i)] or {0,0,0,0}
+            data[#data+1]=string.char(c[1],c[2],c[3],c[4] or 255)
+        end
+    end
+    return "[png:"..core.encode_base64(core.encode_png(#rows[1],#rows,table.concat(data)))
+end
+local function tile(a,b)
+    return texture({"aaaaaaaa","aaaaaaaa","bbbbbbbb","aaaaaaaa","aaaaaaaa","bbbbbbbb","aaaaaaaa","aaaaaaaa"},{a=a,b=b})
+end
+local jar={"..ssss..","..ssss..",".sccccs.",".sccccs.",".sccccs.",".sccccs.",".sccccs.","..ssss.."}
+local cheese={"........","......cc","....cccc","..cccccc",".ccccccc",".ccdcccc",".ccccdcc","........"}
+for _,key in ipairs(A.product_order) do
+    local product=A.products[key]
+    core.register_craftitem(P..key,{
+        description=product.label,
+        inventory_image=texture(key=="cheese" and cheese or jar,{s={165,181,175},c=product.color,d={166,118,48}}),
+    })
+end
+local wood=tile({151,106,62},{117,79,44})
+local metal=tile({159,170,175},{110,121,127})
+local ceramic=tile({166,107,75},{131,80,55})
+local boxes={
+    mayonnaise_machine={{-0.43,-0.5,-0.38,0.43,0.13,0.38},{-0.3,0.13,-0.27,0.3,0.35,0.27},{-0.08,0.35,-0.08,0.08,0.48,0.08}},
+    cheese_press={{-0.46,-0.5,-0.4,0.46,-0.27,0.4},{-0.4,-0.27,-0.3,-0.3,0.45,0.3},{0.3,-0.27,-0.3,0.4,0.45,0.3},{-0.45,0.33,-0.35,0.45,0.45,0.35},{-0.24,-0.27,-0.24,0.24,0.04,0.24},{-0.07,0.04,-0.07,0.07,0.33,0.07}},
+    preserves_jar={{-0.34,-0.5,-0.34,0.34,0.19,0.34},{-0.26,0.19,-0.26,0.26,0.29,0.26},{-0.3,0.29,-0.3,0.3,0.38,0.3}},
+}
+local function now() return L.metal_rules.stamp(L.day(),L.minute()) end
+local function read(meta)
+    local raw=meta:get_string("lc_job")
+    local job=raw~="" and core.deserialize(raw,true) or nil
+    return type(job)=="table" and job or nil
+end
+local function save(meta,job)
+    meta:set_string("lc_job",job and core.serialize(job) or "")
+end
+local function access(p,pos)
+    if not p or not p:is_player() or not p:get_pos() or vector.distance(p:get_pos(),pos)>4 then return end
+    local node=core.get_node_or_nil(pos)
+    local key=node and node.name:match("^lifecraft_life:(.+)$")
+    if not key or not A.machines[key] then return end
+    if core.is_protected(pos,p:get_player_name()) or core.get_meta(pos):get_string("owner")~=p:get_player_name() then return end
+    return key
+end
+local function count(inv,key)
+    local total=0
+    for _,s in ipairs(inv:get_list("main") or {}) do if s:get_name()==P..key then total=total+s:get_count() end end
+    return total
+end
+local function show(p,pos,msg)
+    local key=access(p,pos)
+    if not key then return end
+    local def=A.machines[key]
+    local job=read(core.get_meta(pos))
+    local inv=p:get_inventory()
+    local form={"formspec_version[4]size[11,6.8]label[0.5,0.4;"..def.label.."]"}
+    if job then
+        local out=A.result(key,job,now())
+        local recipe=A.recipes[job.input]
+        if out then
+            form[#form+1]="item_image[0.5,1.2;1,1;"..P..out.."]label[1.7,1.65;Ready: "..A.products[out].label.."]"
+            form[#form+1]="button[0.5,2.7;3.4,0.75;collect;Collect product]"
+        elseif recipe and type(job.finish)=="number" then
+            form[#form+1]="label[0.5,1.2;Processing "..A.products[recipe.output].label.."]"
+            form[#form+1]="label[0.5,1.8;"..math.max(0,job.finish-now()).." game minutes remaining]"
+        else form[#form+1]="label[0.5,1.2;Invalid saved job.]" end
+    else
+        for i,input in ipairs(def.inputs) do
+            local r=A.recipes[input]
+            local y=1+(i-1)*1.05
+            form[#form+1]="item_image[0.5,"..y..";0.8,0.8;"..P..input.."]"
+            form[#form+1]="label[1.5,"..(y+0.18)..";"..core.formspec_escape(A.products[r.output].label).." | Input: "..count(inv,input).."]"
+            form[#form+1]="label[1.5,"..(y+0.55)..";"..r.minutes.." game minutes]"
+            form[#form+1]="button[7.6,"..y..";2.9,0.75;start_"..input..";Process 1]"
+        end
+    end
+    if msg then form[#form+1]="label[0.5,5.55;"..core.formspec_escape(msg).."]" end
+    form[#form+1]="button_exit[7.6,6;2.9,0.7;close;Close]"
+    sessions[p:get_player_name()]={pos=vector.new(pos),key=key}
+    core.show_formspec(p:get_player_name(),formname,table.concat(form))
+end
+for _,machine in ipairs(A.machine_order) do
+    local key=machine
+    local tiles=key=="preserves_jar" and {wood,ceramic,ceramic} or {metal,wood,wood}
+    core.register_node(P..key,{
+        description=A.machines[key].label,drawtype="nodebox",tiles=tiles,paramtype="light",
+        node_box={type="fixed",fixed=boxes[key]},groups={dig_immediate=3},
+        on_place=function(stack,p,pointed)
+            if not p or not pointed or pointed.type~="node" then return stack end
+            local pos=pointed.above
+            if lifecraft_world.layout.zone(pos.x,pos.z)~="farm" then return stack end
+            return core.item_place_node(stack,p,pointed)
+        end,
+        after_place_node=function(pos,p)
+            if p then core.get_meta(pos):set_string("owner",p:get_player_name()) end
+        end,
+        can_dig=function(pos,p) return access(p,pos)==key and not read(core.get_meta(pos)) end,
+        on_rightclick=function(pos,node,p,stack) show(p,pos); return stack end,
+    })
+end
+core.register_on_player_receive_fields(function(p,form,fields)
+    if form~=formname then return end
+    local name=p:get_player_name()
+    local s=sessions[name]
+    if fields.quit or not s or access(p,s.pos)~=s.key then sessions[name]=nil; return true end
+    local meta=core.get_meta(s.pos)
+    local job=read(meta)
+    local inv=p:get_inventory()
+    local msg="Choose a recipe."
+    if job and fields.collect then
+        local out=A.result(s.key,job,now())
+        if not out then msg="Not ready."
+        elseif not inv:room_for_item("main",P..out) then msg="Inventory full."
+        else
+            local leftover=inv:add_item("main",P..out)
+            if leftover:is_empty() then save(meta,nil); msg="Product collected."
+            else msg="Inventory full." end
+        end
+    elseif not job then
+        for _,input in ipairs(A.machines[s.key].inputs) do
+            if fields["start_"..input] then
+                local new=A.start(s.key,input,now())
+                if new and inv:contains_item("main",P..input) then
+                    local removed=inv:remove_item("main",P..input)
+                    if removed:get_count()==1 then save(meta,new); msg="Processing started."
+                    else msg="Missing ingredient." end
+                else msg="Missing ingredient." end
+                break
+            end
+        end
+    end
+    show(p,s.pos,msg)
+    return true
+end)
+core.register_on_leaveplayer(function(p) sessions[p:get_player_name()]=nil end)

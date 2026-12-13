@@ -4,6 +4,7 @@ local E={starting_gold=500,prices={
     tomato={seed=50,sale=65}, pumpkin={seed=100,sale=320},
     egg={sale=50}, milk={sale=125},
     copper_bar={sale=60},iron_bar={sale=120},gold_bar={sale=250},
+    mayonnaise={sale=190},cheese={sale=230},turnip_pickles={sale=120},potato_pickles={sale=210},tomato_jam={sale=180},pumpkin_pickles={sale=690},
     carp={sale=30}, perch={sale=55}, trout={sale=65}, sardine={sale=40}, tuna={sale=100}, flounder={sale=100},
 }}
 function E.new() return {gold=E.starting_gold,pending=0,due=0,last_sale=0} end

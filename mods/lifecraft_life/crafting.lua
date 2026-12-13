@@ -104,12 +104,18 @@ local function craft(p,r)
     inv:set_list("main",list)
     return "Crafted "..r.label.."."
 end
-local function show(p,msg)
+local pages={}
+local page_size=5
+local function show(p,msg,page)
+    local maxpage=math.ceil(#C.recipes/page_size)
+    page=math.max(1,math.min(maxpage,page or 1))
+    pages[p:get_player_name()]=page
     local inv=p:get_inventory()
     local materials=counts(inv)
     local form={"formspec_version[4]size[12,8.8]label[0.5,0.4;Crafting]"}
-    for i,r in ipairs(C.recipes) do
-        local y=0.9+(i-1)*1.25
+    for i=(page-1)*page_size+1,math.min(page*page_size,#C.recipes) do
+        local r=C.recipes[i]
+        local y=0.9+((i-1)%page_size)*1.25
         local level=L.skill_level(p,r.skill)
         local ready=C.unlocked(r,level)
         local req={}
@@ -121,6 +127,7 @@ local function show(p,msg)
         if ready then form[#form+1]="button[8.5,"..y..";2.8,0.75;make_"..r.id..";Craft]"
         else form[#form+1]="label[7.7,"..(y+0.35)..";"..L.skill_rules.labels[r.skill].." Lv "..r.level.."]" end
     end
+    form[#form+1]="button[0.5,7.9;1.8,0.7;prev;Previous]label[2.6,8.25;"..page.." / "..maxpage.."]button[4,7.9;1.8,0.7;next;Next]"
     if msg then form[#form+1]="label[0.5,7.5;"..core.formspec_escape(msg).."]" end
     form[#form+1]="button_exit[9,7.9;2.3,0.7;close;Close]"
     core.show_formspec(p:get_player_name(),formname,table.concat(form))
@@ -128,8 +135,14 @@ end
 core.register_on_player_receive_fields(function(p,form,fields)
     if form=="" and fields.lc_crafting then show(p); return true end
     if form~=formname or fields.quit then return end
-    for _,r in ipairs(C.recipes) do if fields["make_"..r.id] then show(p,craft(p,r)); return true end end
+    local page=pages[p:get_player_name()] or 1
+    if fields.prev or fields.next then show(p,nil,page+(fields.next and 1 or -1)); return true end
+    for i=(page-1)*page_size+1,math.min(page*page_size,#C.recipes) do
+        local r=C.recipes[i]
+        if fields["make_"..r.id] then show(p,craft(p,r),page); return true end
+    end
 end)
+core.register_on_leaveplayer(function(p) pages[p:get_player_name()]=nil end)
 core.register_chatcommand("crafting",{description="Open crafting menu",func=function(name)
     local p=core.get_player_by_name(name)
     if not p then return false,"Player not connected." end

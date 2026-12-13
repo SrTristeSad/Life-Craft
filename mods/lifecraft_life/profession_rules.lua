@@ -7,7 +7,7 @@ P.trees={
    {id="coopmaster",name="Coopmaster",desc="Faster incubation (future)"},
    {id="shepherd",name="Shepherd",desc="Improved animal production (future)"}}},
   {id="tiller",name="Tiller",desc="Crop sale price +10%",children={
-   {id="artisan",name="Artisan",desc="Processed goods +40% (future)"},
+   {id="artisan",name="Artisan",desc="Processed goods +40%"},
    {id="agriculturist",name="Agriculturist",desc="Crop growth 10% faster"}}}},
  mining={
   {id="miner",name="Miner",desc="One extra material per deposit or loose rock",children={

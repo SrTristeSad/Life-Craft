@@ -1,5 +1,6 @@
 -- No native crafting recipes: all recipes go through the server-side unlock check.
 local C={}
+local A=dofile((core and core.get_modpath("lifecraft_life") or "mods/lifecraft_life").."/artisan_rules.lua")
 C.recipes={
  {id="chest",label="Chest",skill="foraging",level=0,output="chest",count=1,ingredients={wood=50}},
  {id="field_snack",label="Field snack",skill="foraging",level=1,output="field_snack",count=1,ingredients={herb=2}},
@@ -7,6 +8,10 @@ C.recipes={
  {id="furnace",label="Furnace",skill="mining",level=1,output="furnace",count=1,ingredients={stone=25,copper_ore=20}},
  {id="gravel_path",label="Gravel path",skill="mining",level=2,output="path",count=4,ingredients={stone=2}},
 }
+for _,key in ipairs(A.machine_order) do
+    local m=A.machines[key]
+    C.recipes[#C.recipes+1]={id=key,label=m.label,skill="farming",level=m.level,output=key,count=1,ingredients=m.ingredients}
+end
 function C.unlocked(recipe,level) return level>=recipe.level end
 function C.has_materials(recipe,counts)
     for item,n in pairs(recipe.ingredients) do if (counts[item] or 0)<n then return false end end
