@@ -12,24 +12,50 @@ end
 local function owner(pos,p)
     return near(p,pos) and core.get_meta(pos):get_string("owner")==p:get_player_name()
 end
--- Exact air targets only. Unlike native buildable_to replacement, this
--- never silently overwrites crops, machines, furniture or terrain.
-function L.place_building_piece(stack,p,pointed)
+-- Preview and placement share the same read-only validation. Confirming
+-- placement checks the current world again instead of trusting the preview.
+function L.build_rotation(p)
+    return B.rotation(p:get_meta():get_string("lc_build_rotation"),core.dir_to_facedir(p:get_look_dir()))
+end
+local function occupied(pos)
+    for _,obj in ipairs(core.get_objects_inside_radius(pos,0.9)) do
+        local ent=obj:get_luaentity()
+        if not ent or ent.name~=P.."build_preview_marker" then return true end
+    end
+    return false
+end
+function L.check_build_placement(stack,p,pointed)
     local key=stack:get_name():match("^lifecraft_life:(.+)$")
-    if not B.pieces[key] or stack:is_empty() or not pointed or pointed.type~="node" then return stack end
+    if not B.pieces[key] or stack:is_empty() then return false,"Select a building piece." end
+    if not p or not p:is_player() or not p:get_pos() then return false,"Player required." end
+    if not pointed or pointed.type~="node" then return false,"Aim at ground or an owned support." end
     local pos,under=pointed.above,pointed.under
-    if not pos or not under or not near(p,pos) or not B.adjacent(pos,under) then return stack end
+    if not pos or not under or not B.adjacent(pos,under) then return false,"Aim at an adjacent face." end
+    if vector.distance(p:get_pos(),pos)>6 then return false,"Out of reach." end
+    if not B.site(M,S,pos) then return false,"Outside the free building area." end
+    if core.is_protected(pos,p:get_player_name()) or core.is_protected(under,p:get_player_name()) then
+        return false,"Protected position."
+    end
     local a,b=core.get_node_or_nil(pos),core.get_node_or_nil(under)
-    if not a or a.name~="air" or not b or b.name=="ignore" or core.is_protected(under,p:get_player_name()) then return stack end
-    local name=p:get_player_name()
-    if not B.anchor(M,S,pos,under,b.name,core.get_meta(under):get_string("owner"),name) then return stack end
-    -- A conservative occupancy guard prevents placing blocks on players,
-    -- mounted animals, or other entities in the target cell.
-    if #core.get_objects_inside_radius(pos,0.9)>0 then return stack end
-    local param2=core.dir_to_facedir(p:get_look_dir())
-    core.set_node(pos,{name=P..key,param2=param2})
+    if not a or not b or a.name=="ignore" or b.name=="ignore" then return false,"Terrain not loaded." end
+    if a.name~="air" then return false,"Target is occupied." end
+    if not B.anchor(M,S,pos,under,b.name,core.get_meta(under):get_string("owner"),p:get_player_name()) then
+        return false,"Requires natural grass or your own support."
+    end
+    if occupied(pos) then return false,"An entity is in the way." end
+    return true,"Ready to place."
+end
+function L.place_building_piece(stack,p,pointed)
+    local valid,reason=L.check_build_placement(stack,p,pointed)
+    if not valid then
+        if L.notify and p and p:is_player() then L.notify(p,"building_invalid",reason) end
+        return stack
+    end
+    local pos=pointed.above
+    local key=stack:get_name():match("^lifecraft_life:(.+)$")
+    core.set_node(pos,{name=P..key,param2=L.build_rotation(p)})
     if core.get_node(pos).name~=P..key then return stack end
-    core.get_meta(pos):set_string("owner",name)
+    core.get_meta(pos):set_string("owner",p:get_player_name())
     stack:take_item(1)
     if L.sound_effect then L.sound_effect(p,key=="build_wall_stone" and "metal" or "wood",.28,pos) end
     return stack
@@ -46,7 +72,7 @@ function L.toggle_build_gate(pos,p)
     local n=core.get_node_or_nil(pos)
     if not n or (n.name~=P.."build_gate" and n.name~=P..B.open_gate) then return false end
     local close=n.name==P..B.open_gate
-    if close and #core.get_objects_inside_radius(pos,0.9)>0 then return false end
+    if close and occupied(pos) then return false end
     core.swap_node(pos,{name=P..(close and "build_gate" or B.open_gate),param2=n.param2})
     if L.sound_effect then L.sound_effect(p,"wood",.22,pos) end
     return true
@@ -87,7 +113,8 @@ local function register(id,label,drop,hidden)
     local groups={dig_immediate=3,lc_build_piece=1}
     if hidden then groups.not_in_creative_inventory=1 end
     local def={description=label,tiles={textures[id] or grain},paramtype2="facedir",
-        groups=groups,drop=P..drop,can_dig=owner,on_place=L.place_building_piece}
+        groups=groups,drop=P..drop,can_dig=owner,on_place=L.place_building_piece,
+        range=5,node_placement_prediction="",node_dig_prediction=""}
     if boxes then
         def.drawtype="nodebox"; def.paramtype="light"
         def.node_box={type="fixed",fixed=boxes}

@@ -40,7 +40,7 @@ local function registry()
         for key in pairs(r.ingredients) do item(key) end
     end
     for _,s in pairs(S.stations) do check(core.registered_nodes[W..s.node]~=nil,"unregistered station "..s.node) end
-    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife","build"}) do
+    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife","build","rotate","buildpreview"}) do
         check(core.registered_chatcommands[name]~=nil,"unregistered command "..name)
     end
     for _,site in ipairs(lifecraft_world.exploration_sites) do for key in pairs(site.loot) do item(key) end end
@@ -468,14 +468,25 @@ local function finish()
         local wall=ItemStack(P.."build_wall_wood 4")
         local def=core.registered_nodes[P.."build_wall_wood"]
         player_pos={x=build_pos.x+30,y=9,z=build_pos.z}
+        local ok,reason=L.check_build_placement(wall,builder,point(ground(build_pos),build_pos))
+        check(not ok and reason=="Out of reach.","remote placement preview")
         wall=def.on_place(wall,builder,point(ground(build_pos),build_pos))
         check(wall:get_count()==4,"reject remote placement")
         player_pos={x=build_pos.x,y=9,z=build_pos.z-2}
-        wall=def.on_place(wall,builder,point(ground(build_pos),build_pos))
+        local target=point(ground(build_pos),build_pos)
+        local ok,reason=L.check_build_placement(wall,builder,target)
+        check(ok and reason=="Ready to place.","valid placement preview")
+        check(wall:get_count()==4 and core.get_node(build_pos).name=="air","preview is read-only")
+        builder:get_meta():set_string("lc_build_rotation","3")
+        check(L.build_rotation(builder)==3,"locked orientation")
+        wall=def.on_place(wall,builder,target)
+        check(core.get_node(build_pos).param2==3,"placement uses selected orientation")
         check(wall:get_count()==3,"place one timber wall")
         node(build_pos,P.."build_wall_wood")
         check(core.get_meta(build_pos):get_string("owner")==builder_name,"construction owner")
-        wall=def.on_place(wall,builder,point(ground(build_pos),build_pos))
+        local ok,reason=L.check_build_placement(wall,builder,target)
+        check(not ok and reason=="Target is occupied.","stale valid preview rechecked")
+        wall=def.on_place(wall,builder,target)
         check(wall:get_count()==3,"occupied target does not consume item")
         local floor=ItemStack(P.."build_floor 2")
         builder_name="lifecraft_build_stranger"
@@ -489,6 +500,7 @@ local function finish()
         check(gate:is_empty(),"place gate")
         node(gate_pos,P.."build_gate")
         local param2=core.get_node(gate_pos).param2
+        check(param2==3,"gate uses locked orientation")
         builder_name="lifecraft_build_stranger"
         check(not L.toggle_build_gate(gate_pos,builder),"gate owner restriction")
         builder_name="lifecraft_builder_test"
@@ -500,6 +512,12 @@ local function finish()
     node(build_pos,P.."build_wall_wood")
     node(build_floor,P.."build_floor")
     node(gate_pos,P.."build_gate_open")
+    check(core.get_node(build_pos).param2==3 and core.get_node(gate_pos).param2==3,"selected orientation persists")
+    check(builder:get_meta():get_string("lc_build_rotation")=="3","rotation preference persists")
+    check(core.registered_nodes[P.."build_wall_wood"].node_placement_prediction=="","disable premature placement prediction")
+    local preview_def=core.registered_entities[P.."build_preview_marker"]
+    check(preview_def and not preview_def.initial_properties.physical and not preview_def.initial_properties.pointable
+        and not preview_def.initial_properties.static_save,"preview does not collide, intercept clicks or persist")
     check(core.get_meta(build_pos):get_string("owner")==builder_name,"wall ownership persisted")
     check(core.get_meta(build_floor):get_string("owner")==builder_name,"floor ownership persisted")
     check(core.get_meta(gate_pos):get_string("owner")==builder_name,"gate ownership persisted")

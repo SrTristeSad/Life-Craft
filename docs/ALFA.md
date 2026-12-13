@@ -1,4 +1,4 @@
-# Life Craft 0.0.49 — candidata a alfa
+# Life Craft 0.0.50 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -76,3 +76,6 @@ Campos, florestas, margem do lago e praia recebem seis tipos decorativos com qua
 
 ## Construcao livre da fazenda
 Abra `/build` ou a aba Building de Crafting. Dez novas pecas permitem construir paredes, pisos, pilares, janelas vazadas, telhados, escadas, portoes, luminarias externas e caminhos de madeira. Use os materiais existentes; a colocacao exige uma celula vazia e terreno natural ou peca estrutural propria adjacente. Alturas de 9 a 18; areas reservadas da carpintaria, pastagens, acessos da casa e pontos de servico permanecem protegidos contra essas novas pecas. O proprietario pode desmontar as pecas, abrir/fechar o portao e decorar pisos proprios com moveis (exceto camas). Nao ha gravidade estrutural nem reconhecimento de edificios personalizados como galinheiro, celeiro ou estabulo oficial. A versao 0.0.48 passou 945 verificacoes no mundo novo e 902 na reabertura, alem dos testes Lua e Windows. O aspecto e a experiencia de construcao no cliente ainda precisam de validacao.
+
+## Previa de construcao e rotacao
+Segure uma peca modular para ver o alvo de colocacao: moldura verde/vermelha, quantidade, orientacao e motivo do bloqueio. A previa indica a celula, nao reproduz o modelo completo e nao consome materiais. Agachar + Aux1 (normalmente Shift + E) ou `/rotate` gira 90 graus; `/rotate 0`, `/rotate 90`, `/rotate 180`, `/rotate 270` fixam o angulo e `/rotate auto` retorna a orientacao automatica. `/buildpreview off` desliga e `/buildpreview on` reativa. Preferencias sao salvas. Colocacao revalida todas as restricoes no clique. A previa usa a linha de visao do personagem e pode divergir da camera em terceira pessoa. Verifique a aparencia e os controles no cliente. Os tres workflows da 0.0.49 passaram (1008 verificacoes no mundo novo e 946 na reabertura).

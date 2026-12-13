@@ -39,6 +39,20 @@ function B.anchor(M,S,target,under,name,owner,player)
     return key and B.pieces[key] and B.pieces[key].support and owner==player
         and player~="" and B.site(M,S,under) or false
 end
+-- Player-specific horizontal orientation, independent of item stacks.
+B.directions={"+Z","+X","-Z","-X"}
+function B.rotation(raw,automatic)
+    local n=tonumber(raw)
+    if n and n%1==0 and n>=0 and n<=3 then return n end
+    return math.floor(tonumber(automatic) or 0)%4
+end
+function B.turn(raw,automatic)
+    return (B.rotation(raw,automatic)+1)%4
+end
+function B.rotation_label(raw,automatic)
+    local n=B.rotation(raw,automatic)
+    return (n*90).." deg ("..B.directions[n+1]..")"
+end
 function B.recipe(id)
     local d=B.pieces[id]
     if not d then return nil end

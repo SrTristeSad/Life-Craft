@@ -143,7 +143,10 @@ local function show(p,msg,page,category)
         else form[#form+1]="label[7.7,"..(y+0.35)..";"..L.skill_rules.labels[r.skill].." Lv "..r.level.."]" end
     end
     form[#form+1]="button[0.5,7.9;1.8,0.7;prev;Previous]label[2.6,8.25;"..page.." / "..maxpage.."]button[4,7.9;1.8,0.7;next;Next]"
-    if msg then form[#form+1]="label[0.5,7.5;"..core.formspec_escape(msg).."]" end
+    if msg then form[#form+1]="label[0.5,7.5;"..core.formspec_escape(msg).."]"
+    elseif category=="building" then
+        form[#form+1]="label[0.5,7.5;Hold a piece to preview. Sneak + Aux1 or /rotate to rotate.]"
+    end
     form[#form+1]="button_exit[9,7.9;2.3,0.7;close;Close]"
     core.show_formspec(p:get_player_name(),formname,table.concat(form))
 end
