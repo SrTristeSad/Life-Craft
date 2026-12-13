@@ -60,6 +60,8 @@ local function update_crop(pos)
     if sn.name~=wet and sn.name~=dry then core.remove_node(pos); return end
     local c=R.crops[key]
     local meta=core.get_meta(pos)
+    local target=meta:get_int("lc_target_days")
+    if target>0 then c={days=target,season=c.season} end
     local water=core.get_meta(soil):get_int("lc_watered")
     local progress,processed,alive=R.advance(c,meta:get_int("progress"),meta:get_int("processed"),water,L.day())
     if not alive then
@@ -70,7 +72,7 @@ local function update_crop(pos)
     meta:set_int("processed",processed)
     local name=crop_name(key,R.stage(c,progress))
     if name~=node.name then core.swap_node(pos,{name=name}) end
-    return key,progress
+    return key,progress,c.days
 end
 local function update_soil(pos)
     local node=core.get_node_or_nil(pos)
@@ -82,8 +84,8 @@ local function update_soil(pos)
 end
 local function harvest(pos,node,player,itemstack)
     if not allowed(pos,player) then return itemstack end
-    local key,progress=update_crop(pos)
-    if not key or progress<R.crops[key].days then return itemstack end
+    local key,progress,target=update_crop(pos)
+    if not key or progress<target then return itemstack end
     local inv=player:get_inventory()
     local product=prefix..key
     if not inv:room_for_item("main",product) then
@@ -113,6 +115,7 @@ local function plant(key,stack,player,pointed)
     local m=core.get_meta(q)
     m:set_int("processed",L.day())
     m:set_int("progress",0)
+    m:set_int("lc_target_days",L.profession_rules.crop_days(c.days,L.has_profession(player,"farming","agriculturist")))
     stack:take_item(1)
     return stack
 end
@@ -179,5 +182,5 @@ core.register_on_joinplayer(function(p)
     local size=inv:get_size("main")
     local rows=math.ceil((size-8)/8)
     local width=math.min(8,size-8)
-    p:set_inventory_formspec("formspec_version[4]size[10.8,"..(2.95+rows*1.25).."]label[0.4,0.3;Backpack]button[8.7,0.12;1.7,0.6;lc_skills;Skills]list[current_player;main;0.4,0.85;8,1;]list[current_player;main;0.4,2.1;"..width..","..rows..";8]")
+    p:set_inventory_formspec("formspec_version[4]size[10.8,"..(2.95+rows*1.25).."]label[0.4,0.3;Backpack]button[6.7,0.12;1.8,0.6;lc_crafting;Craft]button[8.7,0.12;1.7,0.6;lc_skills;Skills]list[current_player;main;0.4,0.85;8,1;]list[current_player;main;0.4,2.1;"..width..","..rows..";8]")
 end)

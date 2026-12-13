@@ -1,0 +1,137 @@
+local L=lifecraft_life
+local C=dofile(core.get_modpath("lifecraft_life").."/craft_rules.lua")
+local P="lifecraft_life:"
+local formname=P.."crafting"
+local function texture(r,g,b)
+    return "[png:"..core.encode_base64(core.encode_png(8,8,string.rep(string.char(r,g,b,255),64)))
+end
+local wood=texture(153,108,65)
+local metal=texture(195,168,94)
+local function farm_place(stack,p,pointed)
+    if not p or not p:is_player() or not pointed or pointed.type~="node" then return stack end
+    local pos=pointed.above
+    if lifecraft_world.layout.zone(pos.x,pos.z)~="farm" then
+        core.chat_send_player(p:get_player_name(),"Place crafted objects on your farm.")
+        return stack
+    end
+    return core.item_place_node(stack,p,pointed)
+end
+core.register_node(P.."chest",{
+    description="Chest",tiles={wood,wood,wood,wood,wood,metal},groups={choppy=2},
+    on_place=farm_place,
+    on_construct=function(pos) core.get_meta(pos):get_inventory():set_size("main",24) end,
+    after_place_node=function(pos,p) if p then core.get_meta(pos):set_string("owner",p:get_player_name()) end end,
+    can_dig=function(pos,p)
+        local m=core.get_meta(pos)
+        return p and m:get_string("owner")==p:get_player_name() and m:get_inventory():is_empty("main")
+    end,
+    on_rightclick=function(pos,node,p,stack)
+        if not p or core.get_meta(pos):get_string("owner")~=p:get_player_name() then return stack end
+        local location="nodemeta:"..pos.x..","..pos.y..","..pos.z
+        local size=p:get_inventory():get_size("main")
+        local rows=math.ceil(size/8)
+        core.show_formspec(p:get_player_name(),P.."chest",
+            "formspec_version[4]size[11,"..(5.1+rows*1.15).."]label[0.4,0.3;Chest]list["..location..";main;0.4,0.8;8,3;]label[0.4,4.4;Backpack]list[current_player;main;0.4,4.9;8,"..rows..";]listring["..location..";main]listring[current_player;main]")
+        return stack
+    end,
+    allow_metadata_inventory_put=function(pos,list,index,stack,p)
+        return p and core.get_meta(pos):get_string("owner")==p:get_player_name() and stack:get_count() or 0
+    end,
+    allow_metadata_inventory_take=function(pos,list,index,stack,p)
+        return p and core.get_meta(pos):get_string("owner")==p:get_player_name() and stack:get_count() or 0
+    end,
+    allow_metadata_inventory_move=function(pos,from,fi,to,ti,count,p)
+        return p and core.get_meta(pos):get_string("owner")==p:get_player_name() and count or 0
+    end,
+})
+core.register_node(P.."torch",{
+    description="Torch",drawtype="nodebox",tiles={metal,wood,wood,wood,wood,wood},
+    node_box={type="fixed",fixed={-0.08,-0.5,-0.08,0.08,0.2,0.08}},
+    selection_box={type="fixed",fixed={-0.15,-0.5,-0.15,0.15,0.3,0.15}},
+    paramtype="light",sunlight_propagates=true,walkable=false,light_source=12,
+    groups={dig_immediate=3},on_place=farm_place,
+})
+core.register_node(P.."path",{
+    description="Gravel path",drawtype="nodebox",tiles={texture(150,142,126)},
+    node_box={type="fixed",fixed={-0.5,-0.5,-0.5,0.5,-0.38,0.5}},
+    paramtype="light",sunlight_propagates=true,walkable=false,
+    groups={dig_immediate=3},on_place=farm_place,
+})
+core.register_craftitem(P.."field_snack",{
+    description="Field snack (+45 energy)",inventory_image=texture(135,166,71),
+    on_use=function(stack,p)
+        if p and p:is_player() and L.restore_energy(p,45)>0 then stack:take_item(1) end
+        return stack
+    end,
+})
+local function counts(inv)
+    local out={}
+    for _,stack in ipairs(inv:get_list("main") or {}) do
+        local key=stack:get_name():match("^lifecraft_life:(.+)$")
+        if key then out[key]=(out[key] or 0)+stack:get_count() end
+    end
+    return out
+end
+local function craft(p,r)
+    if not C.unlocked(r,L.skill_level(p,r.skill)) then return "Recipe locked." end
+    local inv=p:get_inventory()
+    if not C.has_materials(r,counts(inv)) then return "Missing materials." end
+    -- Work on a detached copy of the current inventory; publish once on success.
+    local old=inv:get_list("main")
+    local list={}
+    for i,stack in ipairs(old) do list[i]=ItemStack(stack) end
+    for key,need in pairs(r.ingredients) do
+        for _,stack in ipairs(list) do
+            if stack:get_name()==P..key and need>0 then
+                local n=math.min(need,stack:get_count())
+                stack:take_item(n); need=need-n
+            end
+        end
+        if need>0 then return "Missing materials." end
+    end
+    local result=ItemStack(P..r.output.." "..r.count)
+    for _,stack in ipairs(list) do
+        if stack:get_name()==result:get_name() then result=stack:add_item(result) end
+        if result:is_empty() then break end
+    end
+    if not result:is_empty() then
+        for _,stack in ipairs(list) do
+            if stack:is_empty() then result=stack:add_item(result) end
+            if result:is_empty() then break end
+        end
+    end
+    if not result:is_empty() then return "Inventory full." end
+    inv:set_list("main",list)
+    return "Crafted "..r.label.."."
+end
+local function show(p,msg)
+    local inv=p:get_inventory()
+    local materials=counts(inv)
+    local form={"formspec_version[4]size[12,7.4]label[0.5,0.4;Crafting]"}
+    for i,r in ipairs(C.recipes) do
+        local y=0.9+(i-1)*1.25
+        local level=L.skill_level(p,r.skill)
+        local ready=C.unlocked(r,level)
+        local req={}
+        for k,n in pairs(r.ingredients) do req[#req+1]=k.." "..(materials[k] or 0).."/"..n end
+        table.sort(req)
+        form[#form+1]="item_image[0.5,"..y..";0.8,0.8;"..P..r.output.."]"
+        form[#form+1]="label[1.5,"..(y+0.15)..";"..r.label.." x"..r.count.."]"
+        form[#form+1]="label[1.5,"..(y+0.5)..";"..core.formspec_escape(table.concat(req," | ")).."]"
+        if ready then form[#form+1]="button[8.5,"..y..";2.8,0.75;make_"..r.id..";Craft]"
+        else form[#form+1]="label[7.7,"..(y+0.35)..";"..L.skill_rules.labels[r.skill].." Lv "..r.level.."]" end
+    end
+    if msg then form[#form+1]="label[0.5,6.1;"..core.formspec_escape(msg).."]" end
+    form[#form+1]="button_exit[9,6.5;2.3,0.7;close;Close]"
+    core.show_formspec(p:get_player_name(),formname,table.concat(form))
+end
+core.register_on_player_receive_fields(function(p,form,fields)
+    if form=="" and fields.lc_crafting then show(p); return true end
+    if form~=formname or fields.quit then return end
+    for _,r in ipairs(C.recipes) do if fields["make_"..r.id] then show(p,craft(p,r)); return true end end
+end)
+core.register_chatcommand("crafting",{description="Open crafting menu",func=function(name)
+    local p=core.get_player_by_name(name)
+    if not p then return false,"Player not connected." end
+    show(p); return true
+end})

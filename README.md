@@ -54,5 +54,11 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - Five independent skills (farming, mining, foraging, fishing and combat), levels 0-10, persistent XP and a Skills button in inventory or /skills.
 - Harvest crops for farming XP; use axe on branches and full generated trees for wood, pickaxe on loose rocks for stone, scythe on weeds for fiber, or right-click wild herbs to forage. Higher relevant levels reduce tool energy cost. Native digging is disabled for generated trees and debris.
 - New tools are granted once per player on join, without truncating old inventory. If full, free space and rejoin.
-- New chunks contain deterministic surface debris; use a new world to see it everywhere. Existing generated areas are not overwritten. Resources do not yet respawn; no fishing/combat activities, professions, or tool upgrades yet. Loose stone is separate from the underlying terrain; mining caves come later.
+- New chunks contain deterministic surface debris; use a new world to see it everywhere. Existing generated areas are not overwritten. Resources do not yet respawn; no fishing/combat activities or tool upgrades yet. Loose stone is separate from the underlying terrain; mining caves come later.
 - Run lua5.1 tests/skills_test.lua for progression and debris placement checks.
+
+## Professions and crafting v1
+- Skills menu offers one branch choice at level 5 and a child choice at level 10 for each independent skill. Choices persist and cannot yet be reset. Existing XP is preserved.
+- Active effects: Tiller crop price, Agriculturist growth (rounded up to whole days, set when planting), Miner extra loose stone, Forester extra wood, Gatherer chance of extra wild herbs. Other effects are explicitly marked future in the UI until their corresponding mechanics exist.
+- Craft menu (/crafting or inventory): chest (50 wood, available immediately), field snack (2 herbs, foraging 1; restores 45 energy), torch (1 wood + 2 fiber, mining 1), gravel path (2 stone, mining 2). Server checks unlock, ingredients and inventory room before committing. Crafted objects can be placed on the farm. Chest has 24 owner-only storage slots. These recipes and icons are provisional.
+- Run lua5.1 tests/professions_test.lua for branch and crafting rules.

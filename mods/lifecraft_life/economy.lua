@@ -33,6 +33,9 @@ local function shop_open()
     local m=L.minute()
     return m>=540 and m<1020
 end
+local function sale_price(p,key)
+    return L.profession_rules.crop_price(E.prices[key].sale,L.has_profession(p,"farming","tiller"))
+end
 local function show(p,id,msg)
     if not nearby(p,id) then return end
     local a=account(p)
@@ -67,7 +70,7 @@ local function show(p,id,msg)
                 if stack:get_name()==prefix..key then count=count+stack:get_count() end
             end
             s[#s+1]="item_image[0.5,"..y..";0.7,0.7;"..prefix..key.."]"
-            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc(L.rules.crops[key].label.." - "..E.prices[key].sale.."g | Owned: "..count).."]"
+            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc(L.rules.crops[key].label.." - "..sale_price(p,key).."g | Owned: "..count).."]"
             s[#s+1]="button[7.2,"..y..";1.8,0.7;ship_"..key.."_1;Ship 1]"
             s[#s+1]="button[9.2,"..y..";2,0.7;ship_"..key.."_all;Ship all]"
         end
@@ -122,7 +125,7 @@ core.register_on_player_receive_fields(function(p,name,fields)
                     removed=removed+actual
                     remaining=remaining-actual
                 end
-                if removed>0 then E.ship(a,key,removed,L.day()); save(p,a); message="Shipped "..removed.." items."
+                if removed>0 then E.ship(a,key,removed,L.day(),sale_price(p,key)); save(p,a); message="Shipped "..removed.." items."
                 else message="No crops to ship." end
             end
             break

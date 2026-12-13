@@ -37,6 +37,13 @@ function L.spend(p,n)
     refresh(p)
     return true
 end
+function L.restore_energy(p,amount)
+    local before=L.energy(p)
+    local after=math.min(R.max_energy,before+math.max(0,amount))
+    p:get_meta():set_int("lc_energy",after)
+    refresh(p)
+    return after-before
+end
 local function restore(p)
     p:get_meta():set_int("lc_energy",R.max_energy)
     p:get_meta():set_int("lc_rest_day",day)

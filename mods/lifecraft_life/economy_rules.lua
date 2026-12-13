@@ -23,11 +23,11 @@ function E.purchase(a,key,count)
     a.gold=a.gold-cost
     return true
 end
-function E.ship(a,key,count,day)
+function E.ship(a,key,count,day,unit_price)
     local price=E.prices[key]
     if not price or type(count)~="number" or count<1 or count~=math.floor(count) then return false end
     E.settle(a,day)
-    a.pending=a.pending+price.sale*count
+    a.pending=a.pending+(unit_price or price.sale)*count
     a.due=day+1
     return true
 end

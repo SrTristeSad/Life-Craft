@@ -12,3 +12,4 @@ jobs:
       - run: lua5.1 tests/life_test.lua
       - run: lua5.1 tests/economy_test.lua
       - run: lua5.1 tests/skills_test.lua
+      - run: lua5.1 tests/professions_test.lua

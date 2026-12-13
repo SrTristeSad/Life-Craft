@@ -31,6 +31,9 @@ local function valid(p,pos)
     return dx*dx+dy*dy+dz*dz<=36 and not core.is_protected(pos,p:get_player_name())
 end
 local function reward(p,key,count,skill,xp,cost)
+    if key=="wood" and L.has_profession(p,"foraging","forester") then count=math.ceil(count*1.25) end
+    if key=="stone" and L.has_profession(p,"mining","miner") then count=count+1 end
+    if key=="herb" and L.has_profession(p,"foraging","gatherer") and math.random(5)==1 then count=count*2 end
     local inv=p:get_inventory()
     local stack=ItemStack(P..key.." "..count)
     if not inv:room_for_item("main",stack) then

@@ -15,6 +15,9 @@ function L.add_xp(p,key,amount)
     local old,new=S.level(xp),S.level(next_xp)
     if new>old then
         core.chat_send_player(p:get_player_name(),S.labels[key].." reached level "..new.."!")
+        if (old<5 and new>=5) or (old<10 and new>=10) then
+            core.chat_send_player(p:get_player_name(),"A profession choice is available in Skills.")
+        end
     end
 end
 function L.show_skills(p)
@@ -27,7 +30,8 @@ function L.show_skills(p)
         local high=S.thresholds[lv+2] or low
         local fraction=lv==10 and 1 or math.max(0,math.min(1,(xp-low)/(high-low)))
         form[#form+1]="label[0.5,"..y..";"..S.labels[key].."  |  Level "..lv.." / 10]"
-        form[#form+1]="label[7.1,"..y..";"..xp.." / "..high.." XP]"
+        form[#form+1]="label[5.6,"..y..";"..xp.." / "..high.." XP]"
+        form[#form+1]="button[8.2,"..(y-0.18)..";2.3,0.55;prof_"..key..";Professions]"
         form[#form+1]="box[0.5,"..(y+0.4)..";10,0.18;#4B5148]"
         if fraction>0 then form[#form+1]="box[0.5,"..(y+0.4)..";"..(10*fraction)..",0.18;#83B65E]" end
     end
