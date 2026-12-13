@@ -1,0 +1,48 @@
+-- Declarative landmarks. Footprints include walls, not roof overhang.
+-- All doors face south (toward the street), and have no blocking node yet.
+local S={}
+S.houses={
+    {id="farmhouse",x=-124,z=32,w=13,d=11,wall="planks",roof="roof_red"},
+    {id="general_store",x=25,z=41,w=13,d=10,wall="plaster",roof="roof_red"},
+    {id="blacksmith",x=45,z=41,w=12,d=10,wall="stone_brick",roof="roof_dark"},
+    {id="clinic",x=80,z=41,w=12,d=10,wall="plaster",roof="roof_dark"},
+    {id="inn",x=101,z=41,w=15,d=12,wall="planks",roof="roof_red"},
+    {id="home_west",x=36,z=80,w=11,d=7,wall="planks",roof="roof_dark"},
+    {id="home_east",x=88,z=80,w=11,d=7,wall="plaster",roof="roof_red"},
+}
+-- All structures sit on the fixed flat surface at y=8.
+function S.house_node(h,x,y,z)
+    local dx,dz=x-h.x,z-h.z
+    local center=math.floor(h.w/2)
+    local roof_y=13+math.max(0,math.min(dx,h.w-1-dx))
+    if dx>=-1 and dx<=h.w and dz>=-1 and dz<=h.d and y==roof_y then
+        return h.roof
+    end
+    if dx<0 or dx>=h.w or dz<0 or dz>=h.d then return nil end
+    if y==8 then return "planks" end
+    if y>=9 and y<=12 then
+        local edge=dx==0 or dx==h.w-1 or dz==0 or dz==h.d-1
+        if not edge then return nil end
+        if dz==0 and dx==center and y<=10 then return nil end
+        if y==10 and ((dz==0 or dz==h.d-1) and (dx==2 or dx==h.w-3)
+          or (dx==0 or dx==h.w-1) and dz==math.floor(h.d/2)) then return "glass" end
+        if (dx==0 or dx==h.w-1) and (dz==0 or dz==h.d-1) then return "trunk" end
+        return h.wall
+    end
+    if y>=13 and y<roof_y and (dz==0 or dz==h.d-1) then return h.wall end
+end
+function S.visit(minp,maxp,put)
+    for _,h in ipairs(S.houses) do
+        if minp.x<=h.x+h.w and maxp.x>=h.x-1 and minp.z<=h.z+h.d and maxp.z>=h.z-1 then
+            for z=math.max(minp.z,h.z-1),math.min(maxp.z,h.z+h.d) do
+                for x=math.max(minp.x,h.x-1),math.min(maxp.x,h.x+h.w) do
+                    for y=math.max(minp.y,8),math.min(maxp.y,22) do
+                        local node=S.house_node(h,x,y,z)
+                        if node then put(x,y,z,node) end
+                    end
+                end
+            end
+        end
+    end
+end
+return S

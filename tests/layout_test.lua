@@ -18,14 +18,20 @@ for z=M.min,M.max do for x=M.min,M.max do
     local zone=M.zone(x,z)
     counts[zone]=(counts[zone] or 0)+1
     local h=M.height(x,z)
-    assert(h==math.floor(h) and h>=-20 and h<=22)
+    assert(h==math.floor(h) and h>=-20 and h<=40)
     if M.tree(x,z) then
         assert(zone=="forest" or zone=="field")
         trees=trees+1
     end
 end end
-for _,zone in ipairs({"farm","town","forest","field","sea","beach","road"}) do
+for _,zone in ipairs({"farm","town","forest","field","sea","beach","road","lake","lake_shore","mountain"}) do
     assert(counts[zone]>0,zone)
 end
 assert(trees>100)
+assert(M.zone(-66,126)=="lake")
+assert(M.height(-66,126)<6)
+assert(M.zone(150,170)=="mountain")
+assert(M.height(170,180)>20)
+assert(M.zone(70,36)=="road")
+assert(M.zone(-100,28)=="road")
 print("Region layout checks passed; trees: "..trees)

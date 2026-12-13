@@ -23,6 +23,16 @@ block("dirt","Soil",{dirt},{crumbly=2,soil=1})
 block("stone","Stone",{tex("#858984","#70766F",4)},{cracky=3})
 block("sand","Sand",{tex("#E6CF99","#CBB780",5)},{crumbly=2})
 block("road","Gravel path",{tex("#B9A58B","#998872",6)},{crumbly=2})
+block("planks","Wooden planks",{tex("#BA9468","#99764E",11)},{choppy=2})
+block("plaster","Cream plaster",{tex("#E7D9B5","#D4C29D",12)},{cracky=3})
+block("stone_brick","Stone masonry",{tex("#999B91","#777C74",13)},{cracky=2})
+block("roof_red","Terracotta roof",{tex("#A95743","#834133",14)},{cracky=3})
+block("roof_dark","Slate roof",{tex("#566773","#414E59",15)},{cracky=3})
+core.register_node("lifecraft_world:glass",{
+    description="Window glass",drawtype="glasslike",tiles={"[fill:16x16:#B7D8DF70"},
+    use_texture_alpha="blend",paramtype="light",sunlight_propagates=true,
+    groups={cracky=3},
+})
 local bark=tex("#795336","#614127",7)
 local rings=tex("#B38A58","#987044",8)
 block("trunk","Tree trunk",{rings,rings,bark},{choppy=2,tree=1})

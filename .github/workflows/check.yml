@@ -8,3 +8,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y lua5.1
       - run: find mods tests -name '*.lua' -exec luac5.1 -p {} \;
       - run: lua5.1 tests/layout_test.lua
+      - run: lua5.1 tests/structures_test.lua

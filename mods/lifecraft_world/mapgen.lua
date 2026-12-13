@@ -1,9 +1,10 @@
 local M=dofile(core.get_modpath("lifecraft_world").."/layout.lua")
+local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
 local data={}
 local ids
 local function get_ids()
     local t={air=core.get_content_id("air")}
-    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary"}) do
+    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary","planks","plaster","stone_brick","roof_red","roof_dark","glass"}) do
         t[name]=core.get_content_id("lifecraft_world:"..name)
     end
     return t
@@ -18,8 +19,9 @@ core.register_on_generated(function(vm,minp,maxp)
             local zone=M.zone(x,z)
             local h=M.height(x,z)
             local surface=ids.grass
-            if zone=="sea" or zone=="beach" then surface=ids.sand
-            elseif zone=="road" then surface=ids.road end
+            if zone=="sea" or zone=="beach" or zone=="lake" or zone=="lake_shore" then surface=ids.sand
+            elseif zone=="road" then surface=ids.road
+            elseif zone=="mountain" and h>=19 then surface=ids.stone end
             local i=area:index(x,minp.y,z)
             for y=minp.y,maxp.y do
                 local id=ids.air
@@ -28,7 +30,7 @@ core.register_on_generated(function(vm,minp,maxp)
                 elseif y < h-3 then id=ids.stone
                 elseif y < h then id=(surface==ids.sand and ids.sand or ids.dirt)
                 elseif y==h then id=surface
-                elseif y<=M.sea and zone=="sea" then id=ids.water end
+                elseif (zone=="sea" and y<=M.sea) or (zone=="lake" and y<=6) then id=ids.water end
                 data[i]=id
                 i=i+area.ystride
             end
@@ -59,6 +61,7 @@ core.register_on_generated(function(vm,minp,maxp)
             end
         end
     end
+    S.visit(minp,maxp,function(x,y,z,node) put(x,y,z,ids[node],false) end)
     vm:set_data(data)
     vm:calc_lighting()
     vm:update_liquids()

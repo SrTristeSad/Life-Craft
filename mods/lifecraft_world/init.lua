@@ -15,8 +15,8 @@ core.register_on_respawnplayer(function(player)
 end)
 local last={}
 local timer=0
-local labels={farm="Farm",town="Town site",forest="Forest",field="Fields",
-    beach="Beach",sea="Sea",road="Road",boundary="Regional boundary"}
+local labels={farm="Farm",town="Town",forest="Forest",field="Fields",
+    beach="Beach",sea="Sea",lake="Lake",lake_shore="Lake shore",mountain="Mountain",road="Road",boundary="Regional boundary"}
 core.register_globalstep(function(dt)
     timer=timer+dt
     if timer<0.5 then return end

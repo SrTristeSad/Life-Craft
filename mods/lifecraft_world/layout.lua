@@ -16,7 +16,16 @@ function M.road(x,z)
     return (math.abs(z) <= 2 and x >= -145)
         or (math.abs(x) <= 2 and z >= -85)
         or (math.abs(x+100) <= 1 and z >= 0 and z <= 14)
-        or (math.abs(x-70) <= 2 and z >= 0 and z <= 34)
+        or (math.abs(x-70) <= 2 and z >= 0 and z <= 82)
+        or (math.abs(z-36) <= 2 and x >= 18 and x <= 122)
+        or (math.abs(z-76) <= 1 and x >= 28 and x <= 116)
+        or (math.abs(z-103) <= 1 and x >= 0 and x <= 125)
+        or (math.abs(x-125) <= 1 and z >= 103 and z <= 122)
+        or (math.abs(x+100) <= 1 and z >= 14 and z <= 28)
+        or (math.abs(z-28) <= 1 and x >= -125 and x <= -99)
+end
+function M.lake_distance(x,z)
+    return math.sqrt(((x+66)/23)^2 + ((z-126)/18)^2)
 end
 function M.zone(x,z)
     if not inside(x,z,M.min,M.min,M.max,M.max) then return "boundary" end
@@ -24,8 +33,11 @@ function M.zone(x,z)
     if z < coast then return "sea" end
     if z < coast + 15 then return "beach" end
     if M.road(x,z) then return "road" end
+    if M.lake_distance(x,z) <= 1 then return "lake" end
+    if M.lake_distance(x,z) <= 1.15 then return "lake_shore" end
     if inside(x,z,-151,14,-46,87) then return "farm" end
     if inside(x,z,15,14,133,86) then return "town" end
+    if x >= 105 and z >= 120 then return "mountain" end
     if z >= 98 or (x <= -157 and z >= -65) then return "forest" end
     return "field"
 end
@@ -36,6 +48,8 @@ function M.height(x,z)
     if zone == "sea" then return math.max(-20, math.floor((z-coast)/4)) end
     if zone == "beach" then return math.floor((z-coast)/3) end
     if zone == "farm" or zone == "town" then return 8 end
+    if zone == "lake" then return math.floor(5 - (1-M.lake_distance(x,z))*8) end
+    if zone == "lake_shore" then return 6 end
     if zone == "road" then
         return math.floor(clamp((z-coast)/4, 1, 8))
     end
@@ -48,13 +62,21 @@ function M.height(x,z)
     end
     local d = math.min(rectdist(-151,14,-46,87),rectdist(15,14,133,86),
         rectdist(-145,-2,191,2),rectdist(-2,-85,2,191),
-        rectdist(-101,0,-99,14),rectdist(68,0,72,34))
+        rectdist(-101,0,-99,28),rectdist(68,0,72,82),
+        rectdist(18,34,122,38),rectdist(28,75,116,77),
+        rectdist(0,102,125,104),rectdist(124,103,126,122),rectdist(-125,27,-99,29))
     local blend = clamp(d/14,0,1)
     local base = clamp((z-coast)/4,1,8)
     local h = base + (hills-8)*blend
+    if zone == "mountain" then
+        local rise = clamp(math.min(x-105,z-120)/32,0,1)
+        h = h + 23*rise*blend
+    end
+    local lakeblend=clamp((M.lake_distance(x,z)-1.15)/0.6,0,1)
+    h=6+(h-6)*lakeblend
     local shoreblend = clamp((z-coast-15)/18,0,1)
     h = (z-coast)/4 * (1-shoreblend) + h*shoreblend
-    return math.floor(clamp(h,2,22)+0.5)
+    return math.floor(clamp(h,2,40)+0.5)
 end
 function M.tree(x,z)
     local zone = M.zone(x,z)
