@@ -18,7 +18,7 @@ for _,key in ipairs(A.machine_order) do
         assert(E.prices[out].sale==A.price(out,false))
         assert(A.price(out,true)==math.floor(A.price(out,false)*140/100))
         assert(A.price(out,false)>E.prices[input].sale)
-        for _,other in ipairs(A.machine_order) do if other~=key then assert(not A.start(other,input,stamp) and not A.result(other,job,job.finish)) end end
+        for _,other in ipairs(A.machine_order) do if other~=key then assert((A.start(other,input,stamp)~=nil)==(A.recipe(other,input)~=nil) and not A.result(other,job,job.finish)) end end
     end
 end
 for _,out in ipairs(A.product_order) do assert(products[out]) end

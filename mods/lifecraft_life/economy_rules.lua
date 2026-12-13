@@ -24,6 +24,12 @@ E.prices.pickled_leek={sale=160}
 E.prices.pickled_mushroom={sale=270}
 E.prices.winter_root_juice={sale=180}
 E.prices.maple_candy={sale=450}
+E.prices.blueberry_jam={sale=170}
+E.prices.apple_jam={sale=250}
+E.prices.cranberry_juice={sale=210}
+E.prices.tomato_juice={sale=150}
+E.prices.pumpkin_juice={sale=720}
+E.prices.wild_berry_juice={sale=180}
 E.animal_products={"egg","milk","wool","goat_milk","truffle"}
 for _,key in ipairs(E.animal_products) do
     E.prices[key.."_silver"]={sale=math.floor(E.prices[key].sale*125/100)}

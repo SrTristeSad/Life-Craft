@@ -326,3 +326,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.69 - expanded artisan recipes
 - All three 0.0.68 workflows passed. Six new products use existing sunflower and forest ingredients: sunflower oil, wild berry jam, pickled leek, pickled mushroom, winter root juice and maple candy. Three shipping pages and paginated machine recipe menus support the expanded catalog. Existing recipes, saved jobs and queue capacity remain intact. The current one-recipe-per-input architecture is preserved; multiple recipes for the same ingredient are deferred. New prices and durations are provisional. New CI and client validation pending.
+
+## 0.0.70 - machine-specific recipes
+- Six new alternate recipes for existing ingredients. Recipe identity is machine plus ingredient, with explicit output in new queued jobs and compatibility with older jobs. Four artisan shipping pages. Existing prices and processing times preserved; new values provisional. 0.0.69 Lua CI failed while Windows and engine smoke passed; new CI remains pending.

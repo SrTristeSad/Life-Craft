@@ -24,7 +24,7 @@ for i=1,#quality_goods,5 do
 end
 local extra={"tulip","sunflower","blueberry","cranberry"}
 local honey=G.honey_order
-local artisan_pages={{},{},{}}
+local artisan_pages={{},{},{},{}}
 for i,key in ipairs(A.product_order) do artisan_pages[math.floor((i-1)/6)+1][#artisan_pages[math.floor((i-1)/6)+1]+1]=key end
 local fish_pages={{},{}}
 for i,key in ipairs(F.order) do local page=fish_pages[math.floor((i-1)/6)+1]; page[#page+1]=key end
@@ -38,7 +38,7 @@ for _,key in ipairs(E.animal_products) do
     animal_pages[3][#animal_pages[3]+1]=key.."_gold"
 end
 local function ship_order(page)
-    if page==20 then return artisan_pages[3] elseif page==18 then return animal_pages[2] elseif page==19 then return animal_pages[3] end
+    if page==21 then return artisan_pages[4] elseif page==20 then return artisan_pages[3] elseif page==18 then return animal_pages[2] elseif page==19 then return animal_pages[3] end
     if page==9 then return extra elseif page==10 then return honey elseif page==11 then return animal_pages[1] elseif page==12 then return artisan_pages[2] elseif page==13 then return fish_pages[2] elseif page==14 then return F.trap_order elseif page==15 then return mine_goods elseif page==16 then return forest.pages[1] elseif page==17 then return forest.pages[2] end
     return page>=5 and quality_pages[page-4] or page==4 and artisan_pages[1] or page==3 and bars or page==2 and fish_pages[1] or shipping
 end
@@ -161,7 +161,7 @@ local function show(p,id,msg,page)
         if page==16 or page==17 then s[#s+1]="button[0.5,7;3.8,0.65;forest_next;Forest page "..(page==16 and 1 or 2).."/2]" end
         if page==3 or page==15 then s[#s+1]="button[0.5,7;3.8,0.65;mine_next;Mining page "..(page==3 and 1 or 2).."/2]" end
         if page==2 or page==13 or page==14 then s[#s+1]="button[0.5,7;3.8,0.65;fish_next;Fishing page "..(page==2 and 1 or page==13 and 2 or 3).."/3]" end
-        if page==4 or page==12 or page==20 then s[#s+1]="button[0.5,7;3.8,0.65;artisan_next;Artisan page "..(page==4 and 1 or page==12 and 2 or 3).."/3]" end
+        if page==4 or page==12 or page==20 or page==21 then s[#s+1]="button[0.5,7;3.8,0.65;artisan_next;Artisan page "..(page==4 and 1 or page==12 and 2 or page==20 and 3 or 4).."/4]" end
         if page>=5 and page<=8 then s[#s+1]="button[0.5,7.0;3,0.65;quality_next;Quality page "..(page-4).."/4]" end
         for i,key in ipairs(ship_order(page)) do
             local y=1.8+(i-1)*0.85
@@ -194,7 +194,7 @@ core.register_on_player_receive_fields(function(p,name,fields)
         local _,pages=seeds(1); show(p,id,nil,session.page%pages+1); return true
     end
     if id=="shipping" and (fields.animal_next or fields.page_forest or fields.forest_next or fields.mine_next or fields.fish_next or fields.artisan_next or fields.page_animals or fields.page_extra or fields.page_honey or fields.page_farm or fields.page_fish or fields.page_bars or fields.page_artisan or fields.page_quality or fields.quality_next) then
-        show(p,id,nil,fields.animal_next and (session.page==11 and 18 or session.page==18 and 19 or 11) or fields.page_forest and 16 or fields.forest_next and (session.page==16 and 17 or 16) or fields.mine_next and (session.page==15 and 3 or 15) or fields.fish_next and (session.page==2 and 13 or session.page==13 and 14 or 2) or fields.artisan_next and (session.page==4 and 12 or session.page==12 and 20 or 4) or fields.page_animals and 11 or fields.page_extra and 9 or fields.page_honey and 10 or fields.quality_next and (session.page==8 and 5 or session.page+1) or fields.page_quality and 5 or fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
+        show(p,id,nil,fields.animal_next and (session.page==11 and 18 or session.page==18 and 19 or 11) or fields.page_forest and 16 or fields.forest_next and (session.page==16 and 17 or 16) or fields.mine_next and (session.page==15 and 3 or 15) or fields.fish_next and (session.page==2 and 13 or session.page==13 and 14 or 2) or fields.artisan_next and (session.page==4 and 12 or session.page==12 and 20 or session.page==20 and 21 or 4) or fields.page_animals and 11 or fields.page_extra and 9 or fields.page_honey and 10 or fields.quality_next and (session.page==8 and 5 or session.page+1) or fields.page_quality and 5 or fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
     end
     local inv=p:get_inventory()
     local a=account(p)

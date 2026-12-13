@@ -15,7 +15,7 @@ local expected={
     apple={"keg","apple_cider",2400,300},
     blueberry={"keg","blueberry_juice",600,160},
 }
-assert(#A.machine_order==6 and #A.product_order==18)
+assert(#A.machine_order==6 and #A.product_order==24)
 for input,row in pairs(expected) do
     local machine,product,minutes,price=unpack(row)
     local start=M.stamp(28,1550)
@@ -31,3 +31,11 @@ end
 assert(A.result("cheese_press",{input="milk",finish=1000},1000)=="cheese")
 assert(A.result("preserves_jar",{input="tomato",finish=1000},1000)=="tomato_jam")
 print("Artisan expansion and backwards compatibility passed")
+
+-- Same ingredient, distinct machine-specific products, including legacy saves.
+local j=A.start("preserves_jar","apple",100)
+assert(A.result("preserves_jar",j,j.finish)=="apple_jam")
+assert(A.result("keg",j,j.finish)==nil)
+assert(A.result("keg",{input="apple",finish=1000},1000)=="apple_cider")
+assert(A.result("preserves_jar",{input="blueberry",finish=1000},1000)=="blueberry_jam")
+assert(A.result("keg",{input="blueberry",finish=1000},1000)=="blueberry_juice")

@@ -115,14 +115,14 @@ local function show(p,pos,msg,input_page)
     form[#form+1]="label[0.5,0.95;Queue: "..#jobs.."/"..A.queue_capacity.." | Ready: "..ready.."]"
     if working then
         local progress=A.progress(key,working,now())
-        local recipe=A.recipes[working.input]
+        local recipe=A.recipe(key,working.input)
         if recipe then form[#form+1]="label[0.5,1.45;Processing "..A.products[recipe.output].label.." | "..math.max(0,working.finish-now()).." min]" end
         form[#form+1]="box[0.5,1.8;8,0.3;#333333]"
         if progress>0 then form[#form+1]="box[0.5,1.8;"..(8*progress)..",0.3;#73ad69]" end
         form[#form+1]="label[8.8,1.95;"..math.floor(progress*100).."%]"
     end
     for j,job in ipairs(jobs) do
-        local recipe=A.recipes[job.input]
+        local recipe=A.recipe(key,job.input)
         local label=recipe and A.products[recipe.output].label or "Unknown job"
         local status=A.result(key,job,now()) and "ready" or job==working and "processing" or "waiting"
         form[#form+1]="label[0.5,"..(2.25+(j-1)*0.35)..";"..j..". "..label.." - "..status.."]"
@@ -131,7 +131,7 @@ local function show(p,pos,msg,input_page)
     form[#form+1]="button[7.6,3.15;2.9,0.7;refresh;Refresh]"
     for j=(input_page-1)*5+1,math.min(input_page*5,#def.inputs) do
         local input=def.inputs[j]
-        local recipe=A.recipes[input]
+        local recipe=A.recipe(key,input)
         local y=4.15+((j-1)%5)*0.92
         form[#form+1]="item_image[0.5,"..y..";0.7,0.7;"..P..input.."]"
         form[#form+1]="label[1.4,"..(y+0.2)..";"..A.products[recipe.output].label.." | Input: "..count(inv,input).."]"
