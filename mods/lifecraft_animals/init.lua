@@ -36,6 +36,18 @@ local function load(p)
     return herd
 end
 M.load=load
+function M.feed_one(p,kind,slot,pos)
+    local obj=M.active[p:get_player_name()..":"..kind..":"..slot]
+    local q=obj and obj:get_pos()
+    if not q or vector.distance(q,pos)>1.6 then return false end
+    local herd=load(p)
+    for _,animal in ipairs(herd) do
+        if animal.kind==kind and animal.slot==slot and A.can_auto_feed(animal,L.day(),L.minute()) and A.feed(animal,L.day()) then
+            save(p,herd); M.feedback(p,kind,slot); return true
+        end
+    end
+    return false
+end
 function M.feed_from_trough(p,pos,stock)
     local herd=load(p)
     local used=0

@@ -137,4 +137,7 @@ A.trough_capacity=20
 function A.trough_fill(stock,count)
     return math.max(0,math.min(count,A.trough_capacity-stock))
 end
+function A.can_auto_feed(animal,day,minute)
+    return animal.fed~=day and minute>=360 and minute<1080
+end
 return A

@@ -4,7 +4,7 @@ local prefix="lifecraft_animals:"
 function M.feedback(p,kind,slot)
     local obj=M.active[p:get_player_name()..":"..kind..":"..slot]
     local ent=obj and obj:get_luaentity()
-    if ent then ent.feeding=4; ent.target=nil end
+    if ent then ent.feeding=4; ent.target=nil; ent.path=nil; ent.feeder=nil end
 end
 local palettes={
     chicken={{240,230,204},{207,72,45},{224,165,54},{47,41,36}},
@@ -84,12 +84,20 @@ for _,species in ipairs(A.order) do
                 return q.x>=-128 and q.x<=-110 and q.z>=59 and q.z<=85
             end
             local cell={x=math.floor(pos.x+0.5),y=9,z=math.floor(pos.z+0.5)}
-                        if not self.zone_home or vector.distance(self.zone_home,home)>0.1 then
+            if not self.zone_home or vector.distance(self.zone_home,home)>0.1 then
                 self.zone_home=vector.new(home)
-                self.destination=nil; self.path=nil; self.target=nil; self.wait=0
+                self.destination=nil; self.path=nil; self.target=nil; self.feeder=nil; self.wait=0
             end
             local returning=vector.distance(cell,home)>2 and
                 (not A.pasture(cell,kind) or not A.pasture(home,kind))
+            if self.feeder and not self.hungry then self.feeder=nil; self.path=nil; self.target=nil end
+            if self.feeder and vector.distance(pos,self.feeder)<=1.6 then
+                local player=core.get_player_by_name(self.owner)
+                if player and M.consume_feeder(player,kind,self.slot,self.feeder) then
+                    self.hungry=false; activity="eat"
+                end
+                self.feeder=nil; self.path=nil; self.target=nil; self.wait=2
+            end
             local vx,vz=0,0
             if activity=="eat" then
                 self.path=nil; self.target=nil; self.destination=nil
@@ -103,7 +111,10 @@ for _,species in ipairs(A.order) do
                         local q={x=shelter.x+math.random(-1,1),y=9,z=shelter.z+math.random(-1,1)}
                         if allowed(q) then goal=q end
                     end
-                    self.path=A.route(cell,goal,allowed,512)
+                    if self.hungry and activity=="roam" and not returning then
+                        self.feeder,self.path=M.find_feeder(self.owner,cell,allowed)
+                    end
+                    if not self.path then self.path=A.route(cell,goal,allowed,512) end
                     self.destination=goal
                     self.wait=math.random(2,5)
                 end
@@ -123,7 +134,7 @@ for _,species in ipairs(A.order) do
                         end
                         self.target=target
                     else
-                        self.path=nil; self.target=nil; self.destination=nil
+                        self.path=nil; self.target=nil; self.destination=nil; self.feeder=nil
                         self.wait=math.random(2,5)
                     end
                 end
@@ -164,6 +175,7 @@ core.register_globalstep(function(dt)
                 local ent=obj and obj:get_luaentity()
                 if ent then
                     ent.home=q
+                    ent.hungry=A.can_auto_feed(a,lifecraft_life.day(),lifecraft_life.minute())
                     ent:update_growth(A.visual_scale(a,lifecraft_life.day()))
                 end
             end

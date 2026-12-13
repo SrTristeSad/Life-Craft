@@ -308,3 +308,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.63 - pasture gates and hay troughs
 - All three 0.0.62 workflows passed. Craft a pasture gate from four wood and a hay trough from 15 wood at farming level 1. Owner-operated gates preserve orientation and metadata; open gates are traversable by livestock, and occupied gates cannot be closed. Troughs store up to 20 hay; right-click with hay to fill, then empty-handed to feed nearby owned unfed animals within four nodes, consuming one hay each. Nonempty troughs cannot be dismantled. No unattended feeding or water requirement introduced. Client interactions and new CI results remain to be verified.
+
+## 0.0.64 - autonomous hay feeding and water trough
+- All three 0.0.63 workflows passed. Hungry livestock seek stocked, owned hay troughs within six cells during 06:00-18:00, use the existing bounded path search, and consume one hay on reaching the trough. Ownership, stock, distance and daily feeding are rechecked before consumption; blocked routes retry. Manual feeding remains available. Craft a water trough from 12 stone and four wood at farming level 1; fill with the watering can. Water is currently cosmetic, with no thirst or consumption mechanic. New CI and client interactions remain unverified.

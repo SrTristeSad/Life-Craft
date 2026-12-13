@@ -25,6 +25,7 @@ C.recipes[#C.recipes+1]={id="pasture_grass",label="Pasture grass",skill="farming
 C.recipes[#C.recipes+1]={id="fence",label="Wooden fence",skill="foraging",level=0,output="fence",count=2,ingredients={wood=2}}
 C.recipes[#C.recipes+1]={id="pasture_gate",label="Pasture gate",skill="foraging",level=0,output="pasture_gate",count=1,ingredients={wood=4},category="building"}
 C.recipes[#C.recipes+1]={id="hay_trough",label="Hay trough",skill="farming",level=1,output="hay_trough",count=1,ingredients={wood=15},category="building"}
+C.recipes[#C.recipes+1]={id="water_trough",label="Water trough",skill="farming",level=1,output="water_trough",count=1,ingredients={stone=12,wood=4},category="building"}
 C.recipes[#C.recipes+1]={id="bait",label="Fishing bait",skill="fishing",level=1,output="bait",count=5,ingredients={fiber=2}}
 C.recipes[#C.recipes+1]={id="copper_rod",label="Copper fishing rod",skill="fishing",level=2,output="copper_rod",count=1,ingredients={wood=20,copper_bar=2}}
 C.recipes[#C.recipes+1]={id="iron_rod",label="Iron fishing rod",skill="fishing",level=5,output="iron_rod",count=1,ingredients={wood=25,iron_bar=3}}

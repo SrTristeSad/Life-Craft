@@ -111,3 +111,52 @@ core.register_node(":"..P.."hay_trough",{
         return stack
     end,
 })
+
+-- Search only loaded equipment; ownership and stock are checked again on arrival.
+function M.find_feeder(owner,cell,allowed)
+    local nodes=core.find_nodes_in_area({x=cell.x-6,y=9,z=cell.z-6},{x=cell.x+6,y=9,z=cell.z+6},{P.."hay_trough"})
+    local best,path
+    for _,pos in ipairs(nodes) do
+        local meta=core.get_meta(pos)
+        if meta:get_string("owner")==owner and meta:get_int("hay")>0 and not core.is_protected(pos,owner) then
+            for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+                local goal={x=pos.x+d[1],y=9,z=pos.z+d[2]}
+                if allowed(goal) then
+                    local route=A.route(cell,goal,allowed,512)
+                    if route and (not path or #route<#path) then best=pos; path=route end
+                end
+            end
+        end
+    end
+    return best,path
+end
+function M.consume_feeder(player,kind,slot,pos)
+    local node=core.get_node_or_nil(pos)
+    if not node or node.name~=P.."hay_trough" then return false end
+    local meta=core.get_meta(pos)
+    local owner=player:get_player_name()
+    local stock=meta:get_int("hay")
+    if stock<=0 or meta:get_string("owner")~=owner or core.is_protected(pos,owner) then return false end
+    if not M.feed_one(player,kind,slot,pos) then return false end
+    meta:set_int("hay",stock-1)
+    trough_label(pos)
+    return true
+end
+local basin={{-.48,-.5,-.35,.48,-.34,.35},{-.48,-.34,-.35,.48,-.04,-.25},{-.48,-.34,.25,.48,-.04,.35},{-.48,-.34,-.25,-.38,-.04,.25},{.38,-.34,-.25,.48,-.04,.25}}
+for _,full in ipairs({false,true}) do
+    local boxes={}
+    for _,box in ipairs(basin) do boxes[#boxes+1]=box end
+    if full then boxes[#boxes+1]={-.38,-.33,-.25,.38,-.16,.25} end
+    core.register_node(":"..P.."water_trough"..(full and "_full" or ""),{
+        description=full and "Water trough (filled)" or "Water trough",
+        drawtype="nodebox",tiles={full and tex(77,151,194) or tex(126,132,137),tex(126,132,137)},paramtype="light",paramtype2="facedir",
+        node_box={type="fixed",fixed=boxes},groups={dig_immediate=3,not_in_creative_inventory=full and 1 or 0},
+        drop=P.."water_trough",on_place=equipment_place,after_place_node=placed,can_dig=owned,
+        on_rightclick=function(pos,node,player,stack)
+            if owned(pos,player) and not full and stack:get_name()==P.."watering_can" then
+                core.swap_node(pos,{name=P.."water_trough_full",param2=node.param2})
+            end
+            return stack
+        end,
+    })
+end
