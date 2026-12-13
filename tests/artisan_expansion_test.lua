@@ -23,7 +23,7 @@ for input,row in pairs(expected) do
     assert(job.finish==start+minutes)
     assert(not A.result(machine,job,job.finish-1))
     assert(A.result(machine,job,job.finish)==product)
-    assert(E.prices[product].sale==price and A.price(product,true)==math.floor(price*1.4))
+    assert(E.prices[product].sale==price and A.price(product,true)==math.floor(price*140/100))
     local a=E.new()
     assert(E.ship(a,product,1,28,A.price(product,true)))
     assert(E.settle(a,28)==0 and E.settle(a,29)==A.price(product,true))

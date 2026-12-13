@@ -112,17 +112,22 @@ local function buy(p,key)
  inv:add_item("main",P..key)
  return "Purchased "..r.label.."."
 end
-local function show(p,mode,msg)
+local sessions={}
+local function show(p,mode,msg,page)
  if not valid(p,mode) then return end
  local inv=p:get_inventory()
+ local pages=math.ceil(#C.order/5)
+ page=math.max(1,math.min(pages,page or 1))
+ sessions[p:get_player_name()]={mode=mode,page=page}
  local counts=inventory_counts(inv)
  local f={"formspec_version[4]size[12,8.8]label[0.5,0.4;"..(mode=="kitchen" and "Kitchen" or "Rowan - Restaurant").."]"}
  if mode=="restaurant" then
   f[#f+1]="label[0.5,0.9;Open 11:00 - 21:00 | Gold: "..L.gold(p).."]"
  else f[#f+1]="label[0.5,0.9;Recipes unlock with farming level.]" end
- for i,key in ipairs(C.order) do
+ for i=(page-1)*5+1,math.min(page*5,#C.order) do
+  local key=C.order[i]
   local r=C.recipes[key]
-  local y=1.35+(i-1)*1.2
+  local y=1.35+((i-1)%5)*1.2
   f[#f+1]="item_image[0.5,"..y..";0.85,0.85;"..P..key.."]"
   f[#f+1]="label[1.5,"..(y+0.15)..";"..r.label.." | +"..r.energy.." energy | +"..r.health.." health]"
   local info={}
@@ -142,6 +147,7 @@ local function show(p,mode,msg)
   end
  end
  if msg then f[#f+1]="label[0.5,7.6;"..core.formspec_escape(msg).."]" end
+ f[#f+1]="button[0.5,8.05;3.2,0.65;next;Recipes "..page.."/"..pages.."]"
  f[#f+1]="button_exit[8.6,8.05;2.8,0.65;close;Close]"
  core.show_formspec(p:get_player_name(),P.."cooking:"..mode,table.concat(f))
 end
@@ -150,12 +156,19 @@ function L.show_restaurant(p) show(p,"restaurant") end
 core.register_on_player_receive_fields(function(p,form,fields)
  local mode=form:match("^lifecraft_life:cooking:([a-z]+)$")
  if mode~="kitchen" and mode~="restaurant" then return end
- if fields.quit or not valid(p,mode) then return true end
- for _,key in ipairs(C.order) do
+ local name=p:get_player_name()
+ local session=sessions[name]
+ if fields.quit or not valid(p,mode) then sessions[name]=nil; return true end
+ if not session or session.mode~=mode then return true end
+ if fields.next then show(p,mode,nil,session.page%math.ceil(#C.order/5)+1); return true end
+ for j=(session.page-1)*5+1,math.min(session.page*5,#C.order) do
+  local key=C.order[j]
   if fields["make_"..key] then
    local msg=mode=="kitchen" and cook(p,key) or buy(p,key)
-   show(p,mode,msg); return true
+   show(p,mode,msg,session.page); return true
   end
  end
  return true
 end)
+
+core.register_on_leaveplayer(function(p) sessions[p:get_player_name()]=nil end)

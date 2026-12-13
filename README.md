@@ -329,3 +329,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.70 - machine-specific recipes
 - Six new alternate recipes for existing ingredients. Recipe identity is machine plus ingredient, with explicit output in new queued jobs and compatibility with older jobs. Four artisan shipping pages. Existing prices and processing times preserved; new values provisional. 0.0.69 Lua CI failed while Windows and engine smoke passed; new CI remains pending.
+
+## 0.0.71 - kitchen expansion and regression correction
+- Six additional meals use crops, forage and artisan goods. Kitchen and restaurant menus paginate five recipes at a time. Cooking accepts silver/gold livestock products, normal ingredients first; existing meal costs and effects remain unchanged. Corrected the artisan expansion test to use the integer percentage calculation used by the economy, avoiding floating-point rounding differences. The previous Lua failure was isolated to this price assertion; engine and Windows workflows passed. New CI and graphical validation pending.
