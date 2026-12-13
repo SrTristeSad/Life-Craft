@@ -105,3 +105,27 @@ station("shipping_box","Shipping box","shipping",{
     {-0.48,0.2,-0.48,0.48,0.35,0.48},
     {-0.34,0.35,-0.08,0.34,0.4,0.08},
 },{dark,wood,wood})
+
+-- Surface debris is separate from terrain and cannot be mined by hand.
+local function debris(name,label,boxes,texture)
+    core.register_node("lifecraft_world:"..name,{
+        description=label,drawtype="nodebox",tiles={texture},
+        paramtype="light",sunlight_propagates=true,walkable=false,diggable=false,
+        node_box={type="fixed",fixed=boxes},
+        selection_box={type="fixed",fixed={-0.45,-0.5,-0.45,0.45,0.25,0.45}},
+        groups={not_in_creative_inventory=1,lc_debris=1},
+        on_rightclick=function(pos,node,p,stack)
+            if name=="wild_herb" and lifecraft_life and lifecraft_life.gather_herb then
+                lifecraft_life.gather_herb(p,pos)
+            end
+            return stack
+        end,
+    })
+end
+debris("loose_rock","Loose rock",{{-0.32,-0.5,-0.28,0.28,-0.21,0.3},{-0.17,-0.21,-0.19,0.19,-0.09,0.19}},tex("#898D91","#696F73",31))
+debris("fallen_branch","Fallen branch",{{-0.42,-0.5,-0.08,0.4,-0.35,0.08},{0.05,-0.5,0.03,0.18,-0.35,0.32}},bark)
+debris("weeds","Weeds",{{-0.24,-0.5,-0.07,-0.15,-0.1,0.07},{-0.07,-0.5,-0.05,0.03,0.15,0.05},{0.13,-0.5,-0.14,0.22,-0.18,0.14}},tex("#5F963C","#7DAE4D",33))
+debris("wild_herb","Wild herb",{{-0.06,-0.5,-0.06,0.06,0.15,0.06},{-0.3,-0.2,-0.08,0.3,-0.1,0.08},{-0.13,0.15,-0.13,0.13,0.23,0.13}},tex("#8ABF55","#E6CA6F",34))
+-- Generated trunks are harvested through the axe, not native block digging.
+core.override_item("lifecraft_world:trunk",{diggable=false})
+core.override_item("lifecraft_world:leaves",{diggable=false})

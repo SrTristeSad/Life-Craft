@@ -1,0 +1,118 @@
+local L=lifecraft_life
+local M=lifecraft_world.layout
+local W="lifecraft_world:"
+local P="lifecraft_life:"
+local function icon(rows)
+    local colors={b={128,82,43,255},s={171,185,189,255},g={78,143,65,255},f={215,191,98,255}}
+    local data={}
+    for _,row in ipairs(rows) do for i=1,#row do
+        local c=colors[row:sub(i,i)] or {0,0,0,0}
+        data[#data+1]=string.char(c[1],c[2],c[3],c[4])
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(8,8,table.concat(data)))
+end
+local icons={
+    wood={"........","........",".bbbb...","..bbbbb.","...bbbb.","....bbb.","........","........"},
+    stone={"........","........","...ss...","..ssss..",".ssssss.",".ssssss.","..ssss..","........"},
+    fiber={"........","..g..g..","..g.g...","...gg...","...gg...","..gg....","..gg....","........"},
+    herb={"........","...ff...","...gg...","..gggg..",".gggggg.","...gg...","...gg...","........"},
+    axe={"..sss...","..ssss..","...bss..","...b....","..b.....","..b.....",".b......","........"},
+    pickaxe={"..ssss..",".ssb.ss.","...b....","..b.....","..b.....",".b......",".b......","........"},
+    scythe={"..ssss..",".ss.....",".s.b....","...b....","..b.....","..b.....",".b......","........"},
+}
+for _,item in ipairs({"wood","stone","fiber","herb"}) do
+    core.register_craftitem(P..item,{description=({wood="Wood",stone="Stone",fiber="Fiber",herb="Wild herb"})[item],inventory_image=icon(icons[item])})
+end
+local function valid(p,pos)
+    if not p or not p:is_player() or not pos then return false end
+    local q=p:get_pos()
+    if not q then return false end
+    local dx,dy,dz=q.x-pos.x,q.y-pos.y,q.z-pos.z
+    return dx*dx+dy*dy+dz*dz<=36 and not core.is_protected(pos,p:get_player_name())
+end
+local function reward(p,key,count,skill,xp,cost)
+    local inv=p:get_inventory()
+    local stack=ItemStack(P..key.." "..count)
+    if not inv:room_for_item("main",stack) then
+        core.chat_send_player(p:get_player_name(),"Inventory full.")
+        return false
+    end
+    if cost>0 and not L.spend(p,L.skill_cost(p,skill,cost)) then return false end
+    inv:add_item("main",stack)
+    L.add_xp(p,skill,xp)
+    return true
+end
+local function collect(p,pos,expected,item,count,skill,xp,cost)
+    if not valid(p,pos) or core.get_node(pos).name~=W..expected then return end
+    if reward(p,item,count,skill,xp,cost) then core.remove_node(pos) end
+end
+function L.gather_herb(p,pos)
+    collect(p,pos,"wild_herb","herb",1,"foraging",7,0)
+end
+local function chop_tree(p,pos)
+    if not valid(p,pos) or core.get_node(pos).name~=W.."trunk" then return end
+    local h=M.tree(pos.x,pos.z)
+    if not h then return end -- not a procedural tree
+    local y=M.height(pos.x,pos.z)
+    if pos.y<=y or pos.y>y+h then return end
+    local nodes={}
+    local trunks=0
+    for dy=1,h do
+        local q={x=pos.x,y=y+dy,z=pos.z}
+        local n=core.get_node_or_nil(q)
+        if not n or n.name=="ignore" or core.is_protected(q,p:get_player_name()) then return end
+        if n.name==W.."trunk" then nodes[#nodes+1]=q; trunks=trunks+1 end
+    end
+    if trunks==0 then return end
+    for dy=-1,2 do
+        local r=dy==2 and 1 or 2
+        for dz=-r,r do for dx=-r,r do
+            if math.abs(dx)+math.abs(dz)<=r+1 then
+                local q={x=pos.x+dx,y=y+h+dy,z=pos.z+dz}
+                local n=core.get_node_or_nil(q)
+                if n and n.name==W.."leaves" and not core.is_protected(q,p:get_player_name()) then nodes[#nodes+1]=q end
+            end
+        end end
+    end
+    if reward(p,"wood",trunks*2,"foraging",12,6) then
+        for _,q in ipairs(nodes) do core.remove_node(q) end
+    end
+end
+local function action(tool,stack,p,pointed)
+    if not pointed or pointed.type~="node" then return stack end
+    local pos=pointed.under
+    if not valid(p,pos) then return stack end
+    local name=core.get_node(pos).name
+    if tool=="axe" then
+        if name==W.."trunk" then chop_tree(p,pos)
+        elseif name==W.."fallen_branch" then collect(p,pos,"fallen_branch","wood",2,"foraging",3,2) end
+    elseif tool=="pickaxe" then
+        collect(p,pos,"loose_rock","stone",2,"mining",5,3)
+    elseif tool=="scythe" then
+        if name==W.."weeds" then collect(p,pos,"weeds","fiber",2,"foraging",2,0)
+        elseif name==W.."wild_herb" then L.gather_herb(p,pos) end
+    end
+    return stack
+end
+for _,tool in ipairs({"axe","pickaxe","scythe"}) do
+    local key=tool
+    local function use(stack,p,pointed) return action(key,stack,p,pointed) end
+    core.register_tool(P..key,{description=key:sub(1,1):upper()..key:sub(2),inventory_image=icon(icons[key]),on_use=use,on_place=use})
+end
+-- One-time starter grants, retry only missing grants when space is available.
+local function starter(p)
+    local inv=p:get_inventory()
+    local m=p:get_meta()
+    for _,key in ipairs({"axe","pickaxe","scythe"}) do
+        local flag="lc_granted_"..key
+        if m:get_int(flag)==0 then
+            if inv:contains_item("main",P..key) then m:set_int(flag,1)
+            elseif inv:room_for_item("main",P..key) then
+                inv:add_item("main",P..key); m:set_int(flag,1)
+            else
+                core.chat_send_player(p:get_player_name(),"Make inventory space and rejoin to receive your "..key..".")
+            end
+        end
+    end
+end
+core.register_on_joinplayer(starter)

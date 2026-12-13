@@ -92,6 +92,7 @@ local function harvest(pos,node,player,itemstack)
     end
     inv:add_item("main",product)
     core.remove_node(pos)
+    L.add_xp(player,"farming",({turnip=8,potato=14,tomato=10,pumpkin=31})[key] or 5)
     return itemstack
 end
 local function plant(key,stack,player,pointed)
@@ -145,7 +146,7 @@ local function hoe(stack,p,pointed)
     local pos=pointed.under
     if not allowed(pos,p) or not farm(pos) then return stack end
     local n=core.get_node(pos).name
-    if (n=="lifecraft_world:grass" or n=="lifecraft_world:dirt") and core.get_node(above(pos)).name=="air" and L.spend(p,2) then
+    if (n=="lifecraft_world:grass" or n=="lifecraft_world:dirt") and core.get_node(above(pos)).name=="air" and L.spend(p,L.skill_cost(p,"farming",2)) then
         core.set_node(pos,{name=dry})
     end
     return stack
@@ -157,7 +158,7 @@ local function water(stack,p,pointed)
     if not allowed(pos,p) or not farm(pos) then return stack end
     update_soil(pos)
     local n=core.get_node(pos).name
-    if n==dry and L.spend(p,2) then
+    if n==dry and L.spend(p,L.skill_cost(p,"farming",2)) then
         core.swap_node(pos,{name=wet})
         core.get_meta(pos):set_int("lc_watered",L.day())
     end
@@ -178,5 +179,5 @@ core.register_on_joinplayer(function(p)
     local size=inv:get_size("main")
     local rows=math.ceil((size-8)/8)
     local width=math.min(8,size-8)
-    p:set_inventory_formspec("formspec_version[4]size[10.8,"..(2.95+rows*1.25).."]label[0.4,0.3;Backpack]list[current_player;main;0.4,0.85;8,1;]list[current_player;main;0.4,2.1;"..width..","..rows..";8]")
+    p:set_inventory_formspec("formspec_version[4]size[10.8,"..(2.95+rows*1.25).."]label[0.4,0.3;Backpack]button[8.7,0.12;1.7,0.6;lc_skills;Skills]list[current_player;main;0.4,0.85;8,1;]list[current_player;main;0.4,2.1;"..width..","..rows..";8]")
 end)

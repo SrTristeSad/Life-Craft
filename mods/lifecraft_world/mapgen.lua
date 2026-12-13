@@ -1,10 +1,11 @@
 local M=dofile(core.get_modpath("lifecraft_world").."/layout.lua")
 local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
+local D=dofile(core.get_modpath("lifecraft_world").."/resources.lua")
 local data={}
 local ids
 local function get_ids()
     local t={air=core.get_content_id("air")}
-    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary","planks","plaster","stone_brick","roof_red","roof_dark","glass","shop_counter","shipping_box"}) do
+    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary","planks","plaster","stone_brick","roof_red","roof_dark","glass","shop_counter","shipping_box","loose_rock","fallen_branch","weeds","wild_herb"}) do
         t[name]=core.get_content_id("lifecraft_world:"..name)
     end
     return t
@@ -60,6 +61,12 @@ core.register_on_generated(function(vm,minp,maxp)
                 end
             end
         end
+    end
+    if minp.y<=42 and maxp.y>=3 then
+        for z=minp.z,maxp.z do for x=minp.x,maxp.x do
+            local kind=D.at(M,x,z)
+            if kind then put(x,M.height(x,z)+1,z,ids[kind],true) end
+        end end
     end
     S.visit(minp,maxp,function(x,y,z,node) put(x,y,z,ids[node],false) end)
     vm:set_data(data)

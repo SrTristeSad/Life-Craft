@@ -39,7 +39,7 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - Four 28-day seasons; a year lasts 112 days. World starts at 06:00, each 10 game minutes takes 7 real seconds. At 02:00 the next day starts automatically. Time stops when no players are online.
 - Persistent calendar and energy (270), restored each new day. Use /sleep inside the farmhouse in singleplayer to advance the day.
 - Starter hoe, watering can and 15 turnip seeds. Select hoe and click grass/dirt on the farm to till, select seeds and right-click tilled soil, use watering can on soil or crop daily. Right-click mature crops to harvest with an empty hand. Growth is measured in watered days, not real seconds. Crops outside their season wither.
-- Turnip, potato, tomato, pumpkin have original pixel sprites and seasonal growth definitions. Turnip seeds are provided initially; seasonal seeds can be purchased at the general store. Watering can has unlimited water for this prototype. No farming XP, tool wear, health or multiplayer sleep yet.
+- Turnip, potato, tomato, pumpkin have original pixel sprites and seasonal growth definitions. Turnip seeds are provided initially; seasonal seeds can be purchased at the general store. Watering can has unlimited water for this prototype. No tool wear, health or multiplayer sleep yet.
 - New player inventory has 12 slots (8 hotbar + 4 backpack); existing inventories are not truncated.
 - Run lua5.1 tests/life_test.lua for calendar/growth rules.
 
@@ -49,3 +49,10 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - Shipping box at (-111,9,32); right-click to ship one or all harvested crops. Payment is credited once on the next game day, including when returning after an absence.
 - Prices are provisional and fixed. No merchant NPC yet. Existing worlds attempt to install the stations when their original floor loads, provided the space is free. New worlds generate them with the buildings.
 - Run lua5.1 tests/economy_test.lua for transaction and settlement rules.
+
+## Skills and gathering v1
+- Five independent skills (farming, mining, foraging, fishing and combat), levels 0-10, persistent XP and a Skills button in inventory or /skills.
+- Harvest crops for farming XP; use axe on branches and full generated trees for wood, pickaxe on loose rocks for stone, scythe on weeds for fiber, or right-click wild herbs to forage. Higher relevant levels reduce tool energy cost. Native digging is disabled for generated trees and debris.
+- New tools are granted once per player on join, without truncating old inventory. If full, free space and rejoin.
+- New chunks contain deterministic surface debris; use a new world to see it everywhere. Existing generated areas are not overwritten. Resources do not yet respawn; no fishing/combat activities, professions, or tool upgrades yet. Loose stone is separate from the underlying terrain; mining caves come later.
+- Run lua5.1 tests/skills_test.lua for progression and debris placement checks.
