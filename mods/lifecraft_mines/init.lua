@@ -110,6 +110,13 @@ function A.health(p)
     end
     return math.min(A.max_health(p),m:get_int("lc_mine_hp"))
 end
+function A.heal(p,n)
+    if not p or not p:get_pos() or not M.level_at(p:get_pos()) then return 0 end
+    local before=A.health(p)
+    local after=math.min(A.max_health(p),before+math.max(0,math.floor(n)))
+    p:get_meta():set_int("lc_mine_hp",after)
+    return after-before
+end
 function A.hurt(p,n)
     if not M.level_at(p:get_pos()) then return end
     local hp=A.health(p)-n

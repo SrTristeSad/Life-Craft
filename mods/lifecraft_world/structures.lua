@@ -1,7 +1,7 @@
 -- Declarative landmarks. Footprints include walls, not roof overhang.
 -- All doors face south (toward the street), and have no blocking node yet.
 local S={}
-S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"},carpenter={x=125,y=9,z=53,node="carpenter_counter"}}
+S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"},carpenter={x=125,y=9,z=53,node="carpenter_counter"},restaurant={x=110,y=9,z=50,node="restaurant_counter"}}
 S.houses={
     {id="coop",purchased=true,x=-144,z=53,w=11,d=11,wall="planks",roof="roof_red"},
     {id="barn",purchased=true,x=-126,z=59,w=15,d=13,wall="planks",roof="roof_dark"},

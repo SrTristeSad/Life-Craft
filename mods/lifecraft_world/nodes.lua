@@ -190,3 +190,13 @@ core.register_node("lifecraft_world:carpenter_counter",{
         return stack
     end,
 })
+
+core.register_node("lifecraft_world:restaurant_counter",{
+ description="Restaurant counter",drawtype="nodebox",tiles={wood,dark,wood},
+ node_box={type="fixed",fixed={{-0.48,-0.5,-0.4,0.48,0.15,0.4},{-0.5,0.15,-0.45,0.5,0.35,0.45}}},
+ paramtype="light",diggable=false,groups={not_in_creative_inventory=1},
+ on_rightclick=function(q,node,p,stack)
+  if p and lifecraft_life and lifecraft_life.show_restaurant then lifecraft_life.show_restaurant(p) end
+  return stack
+ end,
+})
