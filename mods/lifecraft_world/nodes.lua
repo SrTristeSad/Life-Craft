@@ -224,3 +224,13 @@ for _,v in ipairs({
         drop="lifecraft_world:leaves",
     })
 end
+
+core.register_node("lifecraft_world:community_counter",{
+ description="Community collection desk",drawtype="nodebox",tiles={wood,dark,wood},
+ node_box={type="fixed",fixed={{-0.45,-0.5,-0.38,0.45,0.2,0.38},{-0.5,0.2,-0.46,0.5,0.35,0.46}}},
+ paramtype="light",diggable=false,groups={not_in_creative_inventory=1},
+ on_rightclick=function(pos,node,p,stack)
+  if p and lifecraft_life and lifecraft_life.open_community then lifecraft_life.open_community(p) end
+  return stack
+ end,
+})
