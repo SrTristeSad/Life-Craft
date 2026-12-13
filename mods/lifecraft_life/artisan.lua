@@ -50,9 +50,14 @@ local function access(p,pos)
     if core.is_protected(pos,p:get_player_name()) or core.get_meta(pos):get_string("owner")~=p:get_player_name() then return end
     return key
 end
+local function matches(stack,key)
+    local name=stack:get_name()
+    if name==P..key then return true end
+    return L.rules.crops[key] and (name==P..key.."_silver" or name==P..key.."_gold")
+end
 local function count(inv,key)
     local total=0
-    for _,s in ipairs(inv:get_list("main") or {}) do if s:get_name()==P..key then total=total+s:get_count() end end
+    for _,s in ipairs(inv:get_list("main") or {}) do if matches(s,key) then total=total+s:get_count() end end
     return total
 end
 local function show(p,pos,msg)
@@ -128,8 +133,13 @@ core.register_on_player_receive_fields(function(p,form,fields)
         for _,input in ipairs(A.machines[s.key].inputs) do
             if fields["start_"..input] then
                 local new=A.start(s.key,input,now())
-                if new and inv:contains_item("main",P..input) then
-                    local removed=inv:remove_item("main",P..input)
+                if new and count(inv,input)>0 then
+                    local source=P..input
+                    if not inv:contains_item("main",source) then
+                        source=P..input.."_silver"
+                        if not inv:contains_item("main",source) then source=P..input.."_gold" end
+                    end
+                    local removed=inv:remove_item("main",source)
                     if removed:get_count()==1 then save(meta,new); msg="Processing started."
                     else msg="Missing ingredient." end
                 else msg="Missing ingredient." end

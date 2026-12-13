@@ -2,7 +2,9 @@
 local E={starting_gold=500,prices={
     turnip={seed=20,sale=35}, potato={seed=50,sale=80},
     tomato={seed=50,sale=65}, pumpkin={seed=100,sale=320},
-    egg={sale=50}, milk={sale=125},
+    egg={sale=50}, milk={sale=125},apple={sale=100},
+    turnip_silver={sale=43},turnip_gold={sale=52},potato_silver={sale=100},potato_gold={sale=120},
+    tomato_silver={sale=81},tomato_gold={sale=97},pumpkin_silver={sale=400},pumpkin_gold={sale=480},
     copper_bar={sale=60},iron_bar={sale=120},gold_bar={sale=250},
     mayonnaise={sale=190},cheese={sale=230},turnip_pickles={sale=120},potato_pickles={sale=210},tomato_jam={sale=180},pumpkin_pickles={sale=690},
     carp={sale=30}, perch={sale=55}, trout={sale=65}, sardine={sale=40}, tuna={sale=100}, flounder={sale=100},

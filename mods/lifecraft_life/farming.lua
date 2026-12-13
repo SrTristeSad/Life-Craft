@@ -1,5 +1,6 @@
 local L=lifecraft_life
 local R=L.rules
+local F=L.farm_rules
 local prefix="lifecraft_life:"
 local dry,wet=prefix.."tilled",prefix.."watered"
 local function above(p) return {x=p.x,y=p.y+1,z=p.z} end
@@ -82,18 +83,43 @@ local function update_soil(pos)
         core.swap_node(pos,{name=dry})
     end
 end
+L.update_farm_soil=update_soil
+function L.irrigate(pos,owner)
+    if not farm(pos) or core.is_protected(pos,owner) or core.is_protected(above(pos),owner) then return end
+    local n=core.get_node_or_nil(pos)
+    if not n or (n.name~=dry and n.name~=wet) then return end
+    update_soil(pos)
+    if core.get_node(pos).name==dry then
+        core.swap_node(pos,{name=wet})
+        core.get_meta(pos):set_int("lc_watered",L.day())
+    end
+end
 local function harvest(pos,node,player,itemstack)
     if not allowed(pos,player) then return itemstack end
     local key,progress,target=update_crop(pos)
     if not key or progress<target then return itemstack end
     local inv=player:get_inventory()
-    local product=prefix..key
+    local soil=core.get_meta(below(pos))
+    local meta=core.get_meta(pos)
+    local quality=meta:get_string("lc_harvest_quality")
+    if quality=="" then
+        quality=F.quality(L.skill_level(player,"farming"),soil:get_int("lc_fertilizer")==1,math.random())
+        meta:set_string("lc_harvest_quality",quality)
+    end
+    local product=prefix..F.item(key,quality)
     if not inv:room_for_item("main",product) then
         core.chat_send_player(player:get_player_name(),"Inventory full.")
         return itemstack
     end
     inv:add_item("main",product)
-    core.remove_node(pos)
+    local regrow=F.regrow(R.crops[key])
+    if regrow then
+        meta:set_int("lc_target_days",regrow)
+        meta:set_int("progress",0)
+        meta:set_int("processed",L.day())
+        meta:set_string("lc_harvest_quality","")
+        core.swap_node(pos,{name=crop_name(key,2)})
+    else core.remove_node(pos) end
     L.add_xp(player,"farming",({turnip=8,potato=14,tomato=10,pumpkin=31})[key] or 5)
     return itemstack
 end
@@ -126,6 +152,9 @@ core.register_node(prefix.."withered",{
 for key,c in pairs(R.crops) do
     local k=key
     core.register_craftitem(prefix..key,{description=c.label,inventory_image=croptex(c,4)})
+    for _,q in ipairs({"silver","gold"}) do
+        core.register_craftitem(prefix..F.item(key,q),{description=c.label.." ("..q..")",inventory_image=croptex(c,4).."^[colorize:"..(q=="gold" and "#F0C34C" or "#C4D6E0")..":65"})
+    end
     core.register_craftitem(prefix..key.."_seed",{
         description=c.label.." seeds ("..R.seasons[c.season]..")",inventory_image=sprite({"........","........","..bb....","..bb.bb.",".....bb.","...bb...","...bb...","........"},greens),
         on_place=function(stack,p,pointed) return plant(k,stack,p,pointed) end,

@@ -2,7 +2,7 @@ local R={seasons={"Spring","Summer","Autumn","Winter"},max_energy=270,step_secon
 R.crops={
     turnip={label="Turnip",days=4,season=1,color="#F1D8C5"},
     potato={label="Potato",days=6,season=1,color="#C6A46D"},
-    tomato={label="Tomato",days=5,season=2,color="#D84E3D"},
+    tomato={label="Tomato",days=5,regrow=3,season=2,color="#D84E3D"},
     pumpkin={label="Pumpkin",days=8,season=3,color="#E69432"},
 }
 function R.date(day)

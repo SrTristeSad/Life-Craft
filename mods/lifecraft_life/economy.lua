@@ -11,7 +11,11 @@ local F=dofile(core.get_modpath("lifecraft_life").."/fishing_rules.lua")
 local bars={"copper_bar","iron_bar","gold_bar"}
 local bar_labels={copper_bar="Copper bar",iron_bar="Iron bar",gold_bar="Gold bar"}
 local A=dofile(core.get_modpath("lifecraft_life").."/artisan_rules.lua")
-local function ship_order(page) return page==4 and A.product_order or page==3 and bars or page==2 and F.order or shipping end
+local Q=L.farm_rules
+local quality_goods={}
+for _,key in ipairs(order) do for _,q in ipairs({"silver","gold"}) do quality_goods[#quality_goods+1]=Q.item(key,q) end end
+local quality_pages={{quality_goods[1],quality_goods[2],quality_goods[3],quality_goods[4]},{quality_goods[5],quality_goods[6],quality_goods[7],quality_goods[8],"apple"}}
+local function ship_order(page) return page>=5 and quality_pages[page-4] or page==4 and A.product_order or page==3 and bars or page==2 and F.order or shipping end
 local function save(p,a)
     p:get_meta():set_string("lc_economy",core.serialize(a))
 end
@@ -50,6 +54,9 @@ local function shop_open()
     return m>=540 and m<1020
 end
 local function sale_price(p,key)
+    local crop,q=Q.split(key)
+    if q~="normal" and L.rules.crops[crop] then return Q.price(L.profession_rules.crop_price(E.prices[crop].sale,L.has_profession(p,"farming","tiller")),q) end
+    if key=="apple" then return L.profession_rules.crop_price(E.prices.apple.sale,L.has_profession(p,"farming","tiller")) end
     if A.products[key] then return A.price(key,L.has_profession(p,"farming","artisan")) end
     if bar_labels[key] then return math.floor(E.prices[key].sale*(L.has_profession(p,"mining","blacksmith") and 1.5 or 1)) end
     if F.fish[key] then
@@ -62,7 +69,7 @@ local function sale_price(p,key)
     return L.profession_rules.crop_price(E.prices[key].sale,L.has_profession(p,"farming","tiller"))
 end
 local function show(p,id,msg,page)
-    page=page==4 and 4 or page==3 and 3 or page==2 and 2 or 1
+    page=math.max(1,math.min(6,math.floor(page or 1)))
     if not nearby(p,id) then return end
     local a=account(p)
     local esc=core.formspec_escape
@@ -86,22 +93,26 @@ local function show(p,id,msg,page)
                 end
             end
             if row==0 then s[#s+1]="label[0.5,2.1;No seasonal seeds available.]" end
+            s[#s+1]="label[0.5,5.2;Apple tree seedling - 2000g]button[7.2,4.9;4,0.75;buy_apple_seedling;Buy]"
         else s[#s+1]="label[0.5,2.1;The store is closed.]" end
     else
         s[#s+1]="label[0.5,1.4;Payment arrives tomorrow.]"
-        s[#s+1]="button[4.2,1.1;1.55,0.65;page_farm;Farm]button[5.85,1.1;1.45,0.65;page_fish;Fish]button[7.4,1.1;1.45,0.65;page_bars;Bars]button[8.95,1.1;2.2,0.65;page_artisan;Artisan]"
+        s[#s+1]="button[4.0,1.1;1.25,0.65;page_farm;Farm]button[5.3,1.1;1.25,0.65;page_fish;Fish]button[6.6,1.1;1.25,0.65;page_bars;Bars]button[7.9,1.1;1.6,0.65;page_artisan;Artisan]button[9.55,1.1;1.8,0.65;page_quality;Quality]"
+        if page>=5 then s[#s+1]="button[0.5,7.0;3,0.65;quality_next;Quality page "..(page-4).."/2]" end
         for i,key in ipairs(ship_order(page)) do
             local y=1.8+(i-1)*0.85
+            local crop,q=Q.split(key)
+            local quality_label=q~="normal" and L.rules.crops[crop] and (L.rules.crops[crop].label.." ("..q..")") or (key=="apple" and "Apple")
             local count=0
             for _,stack in ipairs(inv:get_list("main") or {}) do
                 if stack:get_name()==prefix..key then count=count+stack:get_count() end
             end
             s[#s+1]="item_image[0.5,"..y..";0.7,0.7;"..prefix..key.."]"
-            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc(((A.products[key] and A.products[key].label) or bar_labels[key] or labels[key] or (F.fish[key] and F.fish[key].label) or L.rules.crops[key].label).." - "..sale_price(p,key).."g | Owned: "..count).."]"
+            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc((quality_label or (A.products[key] and A.products[key].label) or bar_labels[key] or labels[key] or (F.fish[key] and F.fish[key].label) or L.rules.crops[key].label).." - "..sale_price(p,key).."g | Owned: "..count).."]"
             s[#s+1]="button[7.2,"..y..";1.8,0.7;ship_"..key.."_1;Ship 1]"
             s[#s+1]="button[9.2,"..y..";2,0.7;ship_"..key.."_all;Ship all]"
         end
-        if a.last_sale>0 then s[#s+1]="label[0.5,7.1;Last shipment paid: "..a.last_sale.."g]" end
+        if a.last_sale>0 and page<5 then s[#s+1]="label[0.5,7.1;Last shipment paid: "..a.last_sale.."g]" end
     end
     if msg then s[#s+1]="label[0.5,7.8;"..esc(msg).."]" end
     s[#s+1]="button_exit[9.2,8.3;2,0.75;close;Close]"
@@ -115,12 +126,20 @@ core.register_on_player_receive_fields(function(p,name,fields)
     local session=sessions[pname]
     local id=session and session.id
     if fields.quit or not id or not nearby(p,id) then sessions[pname]=nil; return true end
-    if id=="shipping" and (fields.page_farm or fields.page_fish or fields.page_bars or fields.page_artisan) then
-        show(p,id,nil,fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
+    if id=="shipping" and (fields.page_farm or fields.page_fish or fields.page_bars or fields.page_artisan or fields.page_quality or fields.quality_next) then
+        show(p,id,nil,fields.quality_next and (session.page==5 and 6 or 5) or fields.page_quality and 5 or fields.page_artisan and 4 or fields.page_bars and 3 or fields.page_fish and 2 or 1); return true
     end
     local inv=p:get_inventory()
     local a=account(p)
     local message="Select an item."
+    if id=="shop" and fields.buy_apple_seedling then
+        if not shop_open() then message="Store is closed."
+        elseif not inv:room_for_item("main",prefix.."apple_seedling") then message="Inventory full."
+        elseif a.gold<Q.apple.seed_price then message="Not enough gold."
+        else a.gold=a.gold-Q.apple.seed_price; inv:add_item("main",prefix.."apple_seedling"); save(p,a); message="Seedling purchased." end
+        if L.refresh_hud then L.refresh_hud(p) end
+        show(p,id,message,session.page); return true
+    end
     for _,key in ipairs(id=="shop" and order or ship_order(session.page)) do
         local count=fields["buy_"..key.."_1"] and 1 or fields["buy_"..key.."_5"] and 5
         if id=="shop" and count then
