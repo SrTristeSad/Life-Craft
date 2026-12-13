@@ -1,15 +1,16 @@
 -- Declarative landmarks. Footprints include walls, not roof overhang.
 -- All doors face south (toward the street), and have no blocking node yet.
 local S={}
-S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"}}
+S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"},carpenter={x=125,y=9,z=53,node="carpenter_counter"}}
 S.houses={
-    {id="coop",x=-144,z=53,w=11,d=11,wall="planks",roof="roof_red"},
-    {id="barn",x=-126,z=59,w=15,d=13,wall="planks",roof="roof_dark"},
+    {id="coop",purchased=true,x=-144,z=53,w=11,d=11,wall="planks",roof="roof_red"},
+    {id="barn",purchased=true,x=-126,z=59,w=15,d=13,wall="planks",roof="roof_dark"},
     {id="farmhouse",x=-124,z=32,w=13,d=11,wall="planks",roof="roof_red"},
     {id="general_store",x=25,z=41,w=13,d=10,wall="plaster",roof="roof_red"},
     {id="blacksmith",x=45,z=41,w=12,d=10,wall="stone_brick",roof="roof_dark"},
     {id="clinic",x=80,z=41,w=12,d=10,wall="plaster",roof="roof_dark"},
     {id="inn",x=101,z=41,w=15,d=12,wall="planks",roof="roof_red"},
+    {id="carpentry",x=118,z=45,w=13,d=11,wall="planks",roof="roof_dark"},
     {id="home_west",x=36,z=80,w=11,d=7,wall="planks",roof="roof_dark"},
     {id="home_east",x=88,z=80,w=11,d=7,wall="plaster",roof="roof_red"},
 }
@@ -34,9 +35,9 @@ function S.house_node(h,x,y,z)
     end
     if y>=13 and y<roof_y and (dz==0 or dz==h.d-1) then return h.wall end
 end
-function S.visit(minp,maxp,put)
+function S.visit(minp,maxp,put,include_purchased)
     for _,h in ipairs(S.houses) do
-        if minp.x<=h.x+h.w and maxp.x>=h.x-1 and minp.z<=h.z+h.d and maxp.z>=h.z-1 then
+        if (include_purchased or not h.purchased) and minp.x<=h.x+h.w and maxp.x>=h.x-1 and minp.z<=h.z+h.d and maxp.z>=h.z-1 then
             for z=math.max(minp.z,h.z-1),math.min(maxp.z,h.z+h.d) do
                 for x=math.max(minp.x,h.x-1),math.min(maxp.x,h.x+h.w) do
                     for y=math.max(minp.y,8),math.min(maxp.y,22) do
@@ -52,5 +53,16 @@ function S.visit(minp,maxp,put)
             put(s.x,s.y,s.z,s.node)
         end
     end
+end
+function S.plot(id)
+    for _,h in ipairs(S.houses) do if h.id==id then return h end end
+    if id=="house_upgrade" then return {id=id,x=-124,z=44,w=13,d=9,wall="planks",roof="roof_red",purchased=true} end
+end
+function S.reserved(x,z)
+    for _,id in ipairs({"coop","barn","house_upgrade"}) do
+        local h=S.plot(id)
+        if x>=h.x-1 and x<=h.x+h.w and z>=h.z-1 and z<=h.z+h.d then return true end
+    end
+    return false
 end
 return S

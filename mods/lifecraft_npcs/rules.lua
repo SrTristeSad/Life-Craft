@@ -16,13 +16,18 @@ N.villagers={
         intro="I look after the villagers. Remember to take breaks.",
         lines={"Do not forget to rest.","Wild herbs can be quite useful.","The lake is peaceful in the afternoon."},
         loved={herb=true},disliked={stone=true}},
+    ada={name="Ada",job="Carpenter",shirt={178,123,75},hair={82,47,31},skin={220,161,115},
+        home=at(122,48),work=at(124,52),leisure=at(83,61),
+        intro="I build houses and animal shelters. Bring me wood and stone.",
+        lines={"A solid foundation matters.","Keep your building plots clear.","There is always room to improve a farm."},
+        loved={wood=true},disliked={fiber=true}},
     rowan={name="Rowan",job="Innkeeper",shirt={83,111,163},hair={81,52,36},skin={170,116,86},
         home=at(104,48),work=at(109,46),leisure=at(76,57),
         intro="Welcome! I run the inn. Come by after a long day.",
         lines={"There is always a story at the inn.","The beach is lovely this time of year.","Fresh vegetables are a cook's best friend."},
         loved={potato=true,pumpkin=true},disliked={stone=true}},
 }
-N.order={"mira","bram","elin","rowan"}
+N.order={"mira","bram","elin","rowan","ada"}
 function N.destination(id,minute,day)
     local v=N.villagers[id]
     if not v then return end

@@ -180,3 +180,13 @@ core.register_node("lifecraft_world:smith_counter",{
         return stack
     end,
 })
+
+core.register_node("lifecraft_world:carpenter_counter",{
+    description="Carpentry counter",drawtype="nodebox",tiles={wood,dark,wood},
+    node_box={type="fixed",fixed={{-0.45,-0.5,-0.35,0.45,0.13,0.35},{-0.5,0.13,-0.45,0.5,0.35,0.45}}},
+    paramtype="light",diggable=false,groups={not_in_creative_inventory=1},
+    on_rightclick=function(q,node,p,stack)
+        if p and lifecraft_life and lifecraft_life.show_carpenter then lifecraft_life.show_carpenter(p) end
+        return stack
+    end,
+})

@@ -56,7 +56,7 @@ local function newday()
 end
 function L.sleep(p)
     local pos=p:get_pos()
-    if not pos or pos.x< -124 or pos.x> -112 or pos.z<32 or pos.z>42 or pos.y<8 or pos.y>14 then
+    if not pos or (not (pos.x>=-124 and pos.x<=-112 and pos.z>=32 and pos.z<=42 and pos.y>=8 and pos.y<=14) and not (L.in_house_extension and L.in_house_extension(pos))) then
         return false,"Sleep inside your farmhouse."
     end
     if #core.get_connected_players()>1 then return false,"Shared-world sleep is not implemented; wait for dawn." end

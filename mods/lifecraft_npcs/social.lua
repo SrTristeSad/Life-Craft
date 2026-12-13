@@ -36,6 +36,7 @@ local function show(p,id,msg)
     else form[#form+1]="label[0.5,4;Hold a crop or resource to give a gift.]" end
     if id=="mira" then form[#form+1]="button[4.3,4;2.5,0.75;shop;Shop]" end
     if id=="bram" then form[#form+1]="button[4.3,4;2.5,0.75;smith;Upgrades]" end
+    if id=="ada" then form[#form+1]="button[4.3,4;2.5,0.75;build;Build]" end
     form[#form+1]="button_exit[7.3,4.9;2.5,0.7;close;Close]"
     core.show_formspec(p:get_player_name(),prefix.."talk:"..id,table.concat(form))
 end
@@ -46,6 +47,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
     if fields.quit or not nearby(p,id) then return true end
     if fields.shop and id=="mira" then L.open_station(p,"shop"); return true end
     if fields.smith and id=="bram" then L.show_smith(p); return true end
+    if fields.build and id=="ada" then L.show_carpenter(p); return true end
     if fields.gift then
         local stack=p:get_wielded_item()
         local item=stack:get_name():match("^lifecraft_life:(.+)$")
@@ -62,7 +64,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
     return true
 end)
 local function show_social(p)
-    local f={"formspec_version[4]size[10,6.5]label[0.5,0.4;Villagers]"}
+    local f={"formspec_version[4]size[10,7.7]label[0.5,0.4;Villagers]"}
     for i,id in ipairs(R.order) do
         local r=relation(p,id)
         local v=R.villagers[id]
@@ -72,7 +74,7 @@ local function show_social(p)
         f[#f+1]="box[0.5,"..(y+0.4)..";9,0.17;#665B51]"
         if r.points>0 then f[#f+1]="box[0.5,"..(y+0.4)..";"..(9*r.points/2500)..",0.17;#C46C76]" end
     end
-    f[#f+1]="button_exit[7,5.7;2.5,0.65;close;Close]"
+    f[#f+1]="button_exit[7,6.9;2.5,0.65;close;Close]"
     core.show_formspec(p:get_player_name(),prefix.."social",table.concat(f))
 end
 core.register_chatcommand("social",{description="View villager friendships",func=function(name)

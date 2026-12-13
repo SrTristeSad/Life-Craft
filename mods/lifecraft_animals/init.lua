@@ -43,6 +43,7 @@ local function shop_near(p)
 end
 local function shop_open() return L.minute()>=540 and L.minute()<1020 end
 local function building_ready(kind,slot)
+    if L.building_owned and not L.building_owned(kind=="chicken" and "coop" or "barn") then return false end
     local q=A.position(kind,slot)
     -- Load existing mapblocks before charging. Never buy into an unverified shelter.
     local below={x=q.x,y=q.y-1,z=q.z}
@@ -63,7 +64,7 @@ function M.show_shop(p,msg)
         for _,a in ipairs(herd) do if a.kind==kind then count=count+1 end end
         local y=1.6+(i-1)*1.05
         f[#f+1]="label[0.5,"..y..";"..s.label.." - "..s.price.."g | "..count.."/"..s.capacity.."]"
-        if shop_open() and count<s.capacity then f[#f+1]="button[7.6,"..(y-0.2)..";2.8,0.75;buy_"..kind..";Buy]" end
+        if shop_open() and count<s.capacity and (not L.building_owned or L.building_owned(kind=="chicken" and "coop" or "barn")) then f[#f+1]="button[7.6,"..(y-0.2)..";2.8,0.75;buy_"..kind..";Buy]" end
     end
     f[#f+1]="item_image[0.5,3.8;0.7,0.7;"..P.."hay]label[1.4,4.15;10 hay - 100g]"
     if shop_open() then f[#f+1]="button[7.6,3.8;2.8,0.75;buy_hay;Buy]" end
@@ -88,7 +89,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
             if fields["buy_"..kind] then
                 local slot=A.slot(herd,kind)
                 if not slot then msg="Shelter is full."
-                elseif not building_ready(kind,slot) then msg="Visit the shelter first. If it is missing, create a new world."
+                elseif not building_ready(kind,slot) then msg="Build the appropriate shelter at the carpentry and visit it first."
                 elseif not L.pay_gold(p,A.species[kind].price) then msg="Not enough gold."
                 else
                     herd[#herd+1]=A.new(kind,slot,L.day())
