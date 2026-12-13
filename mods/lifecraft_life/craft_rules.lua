@@ -36,6 +36,7 @@ C.recipes[#C.recipes+1]={id="amethyst_ring",label="Amethyst ring",skill="combat"
 C.recipes[#C.recipes+1]={id="tree_tapper",label="Tree tapper",skill="foraging",level=3,output="tree_tapper",count=1,ingredients={wood=40,copper_bar=2}}
 local B=dofile((core and core.get_modpath("lifecraft_life") or "mods/lifecraft_life").."/building_rules.lua")
 for _,id in ipairs(B.order) do C.recipes[#C.recipes+1]=B.recipe(id) end
+C.recipes[#C.recipes+1]=B.finish_recipe
 local building_legacy={fence=true,gravel_path=true,torch=true}
 for _,id in ipairs(F.order) do building_legacy[id]=true end
 function C.list(category)

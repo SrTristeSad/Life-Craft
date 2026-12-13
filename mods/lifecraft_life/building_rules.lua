@@ -1,6 +1,6 @@
 -- Free-form construction is separate from the carpenter's permanent projects.
 local B={}
-B.order={"build_wall_wood","build_wall_stone","build_floor","build_pillar","build_window","build_roof","build_stairs","build_gate","build_lamp","build_path"}
+B.order={"build_wall_wood","build_wall_stone","build_floor","build_pillar","build_window","build_roof","build_stairs","build_gate","build_lamp","build_path","build_roof_slope","build_roof_ridge","build_half_wall"}
 B.pieces={
     build_wall_wood={label="Timber wall",skill="foraging",level=0,count=4,ingredients={wood=3},support=true},
     build_wall_stone={label="Stone wall",skill="mining",level=2,count=4,ingredients={stone=4},support=true},
@@ -12,8 +12,28 @@ B.pieces={
     build_gate={label="Hinged wooden gate",skill="foraging",level=0,count=1,ingredients={wood=4}},
     build_lamp={label="Outdoor lantern",skill="foraging",level=2,count=1,ingredients={wood=4,copper_bar=1}},
     build_path={label="Boardwalk",skill="foraging",level=0,count=4,ingredients={wood=2}},
+    build_roof_slope={label="Sloping tile roof",skill="foraging",level=1,count=4,ingredients={wood=3,stone=2},support=true},
+    build_roof_ridge={label="Roof ridge",skill="foraging",level=1,count=2,ingredients={wood=2,stone=1},support=true},
+    build_half_wall={label="Half-height timber wall",skill="foraging",level=0,count=4,ingredients={wood=2},support=true},
 }
 B.open_gate="build_gate_open"
+B.finishes={"natural","light","dark","sage","slate"}
+B.finish_labels={natural="Natural",light="Pale / whitewashed",dark="Dark",sage="Sage green",slate="Slate blue"}
+function B.finishable(id)
+    return id==B.open_gate or (B.pieces[id]~=nil and id~="build_lamp")
+end
+function B.variant(id,finish)
+    if not B.finishable(id) or not B.finish_labels[finish] then return nil end
+    return finish=="natural" and id or id.."_finish_"..finish
+end
+function B.decode(id)
+    if type(id)~="string" then return nil end
+    if B.pieces[id] or id==B.open_gate then return id,"natural" end
+    local base,finish=id:match("^(build_[a-z_]+)_finish_([a-z]+)$")
+    if base and finish~="natural" and B.variant(base,finish)==id then return base,finish end
+end
+B.finish_recipe={id="finish_kit",label="Finishing kit",skill="foraging",level=0,
+    output="finish_kit",count=8,ingredients={wood=1,fiber=2,stone=1},category="building"}
 local function integer(v) return type(v)=="number" and v%1==0 end
 local function inside(x,z,x1,z1,x2,z2) return x>=x1 and x<=x2 and z>=z1 and z<=z2 end
 function B.site(M,S,pos)
@@ -35,7 +55,7 @@ function B.anchor(M,S,target,under,name,owner,player)
     if name=="lifecraft_world:grass" then
         return under.x==target.x and under.z==target.z and under.y==8 and target.y==9
     end
-    local key=name:match("^lifecraft_life:(.+)$")
+    local key=B.decode(name:match("^lifecraft_life:(.+)$"))
     return key and B.pieces[key] and B.pieces[key].support and owner==player
         and player~="" and B.site(M,S,under) or false
 end

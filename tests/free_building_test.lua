@@ -32,8 +32,8 @@ for _,r in ipairs(C.list("building")) do
         for _,n in pairs(r.ingredients) do assert(n>=1 and n%1==0) end
     end
 end
-assert(#B.order==10)
+assert(#B.order==13)
 for _,id in ipairs(B.order) do assert(seen[id]) end
 assert(seen.bed and seen.fence and seen.gravel_path and not seen.field_snack)
 assert(#C.list("all")==#C.recipes)
-print("Ten construction recipes, reserved plots, support and owner rules passed")
+print("Thirteen construction recipes, reserved plots, support and owner rules passed")

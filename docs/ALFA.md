@@ -1,4 +1,4 @@
-# Life Craft 0.0.50 — candidata a alfa
+# Life Craft 0.0.51 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -79,3 +79,6 @@ Abra `/build` ou a aba Building de Crafting. Dez novas pecas permitem construir 
 
 ## Previa de construcao e rotacao
 Segure uma peca modular para ver o alvo de colocacao: moldura verde/vermelha, quantidade, orientacao e motivo do bloqueio. A previa indica a celula, nao reproduz o modelo completo e nao consome materiais. Agachar + Aux1 (normalmente Shift + E) ou `/rotate` gira 90 graus; `/rotate 0`, `/rotate 90`, `/rotate 180`, `/rotate 270` fixam o angulo e `/rotate auto` retorna a orientacao automatica. `/buildpreview off` desliga e `/buildpreview on` reativa. Preferencias sao salvas. Colocacao revalida todas as restricoes no clique. A previa usa a linha de visao do personagem e pode divergir da camera em terceira pessoa. Verifique a aparencia e os controles no cliente. Os tres workflows da 0.0.49 passaram (1008 verificacoes no mundo novo e 946 na reabertura).
+
+## Telhados e acabamentos
+Tres novas pecas: telhado inclinado, cumeeira e meia parede de madeira. Os telhados usam modelos OBJ originais com superficies inclinadas e colisao aproximada em degraus. Fabricar 8 kits de acabamento custa 1 madeira, 2 fibras e 1 pedra. Use `/finish natural`, `/finish light`, `/finish dark`, `/finish sage` ou `/finish slate` e aplique o kit numa peca sua. Cada mudanca de acabamento consome um kit; repetir a mesma cor nao consome. As 12 pecas elegiveis (exceto luminaria externa) preservam textura de material, orientacao, dono e metadados. Portoes mantem a cor ao abrir/fechar. Desmontar retorna a peca original sem recuperar o acabamento. As construcoes antigas nao precisam de migracao. Os modelos, as colisoes e a interface precisam ser verificados no cliente grafico.

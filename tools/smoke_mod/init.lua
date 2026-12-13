@@ -40,7 +40,7 @@ local function registry()
         for key in pairs(r.ingredients) do item(key) end
     end
     for _,s in pairs(S.stations) do check(core.registered_nodes[W..s.node]~=nil,"unregistered station "..s.node) end
-    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife","build","rotate","buildpreview"}) do
+    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife","build","rotate","buildpreview","finish"}) do
         check(core.registered_chatcommands[name]~=nil,"unregistered command "..name)
     end
     for _,site in ipairs(lifecraft_world.exploration_sites) do for key in pairs(site.loot) do item(key) end end
@@ -198,9 +198,11 @@ local build_floor={x=build_pos.x,y=10,z=build_pos.z}
 local function ground(q) return {x=q.x,y=q.y-1,z=q.z} end
 add(ground(build_pos),W.."grass")
 add(ground(gate_pos),W.."grass")
-add(build_pos,reopening and P.."build_wall_wood" or "air")
-add(build_floor,reopening and P.."build_floor" or "air")
-add(gate_pos,reopening and P.."build_gate_open" or "air")
+local build_roof={x=build_floor.x,y=build_floor.y+1,z=build_floor.z}
+add(build_pos,reopening and P.."build_wall_wood_finish_sage" or "air")
+add(build_floor,reopening and P.."build_floor_finish_light" or "air")
+add(gate_pos,reopening and P.."build_gate_open_finish_slate" or "air")
+add(build_roof,reopening and P.."build_roof_slope_finish_dark" or "air")
 local wildlife_sites={}
 for _,s in ipairs(L.wildlife.sites) do
     if not wildlife_sites[s.kind] then
@@ -484,6 +486,26 @@ local function finish()
         check(wall:get_count()==3,"place one timber wall")
         node(build_pos,P.."build_wall_wood")
         check(core.get_meta(build_pos):get_string("owner")==builder_name,"construction owner")
+        local kit=ItemStack(P.."finish_kit 8")
+        local function finish_at(q,color)
+            builder:get_meta():set_string("lc_build_finish",color)
+            kit=L.finish_building(kit,builder,q)
+        end
+        builder_name="lifecraft_build_stranger"
+        finish_at(build_pos,"sage")
+        check(kit:get_count()==8,"foreign wall cannot be painted")
+        builder_name="lifecraft_builder_test"
+        finish_at(build_pos,"sage")
+        check(kit:get_count()==7,"one kit spent for finish")
+        node(build_pos,P.."build_wall_wood_finish_sage")
+        check(core.get_node(build_pos).param2==3 and core.get_meta(build_pos):get_string("owner")==builder_name,"paint preserves rotation and owner")
+        finish_at(build_pos,"sage")
+        check(kit:get_count()==7,"same finish costs nothing")
+        finish_at(build_pos,"natural")
+        node(build_pos,P.."build_wall_wood")
+        check(kit:get_count()==6,"restore natural finish")
+        finish_at(build_pos,"sage")
+        check(kit:get_count()==5,"reapply finish")
         local ok,reason=L.check_build_placement(wall,builder,target)
         check(not ok and reason=="Target is occupied.","stale valid preview rechecked")
         wall=def.on_place(wall,builder,target)
@@ -496,22 +518,39 @@ local function finish()
         floor=core.registered_nodes[P.."build_floor"].on_place(floor,builder,point(build_pos,build_floor))
         check(floor:get_count()==1,"attach floor above wall")
         node(build_floor,P.."build_floor")
+        finish_at(build_floor,"light")
+        node(build_floor,P.."build_floor_finish_light")
+        check(kit:get_count()==4,"paint floor")
+        local furnished={x=build_floor.x,y=build_floor.y+1,z=build_floor.z}
+        check(L.can_furnish_custom(builder,furnished),"painted floor supports furniture")
+        local roof=core.registered_nodes[P.."build_roof_slope"].on_place(ItemStack(P.."build_roof_slope 2"),builder,point(build_floor,build_roof))
+        check(roof:get_count()==1,"sloped roof attaches to painted floor")
+        finish_at(build_roof,"dark")
+        node(build_roof,P.."build_roof_slope_finish_dark")
+        check(kit:get_count()==3,"paint sloping roof")
         local gate=core.registered_nodes[P.."build_gate"].on_place(ItemStack(P.."build_gate 1"),builder,point(ground(gate_pos),gate_pos))
         check(gate:is_empty(),"place gate")
         node(gate_pos,P.."build_gate")
+        finish_at(gate_pos,"slate")
+        node(gate_pos,P.."build_gate_finish_slate")
+        check(kit:get_count()==2,"paint gate")
         local param2=core.get_node(gate_pos).param2
         check(param2==3,"gate uses locked orientation")
         builder_name="lifecraft_build_stranger"
         check(not L.toggle_build_gate(gate_pos,builder),"gate owner restriction")
         builder_name="lifecraft_builder_test"
         check(L.toggle_build_gate(gate_pos,builder),"open gate")
+        node(gate_pos,P.."build_gate_open_finish_slate")
         check(L.toggle_build_gate(gate_pos,builder),"close empty gate")
+        node(gate_pos,P.."build_gate_finish_slate")
         check(L.toggle_build_gate(gate_pos,builder),"reopen gate")
         check(core.get_node(gate_pos).param2==param2,"gate orientation preserved")
     end
-    node(build_pos,P.."build_wall_wood")
-    node(build_floor,P.."build_floor")
-    node(gate_pos,P.."build_gate_open")
+    node(build_pos,P.."build_wall_wood_finish_sage")
+    node(build_floor,P.."build_floor_finish_light")
+    node(gate_pos,P.."build_gate_open_finish_slate")
+    node(build_roof,P.."build_roof_slope_finish_dark")
+    check(core.get_node(build_roof).param2==3 and core.get_meta(build_roof):get_string("owner")==builder_name,"roof finish and orientation persisted")
     check(core.get_node(build_pos).param2==3 and core.get_node(gate_pos).param2==3,"selected orientation persists")
     check(builder:get_meta():get_string("lc_build_rotation")=="3","rotation preference persists")
     check(core.registered_nodes[P.."build_wall_wood"].node_placement_prediction=="","disable premature placement prediction")
@@ -527,7 +566,13 @@ local function finish()
     builder_name="lifecraft_build_stranger"
     check(not L.can_furnish_custom(builder,furnish),"foreign floor furniture restricted")
     check(not core.registered_nodes[P.."build_wall_wood"].can_dig(build_pos,builder),"foreign wall protected")
-    check(core.registered_nodes[P.."build_gate_open"].drop==P.."build_gate","open gate recovers original item")
+    check(core.registered_nodes[P.."build_gate_open_finish_slate"].drop==P.."build_gate","painted open gate recovers base item")
+    check(core.registered_nodes[P.."build_wall_wood_finish_sage"].drop==P.."build_wall_wood","painted wall recovers base item")
+    for _,id in ipairs({"build_roof_slope","build_roof_ridge"}) do
+        local def=core.registered_nodes[P..id]
+        check(def and def.drawtype=="mesh" and type(def.mesh)=="string" and #def.collision_box.fixed==8,"roof mesh and bounded collision "..id)
+    end
+    check(builder:get_meta():get_string("lc_build_finish")=="slate","finish preference persisted")
     core.remove_detached_inventory("lifecraft_build_test")
     core.log("action","LIFECRAFT_SMOKE custom building placement, crafting, gate and ownership passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
