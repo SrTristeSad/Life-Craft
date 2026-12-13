@@ -1,4 +1,4 @@
-# Life Craft 0.0.45 — candidata a alfa
+# Life Craft 0.0.46 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -64,3 +64,6 @@ Abra o diario pelo mapa regional ou `/explore`. Seis esconderijos de superficie 
 
 ## Ruinas e gruta
 A ruina de pedra nos campos e a gruta na encosta leste da montanha sao dois novos pontos de interesse com tesouros unicos. A gruta possui entrada fisica, corredor de tres blocos de largura e tres de altura, degraus de um bloco e camara de 7 x 6 blocos com teto natural e cristais luminosos. Entre e saia pelo mesmo caminho, subindo os degraus. Nao ha teletransporte nem inimigos novos. Os dois tesouros somam 460 G, materiais e 40 XP de coleta; artefatos e gemas sao registrados no museu. O diario tem duas paginas, mantendo as seis descobertas anteriores. **Use um mundo novo para testar a geometria completa.** A nova geracao nao escava blocos de mapa ja existentes e nao ha migracao automatica da ruina ou da gruta em areas antigas. Em um mundo parcialmente explorado, a geometria pode ficar incompleta na fronteira entre blocos antigos e novos. Faca backup antes de atualizar. Os tres workflows da 0.0.44 passaram.
+
+## Regressao de persistencia (0.0.45)
+Os testes Lua e Windows passaram e a primeira abertura do motor concluiu 790 verificacoes. Na segunda abertura, a verificacao dos baus e da gruta passou, mas a comparacao do saldo da fazenda falhou. O teste agora recarrega explicitamente os blocos ja gerados antes de acessar os metadados e compara os campos brutos da conta salva, antes de chamar o codigo que poderia inicializar uma nova conta. Nenhum formato de save ou valor de recompensa mudou. A nova execucao precisa confirmar a correcao; a falha anterior nao comprova perda de saves de jogadores reais.

@@ -50,7 +50,12 @@ local function farm_cycle()
     local crop={x=-96,y=9,z=33}
     local farm_pos={x=-95,y=9,z=33}
     local sleep_pos={x=-118,y=9,z=36}
-    local meta=core.get_meta({x=-97,y=8,z=33})
+    -- Earlier probes are deliberately spread across the region. Reload the
+    -- generated farm blocks before touching persistent test metadata: Luanti
+    -- can evict unused blocks during a long headless run without players.
+    core.load_area({x=-125,y=8,z=31},{x=-93,y=12,z=43})
+    node(ledger_pos,W.."grass")
+    local meta=core.get_meta(ledger_pos)
     local inv=core.create_detached_inventory("lifecraft_smoke_inventory",{})
     inv:set_size("main",32)
     -- Exercise real registered item/node callbacks using real ItemStacks, map
@@ -139,6 +144,7 @@ local function farm_cycle()
     check(final.pending==0 and final.last_sale==proceeds,"settled shipment ledger")
     local guide_after=core.deserialize(meta:get_string("lc_guide"),true)
     check(guide_after.payment and not guide_after.ship,"payment recorded without pretending the shipping UI was exercised")
+    storage:set_string("expected_economy",meta:get_string("lc_economy"))
     storage:set_int("expected_gold",450+proceeds)
     storage:set_int("expected_day",L.day())
     storage:set_int("expected_xp",L.skill_xp(p,"farming"))
@@ -266,6 +272,8 @@ local function finish()
     -- Test a real cache against a separate test ledger and detached inventory.
     local site=lifecraft_world.caches[1]
     local cp=site.pos
+    core.load_area(cp,cp)
+    node(cp,W.."exploration_cache")
     local meta=core.get_meta(cp)
     local inv=core.create_detached_inventory("lifecraft_cache_test",{})
     inv:set_size("main",1)
@@ -315,6 +323,8 @@ local function finish()
     end
     local cavern_inventory=core.create_detached_inventory("lifecraft_grotto_test",{})
     cavern_inventory:set_size("main",8)
+    core.load_area(grotto.pos,grotto.pos)
+    node(grotto.pos,W.."exploration_cache")
     local cm=core.get_meta(grotto.pos)
     local explorer={}
     function explorer:is_player() return true end
@@ -332,17 +342,29 @@ local function finish()
     check(L.gold(explorer)==E.starting_gold+grotto.gold,"single grotto payout")
     core.remove_detached_inventory("lifecraft_grotto_test")
     core.log("action","LIFECRAFT_SMOKE ruins and walkable grotto passed")
+    core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()
     check(hit and hit.type=="node" and core.get_item_group(core.get_node(hit.under).name,"water")>0,"liquid raycast")
     if reopening then
+        core.load_area({x=-97,y=8,z=33},{x=-96,y=9,z=33})
+        node(ledger_pos,W.."grass")
         local meta=core.get_meta(ledger_pos)
+        local raw=meta:get_string("lc_economy")
+        check(raw~="","saved farm ledger is present before account access")
+        local persisted=core.deserialize(raw,true)
+        local expected=core.deserialize(storage:get_string("expected_economy"),true)
+        check(type(persisted)=="table" and type(expected)=="table","saved farm ledger is valid")
+        for _,key in ipairs({"gold","pending","due","last_sale"}) do
+            check(persisted[key]==expected[key],"saved farm ledger field "..key.." expected "..tostring(expected[key]).." got "..tostring(persisted[key]))
+        end
         local p={}
         function p:get_meta() return meta end
         function p:get_player_name() return "lifecraft_smoke" end
         function p:is_player() return true end
         check(L.day()==storage:get_int("expected_day"),"saved day survived restart")
-        check(L.gold(p)==storage:get_int("expected_gold"),"saved gold survived restart")
+        local actual_gold=L.gold(p)
+        check(actual_gold==storage:get_int("expected_gold"),"saved gold survived restart: expected "..storage:get_int("expected_gold").." got "..actual_gold)
         check(L.skill_xp(p,"farming")==storage:get_int("expected_xp"),"saved XP survived restart")
         local ledger=core.deserialize(meta:get_string("lc_economy"),true)
         check(ledger.pending==0 and ledger.last_sale>0,"settled shipment survived restart")
