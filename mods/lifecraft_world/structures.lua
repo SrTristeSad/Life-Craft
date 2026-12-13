@@ -105,6 +105,45 @@ function S.house_node(h,x,y,z)
     end
     if y>=13 and y<roof_y and (dz==0 or dz==h.d-1) then return h.wall end
 end
+-- Keep the logical building footprint unchanged; use visual variants only
+-- for the fixed town. Farm construction and its old saves retain node IDs.
+S.architecture_names={}
+for _,color in ipairs({"roof_red","roof_dark"}) do
+    for _,shape in ipairs({"rise","fall","ridge","eave"}) do
+        S.architecture_names[#S.architecture_names+1]=color.."_"..shape
+    end
+end
+for _,wall in ipairs({"planks","plaster","stone_brick"}) do
+    for _,piece in ipairs({"jamb_left","jamb_right","lintel"}) do
+        S.architecture_names[#S.architecture_names+1]=wall.."_"..piece
+    end
+end
+function S.architecture(h,x,y,z,node)
+    if not node or h.x<0 or h.purchased then return node end
+    local dx,dz=x-h.x,z-h.z
+    if node==h.roof then
+        local shape
+        if dx<0 or dx>=h.w then shape="eave"
+        elseif h.w%2==1 and dx==math.floor(h.w/2) then shape="ridge"
+        elseif dx<h.w/2 then shape="rise" else shape="fall" end
+        return node.."_"..shape
+    end
+    if node==h.wall and dz==0 then
+        local center=math.floor(h.w/2)
+        if y>=9 and y<=10 and dx==center-1 then return node.."_jamb_left" end
+        if y>=9 and y<=10 and dx==center+1 then return node.."_jamb_right" end
+        if y==11 and math.abs(dx-center)<=1 then return node.."_lintel" end
+    end
+    return node
+end
+function S.architecture_at(x,y,z,node)
+    for _,h in ipairs(S.houses) do
+        if h.x>=0 and not h.purchased and x>=h.x-1 and x<=h.x+h.w and z>=h.z-1 and z<=h.z+h.d then
+            if S.house_node(h,x,y,z)==node then return S.architecture(h,x,y,z,node) end
+        end
+    end
+    return node
+end
 function S.visit(minp,maxp,put,include_purchased)
     for _,h in ipairs(S.houses) do
         if (include_purchased or not h.purchased) and minp.x<=h.x+h.w and maxp.x>=h.x-1 and minp.z<=h.z+h.d and maxp.z>=h.z-1 then
@@ -112,7 +151,7 @@ function S.visit(minp,maxp,put,include_purchased)
                 for x=math.max(minp.x,h.x-1),math.min(maxp.x,h.x+h.w) do
                     for y=math.max(minp.y,8),math.min(maxp.y,22) do
                         local node=S.house_node(h,x,y,z)
-                        if node then put(x,y,z,node) end
+                        if node then put(x,y,z,S.architecture(h,x,y,z,node)) end
                     end
                 end
             end

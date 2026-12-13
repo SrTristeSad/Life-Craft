@@ -21,6 +21,7 @@ local function get_ids()
         t[name]=core.get_content_id("lifecraft_world:"..name)
     end
     for _,d in ipairs(V.decor) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
+    for _,name in ipairs(S.architecture_names) do t[name]=core.get_content_id("lifecraft_world:"..name) end
     for _,d in ipairs(S.interiors) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
     for _,kind in ipairs(G.kinds) do
         local name=G.name(kind,1)

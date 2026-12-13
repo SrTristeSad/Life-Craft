@@ -18,7 +18,7 @@ return function(tex,wood,dark,metal,light)
     local palette=interior_palette()
     local function prop(name,label,tiles,boxes,glow,action)
         local def={
-            description=label,drawtype="mesh",mesh="lc_interior_"..name..".obj",tiles={palette},paramtype="light",
+            description=label,drawtype="mesh",mesh="lc_interior_"..name..".obj",visual_scale=0.1,tiles={palette},paramtype="light",
             selection_box={type="fixed",fixed=boxes},
             collision_box={type="fixed",fixed=boxes},
             walkable=true,diggable=false,groups={not_in_creative_inventory=1},

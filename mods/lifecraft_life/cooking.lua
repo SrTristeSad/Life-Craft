@@ -54,7 +54,7 @@ local function furniture_palette()
     return "[png:"..core.encode_base64(core.encode_png(32,8,table.concat(data)))
 end
 core.register_node(P.."stove",{
- description="Kitchen stove",drawtype="mesh",mesh="lc_furniture_stove.obj",tiles={furniture_palette()},
+ description="Kitchen stove",drawtype="mesh",mesh="lc_furniture_stove.obj",visual_scale=0.1,tiles={furniture_palette()},
  collision_box={type="fixed",fixed={{-0.48,-0.5,-0.45,0.48,0.35,0.45},{-0.46,0.35,0.32,0.46,0.48,0.45}}},
  selection_box={type="fixed",fixed={-0.48,-0.5,-0.48,0.48,0.48,0.48}},
  paramtype="light",diggable=false,groups={not_in_creative_inventory=1},

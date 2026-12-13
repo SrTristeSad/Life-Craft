@@ -338,3 +338,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.73 - town interior meshes
 - All three 0.0.72 workflows passed. 23 original meshes replace fixed town fixtures, including shops, inn, clinic, smithy, carpenter and residential furniture. Existing node IDs, collision/selection geometry, positions, light sources and interactions remain unchanged. No map reset required. Mesh coverage/bounds tests and editable generator included. Actual client appearance and new CI remain unverified.
+
+## 0.0.74 - town architecture and mesh scale correction
+- All 0.0.73 workflows passed. Town roofs now use four continuous slope profiles in red and slate, windows have a translucent framed texture, and entrances have wooden trim. Logical layout, collision, and empty doorways are unchanged. A one-time migration converts only matching unprotected existing town roof/wall nodes; farm construction IDs are unchanged. Fixed a node OBJ scaling error in the 36 machine/furniture/stove/town-interior models: Luanti OBJ node units are 1:1 rather than the 10:1 entity convention, so their node definitions now use visual_scale=0.1. Crop and garden meshes already use node units. Client visual verification and new CI pending.

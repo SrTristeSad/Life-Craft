@@ -34,3 +34,24 @@ for k,v in pairs(collect({x=50,y=0,z=-192},{x=191,y=30,z=191})) do split[k]=v en
 for k,v in pairs(all) do assert(split[k]==v,"chunk seam "..k) end
 for k,v in pairs(split) do assert(all[k]==v,"unexpected node "..k) end
 print("Landmark checks passed: "..#S.houses.." buildings")
+
+local town=S.plot("general_store")
+local center=town.x+math.floor(town.w/2)
+assert(S.architecture_at(town.x,13,town.z,town.roof)=="roof_red_rise")
+assert(S.architecture_at(center,19,town.z,town.roof)=="roof_red_ridge")
+assert(S.architecture_at(town.x+town.w-1,13,town.z,town.roof)=="roof_red_fall")
+assert(S.architecture_at(center-1,9,town.z,town.wall)=="plaster_jamb_left")
+assert(S.architecture_at(center+1,10,town.z,town.wall)=="plaster_jamb_right")
+assert(S.architecture_at(center,11,town.z,town.wall)=="plaster_lintel")
+assert(S.architecture_at(center,9,town.z,"plaster")=="plaster")
+assert(S.architecture_at(-124,13,32,"roof_red")=="roof_red")
+for _,shape in ipairs({"rise","fall","ridge","eave"}) do
+    local file=assert(io.open("mods/lifecraft_world/models/lc_town_roof_"..shape..".obj","r"))
+    local faces=0
+    for line in file:lines() do
+        local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+        if x then assert(math.abs(tonumber(x))<=.5 and math.abs(tonumber(y))<=.5 and math.abs(tonumber(z))<=.5)
+        elseif line:match("^f ") then faces=faces+1 end
+    end
+    file:close(); assert(faces>0)
+end

@@ -391,3 +391,49 @@ core.register_node("lifecraft_world:cave_crystal",{
 })
 
 dofile(core.get_modpath("lifecraft_world").."/vegetation_nodes.lua")
+
+-- Town-specific architecture. Full-cube collision is retained for roofs and
+-- wall trim; door openings stay empty so existing NPC navigation is unchanged.
+for _,color in ipairs({"roof_red","roof_dark"}) do
+    local original=core.registered_nodes["lifecraft_world:"..color]
+    for _,shape in ipairs({"rise","fall","ridge","eave"}) do
+        core.register_node("lifecraft_world:"..color.."_"..shape,{
+            description=original.description.." ("..shape..")",drawtype="mesh",
+            mesh="lc_town_roof_"..shape..".obj",tiles=original.tiles,
+            paramtype="light",walkable=true,diggable=false,
+            groups={not_in_creative_inventory=1},
+        })
+    end
+end
+local wall_colors={planks={"#B99465","#8E6A45"},plaster={"#E7D9B5","#D4C29D"},stone_brick={"#93978F","#6F746D"}}
+local function frame_texture(colors,piece)
+    local data={}
+    for y=0,31 do for x=0,31 do
+        local trim=(piece=="lintel" and y>=23) or (piece=="jamb_left" and x>=25) or (piece=="jamb_right" and x<=6)
+        local seam=(x*5+y*3)%29==0
+        data[#data+1]=rgba(trim and (seam and "#65462E" or "#9C6D42") or (seam and colors[2] or colors[1]))
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
+end
+for wall,colors in pairs(wall_colors) do
+    local original=core.registered_nodes["lifecraft_world:"..wall]
+    for _,piece in ipairs({"jamb_left","jamb_right","lintel"}) do
+        local base=original.tiles[1]
+        local front=frame_texture(colors,piece)
+        core.register_node("lifecraft_world:"..wall.."_"..piece,{
+            description=original.description.." door trim",
+            tiles={base,base,base,base,front,front},
+            groups={not_in_creative_inventory=1},diggable=false,
+        })
+    end
+end
+local function window_texture()
+    local data={}
+    for y=0,31 do for x=0,31 do
+        local frame=x<3 or x>28 or y<3 or y>28 or x==15 or x==16 or y==15 or y==16
+        local reflection=(x+y)%19==0
+        data[#data+1]=rgba(frame and "#92653FFF" or reflection and "#E0F1F48C" or "#A9CBD666")
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
+end
+core.override_item("lifecraft_world:glass",{drawtype="glasslike",tiles={window_texture()},use_texture_alpha="blend"})

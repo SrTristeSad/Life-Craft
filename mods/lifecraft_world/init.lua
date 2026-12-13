@@ -199,3 +199,17 @@ core.register_abm({label="Seasonal ground cover",nodenames={"group:lc_wild_veget
     interval=10,chance=2,catch_up=false,action=refresh_vegetation})
 core.register_lbm({name="lifecraft_world:seasonal_cover_v1",label="Refresh loaded ground cover",
     nodenames={"group:lc_wild_vegetation"},run_at_every_load=true,action=refresh_vegetation})
+
+-- Migrate only original town roof/wall nodes at their declared positions.
+-- Preserve protected positions and do not place anything in existing air.
+core.register_lbm({
+    name="lifecraft_world:town_architecture_v1",label="Update intact town roof and doorway finishes",
+    nodenames={"lifecraft_world:roof_red","lifecraft_world:roof_dark","lifecraft_world:planks","lifecraft_world:plaster","lifecraft_world:stone_brick"},
+    run_at_every_load=false,
+    action=function(pos,node)
+        if core.is_protected(pos,"") then return end
+        local short=node.name:sub(#"lifecraft_world:"+1)
+        local target=S.architecture_at(pos.x,pos.y,pos.z,short)
+        if target~=short then core.swap_node(pos,{name="lifecraft_world:"..target,param2=node.param2}) end
+    end,
+})

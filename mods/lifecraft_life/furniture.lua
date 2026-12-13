@@ -109,7 +109,7 @@ core.register_lbm({
 for _,id in ipairs(F.order) do
     local key=id
     local def={
-        description=F.items[key].label,drawtype="mesh",mesh="lc_furniture_"..key..".obj",tiles={furniture_palette()},
+        description=F.items[key].label,drawtype="mesh",mesh="lc_furniture_"..key..".obj",visual_scale=0.1,tiles={furniture_palette()},
         paramtype="light",paramtype2="facedir",collision_box={type="fixed",fixed=shapes[key]},selection_box={type="fixed",fixed=shapes[key]},
         groups={dig_immediate=3},walkable=key~="rug",on_place=place,
         after_place_node=function(pos,p) if p then core.get_meta(pos):set_string("owner",p:get_player_name()) end end,

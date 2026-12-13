@@ -149,7 +149,7 @@ for _,machine in ipairs(A.machine_order) do
     local key=machine
     local palette=texture({"aaaaaaaabbbbbbbbccccccccdddddddd"},{a={151,106,62},b={159,170,175},c={239,210,139},d={166,107,75}})
     core.register_node(P..key,{
-        description=A.machines[key].label,drawtype="mesh",mesh="lc_artisan_"..key..".obj",tiles={palette},paramtype="light",paramtype2="facedir",
+        description=A.machines[key].label,drawtype="mesh",mesh="lc_artisan_"..key..".obj",visual_scale=0.1,tiles={palette},paramtype="light",paramtype2="facedir",
         collision_box={type="fixed",fixed=boxes[key]},selection_box={type="fixed",fixed={-.5,-.5,-.5,.5,.5,.5}},groups={dig_immediate=3},
         on_timer=function(pos) return refresh_machine(pos,key) end,
         on_place=function(stack,p,pointed)
