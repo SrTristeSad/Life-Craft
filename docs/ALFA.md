@@ -1,4 +1,4 @@
-# Life Craft 0.0.34 — candidata a alfa
+# Life Craft 0.0.35 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -25,3 +25,6 @@ No Linux com Docker, rode `bash tools/smoke.sh`. Usa a imagem oficial Luanti 5.1
 
 ## Primeiros passos
 Abra Guide no inventário ou use `/guide`. O guia registra oito ações reais, do preparo do solo à compra de sementes. Não bloqueia conteúdo, não altera a economia e permite desativar notificações. Saves antigos podem utilizá-lo sem reiniciar o progresso; ações anteriores à introdução do guia não são inferidas.
+
+## Verificação de persistência
+O teste do motor abre o mesmo mundo temporário duas vezes. A segunda inicialização confere o dia, saldo, experiência, marcos do guia, estado da plantação e o registro da remessa. Os dois marcadores obrigatórios são LIFECRAFT_SMOKE_PASS e LIFECRAFT_SMOKE_PERSISTENCE_PASS. A conta e os marcos são testados com metadados de nó e inventário destacado, não com uma sessão real de jogador; ainda é necessário verificar saves de jogadores no cliente. Cancelamentos transitórios de geração são repetidos com limite, mas erros do motor e diferenças de blocos continuam falhando.

@@ -64,7 +64,8 @@ function L.sleep(p)
     if L.guide_mark then L.guide_mark(p,"sleep") end
     return true,"A new day begins."
 end
-sync()
+-- Time-of-day requires an initialized server environment, not mod load time.
+core.after(0,sync)
 core.register_globalstep(function(dt)
     if #core.get_connected_players()==0 then return end
     accumulator=accumulator+dt

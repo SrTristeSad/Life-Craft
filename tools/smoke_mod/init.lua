@@ -8,6 +8,11 @@ local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
 local E=dofile(core.get_modpath("lifecraft_life").."/economy_rules.lua")
 local C=dofile(core.get_modpath("lifecraft_life").."/craft_rules.lua")
 local checked=0
+local storage=core.get_mod_storage()
+local reopening=storage:get_int("phase")==1
+local ledger_pos={x=-97,y=8,z=33}
+local soil_pos={x=-96,y=8,z=33}
+local crop_pos={x=-96,y=9,z=33}
 local function check(ok,msg)
     assert(ok,"LIFECRAFT_SMOKE: "..msg)
     checked=checked+1
@@ -81,17 +86,39 @@ local function farm_cycle()
     node(crop,P.."turnip_4")
     core.registered_nodes[P.."turnip_4"].on_rightclick(crop,core.get_node(crop),p,ItemStack(""))
     node(crop,"air")
-    local count=0
+    local count,harvested=0,nil
     for _,key in ipairs({"turnip","turnip_silver","turnip_gold"}) do
-        for _,stack in ipairs(inv:get_list("main")) do if stack:get_name()==P..key then count=count+stack:get_count() end end
+        for _,stack in ipairs(inv:get_list("main")) do
+            if stack:get_name()==P..key then count=count+stack:get_count(); harvested=key end
+        end
     end
     check(count==1,"harvest produces exactly one crop")
     check(L.skill_xp(p,"farming")>0,"harvest awards farming XP")
     local guide=core.deserialize(meta:get_string("lc_guide"),true)
     check(guide and guide.till and guide.plant and guide.water and guide.sleep and guide.harvest,"guide tracks actual farming callbacks")
     check(not guide.ship and not guide.payment and not guide.shop,"guide does not award unrelated progress")
+    -- Seed a pending shipment through the real economy ledger rules, then
+    -- settle it through L.gold after advancing the actual game clock.
+    local ledger=core.deserialize(meta:get_string("lc_economy"),true)
+    local proceeds=E.prices[harvested].sale
+    check(E.ship(ledger,harvested,1,L.day()),"enqueue harvested crop")
+    meta:set_string("lc_economy",core.serialize(ledger))
+    check(L.gold(p)==450,"shipment is not paid early")
+    pos=sleep_pos
+    check(L.sleep(p),"advance to shipment due date")
+    check(L.gold(p)==450+proceeds,"shipment paid after dawn")
+    check(L.gold(p)==450+proceeds,"shipment not paid twice")
+    local final=core.deserialize(meta:get_string("lc_economy"),true)
+    check(final.pending==0 and final.last_sale==proceeds,"settled shipment ledger")
+    local guide_after=core.deserialize(meta:get_string("lc_guide"),true)
+    check(guide_after.payment and not guide_after.ship,"payment recorded without pretending the shipping UI was exercised")
+    storage:set_int("expected_gold",450+proceeds)
+    storage:set_int("expected_day",L.day())
+    storage:set_int("expected_xp",L.skill_xp(p,"farming"))
+    storage:set_string("expected_soil",core.get_node(soil).name)
+    storage:set_int("phase",1)
     core.remove_detached_inventory("lifecraft_smoke_inventory")
-    core.log("action","LIFECRAFT_SMOKE farm cycle passed")
+    core.log("action","LIFECRAFT_SMOKE farm cycle and settlement passed")
 end
 local probes={}
 local function add(pos,name)
@@ -99,7 +126,9 @@ local function add(pos,name)
 end
 add({x=M.spawn.x,y=M.spawn.y-1,z=M.spawn.z},W.."grass")
 add(M.spawn,"air")
-add({x=-96,y=8,z=33},W.."grass")
+add(soil_pos,reopening and storage:get_string("expected_soil") or W.."grass")
+add(crop_pos,"air")
+add(ledger_pos,W.."grass")
 add({x=-118,y=8,z=36},W.."planks")
 for _,s in pairs(S.stations) do add({x=s.x,y=s.y,z=s.z},W..s.node) end
 add(Mine.entrance,W.."mine_entrance")
@@ -116,27 +145,60 @@ local function finish()
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()
     check(hit and hit.type=="node" and core.get_item_group(core.get_node(hit.under).name,"water")>0,"liquid raycast")
-    farm_cycle()
-    core.log("action","LIFECRAFT_SMOKE_PASS "..checked.." assertions")
+    if reopening then
+        local meta=core.get_meta(ledger_pos)
+        local p={}
+        function p:get_meta() return meta end
+        function p:get_player_name() return "lifecraft_smoke" end
+        function p:is_player() return true end
+        check(L.day()==storage:get_int("expected_day"),"saved day survived restart")
+        check(L.gold(p)==storage:get_int("expected_gold"),"saved gold survived restart")
+        check(L.skill_xp(p,"farming")==storage:get_int("expected_xp"),"saved XP survived restart")
+        local ledger=core.deserialize(meta:get_string("lc_economy"),true)
+        check(ledger.pending==0 and ledger.last_sale>0,"settled shipment survived restart")
+        local guide=core.deserialize(meta:get_string("lc_guide"),true)
+        check(guide.till and guide.plant and guide.water and guide.sleep and guide.harvest and guide.payment,"saved guide survived restart")
+        check(not guide.ship and not guide.shop,"uncompleted milestones remain uncompleted")
+        node(soil_pos,storage:get_string("expected_soil"))
+        node(crop_pos,"air")
+        core.log("action","LIFECRAFT_SMOKE_PERSISTENCE_PASS "..checked.." assertions")
+    else
+        farm_cycle()
+        core.log("action","LIFECRAFT_SMOKE_PASS "..checked.." assertions")
+    end
     core.request_shutdown("Life Craft smoke checks passed",false,0)
 end
+-- Luanti may cancel a block request while another emerge thread generates
+-- its chunk. Request a single block at a time and retry only cancelled or
+-- not-yet-loaded blocks. A generated but incorrect node always fails.
 local function next_probe()
     local row=probes[index]
     if not row then finish(); return end
     local pos=row.pos
-    local a=vector.subtract(pos,1)
-    local b=vector.add(pos,1)
-    core.emerge_area(a,b,function(_,action,remaining)
-        check(action~=core.EMERGE_CANCELLED and action~=core.EMERGE_ERRORED,"map emergence failed")
-        if remaining==0 then
-            core.after(0,function()
-                core.load_area(a,b)
-                node(pos,row.name)
-                index=index+1
-                next_probe()
+    local attempts=0
+    local function request()
+        attempts=attempts+1
+        core.emerge_area(pos,pos,function(blockpos,action,remaining)
+            check(action~=core.EMERGE_ERRORED,"map emergence error at "..core.pos_to_string(blockpos))
+            if remaining~=0 then return end
+            core.after(0.15,function()
+                if action~=core.EMERGE_CANCELLED then
+                    core.load_area(pos,pos)
+                    local n=core.get_node_or_nil(pos)
+                    if n and n.name~="ignore" then
+                        node(pos,row.name)
+                        core.log("action","LIFECRAFT_SMOKE probe "..index.."/"..#probes.." "..core.pos_to_string(pos).." "..row.name)
+                        index=index+1
+                        next_probe()
+                        return
+                    end
+                end
+                check(attempts<10,"map emergence unavailable at "..core.pos_to_string(pos).." action="..tostring(action))
+                core.after(0.2,request)
             end)
-        end
-    end)
+        end)
+    end
+    request()
 end
 core.register_on_mods_loaded(function()
     core.after(0,function()
