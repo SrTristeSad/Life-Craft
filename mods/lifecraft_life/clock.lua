@@ -12,6 +12,7 @@ local function sync()
     core.set_timeofday((minute%1440)/1440)
 end
 function L.day() return day end
+function L.minute() return minute end
 function L.season() local _,s=R.date(day); return s end
 function L.energy(p)
     local m=p:get_meta()
@@ -22,9 +23,10 @@ local function refresh(p)
     local id=hud[p:get_player_name()]
     if not id then return end
     local y,s,d=R.date(day)
-    p:hud_change(id,"text",string.format("%s %d | Year %d | %s\nEnergy: %d / %d",
-        R.seasons[s],d,y,R.time(minute),L.energy(p),R.max_energy))
+    p:hud_change(id,"text",string.format("%s %d | Year %d | %s\nEnergy: %d / %d | Gold: %d",
+        R.seasons[s],d,y,R.time(minute),L.energy(p),R.max_energy,L.gold and L.gold(p) or 0))
 end
+L.refresh_hud=refresh
 function L.spend(p,n)
     local energy=L.energy(p)
     if energy<n then

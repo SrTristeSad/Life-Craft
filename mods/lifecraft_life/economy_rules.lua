@@ -1,0 +1,34 @@
+-- Integer prices and a single settlement ledger per player.
+local E={starting_gold=500,prices={
+    turnip={seed=20,sale=35}, potato={seed=50,sale=80},
+    tomato={seed=50,sale=65}, pumpkin={seed=100,sale=320},
+}}
+function E.new() return {gold=E.starting_gold,pending=0,due=0,last_sale=0} end
+function E.settle(a,day)
+    if a.pending>0 and a.due<=day then
+        local paid=a.pending
+        a.gold=a.gold+paid
+        a.pending=0
+        a.due=0
+        a.last_sale=paid
+        return paid
+    end
+    return 0
+end
+function E.purchase(a,key,count)
+    local price=E.prices[key]
+    if not price or (count~=1 and count~=5) then return false end
+    local cost=price.seed*count
+    if a.gold<cost then return false end
+    a.gold=a.gold-cost
+    return true
+end
+function E.ship(a,key,count,day)
+    local price=E.prices[key]
+    if not price or type(count)~="number" or count<1 or count~=math.floor(count) then return false end
+    E.settle(a,day)
+    a.pending=a.pending+price.sale*count
+    a.due=day+1
+    return true
+end
+return E

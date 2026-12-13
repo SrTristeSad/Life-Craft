@@ -1,0 +1,149 @@
+local L=lifecraft_life
+local E=dofile(core.get_modpath("lifecraft_life").."/economy_rules.lua")
+local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
+local prefix="lifecraft_life:"
+local formname=prefix.."economy"
+local sessions={}
+local order={"turnip","potato","tomato","pumpkin"}
+local function save(p,a)
+    p:get_meta():set_string("lc_economy",core.serialize(a))
+end
+local function account(p)
+    local raw=p:get_meta():get_string("lc_economy")
+    local a=raw~="" and core.deserialize(raw,true) or nil
+    if type(a)~="table" then a=E.new(); save(p,a) end
+    local paid=E.settle(a,L.day())
+    if paid>0 then
+        save(p,a)
+        core.chat_send_player(p:get_player_name(),"Shipping earnings: +"..paid.." gold.")
+    end
+    return a
+end
+function L.gold(p) return account(p).gold end
+local function nearby(p,id)
+    local station=S.stations[id]
+    local pos=p:get_pos()
+    if not station or not pos then return false end
+    local dx,dy,dz=pos.x-station.x,pos.y-station.y,pos.z-station.z
+    if dx*dx+dy*dy+dz*dz>25 then return false end
+    local node=core.get_node_or_nil(station)
+    return node and node.name=="lifecraft_world:"..station.node
+end
+local function shop_open()
+    local m=L.minute()
+    return m>=540 and m<1020
+end
+local function show(p,id,msg)
+    if not nearby(p,id) then return end
+    local a=account(p)
+    local esc=core.formspec_escape
+    local inv=p:get_inventory()
+    local s={"formspec_version[4]size[12,7.6]",
+        "label[0.5,0.4;"..(id=="shop" and "General store" or "Shipping box").."]",
+        "label[0.5,0.9;Gold: "..a.gold.." | Pending shipment: "..a.pending.."]"}
+    if id=="shop" then
+        s[#s+1]="label[0.5,1.4;Open 09:00 - 17:00 | Seasonal seeds]"
+        if shop_open() then
+            local row=0
+            for _,key in ipairs(order) do
+                local c=L.rules.crops[key]
+                if c.season==L.season() then
+                    local y=2+row
+                    s[#s+1]="item_image[0.5,"..y..";0.8,0.8;"..prefix..key.."_seed]"
+                    s[#s+1]="label[1.5,"..(y+0.35)..";"..esc(c.label.." seeds - "..E.prices[key].seed.."g each").."]"
+                    s[#s+1]="button[7.2,"..y..";1.8,0.75;buy_"..key.."_1;Buy 1]"
+                    s[#s+1]="button[9.2,"..y..";2,0.75;buy_"..key.."_5;Buy 5]"
+                    row=row+1
+                end
+            end
+            if row==0 then s[#s+1]="label[0.5,2.1;No seasonal seeds available.]" end
+        else s[#s+1]="label[0.5,2.1;The store is closed.]" end
+    else
+        s[#s+1]="label[0.5,1.4;Ship harvested crops. Payment arrives tomorrow.]"
+        for i,key in ipairs(order) do
+            local y=1.8+(i-1)*0.85
+            local count=0
+            for _,stack in ipairs(inv:get_list("main") or {}) do
+                if stack:get_name()==prefix..key then count=count+stack:get_count() end
+            end
+            s[#s+1]="item_image[0.5,"..y..";0.7,0.7;"..prefix..key.."]"
+            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc(L.rules.crops[key].label.." - "..E.prices[key].sale.."g | Owned: "..count).."]"
+            s[#s+1]="button[7.2,"..y..";1.8,0.7;ship_"..key.."_1;Ship 1]"
+            s[#s+1]="button[9.2,"..y..";2,0.7;ship_"..key.."_all;Ship all]"
+        end
+        if a.last_sale>0 then s[#s+1]="label[0.5,5.4;Last shipment paid: "..a.last_sale.."g]" end
+    end
+    if msg then s[#s+1]="label[0.5,6.1;"..esc(msg).."]" end
+    s[#s+1]="button_exit[9.2,6.6;2,0.75;close;Close]"
+    sessions[p:get_player_name()]=id
+    core.show_formspec(p:get_player_name(),formname,table.concat(s))
+end
+function L.open_station(p,id) show(p,id) end
+core.register_on_player_receive_fields(function(p,name,fields)
+    if name~=formname then return end
+    local pname=p:get_player_name()
+    local id=sessions[pname]
+    if fields.quit or not id or not nearby(p,id) then sessions[pname]=nil; return true end
+    local inv=p:get_inventory()
+    local a=account(p)
+    local message="Select an item."
+    for _,key in ipairs(order) do
+        local count=fields["buy_"..key.."_1"] and 1 or fields["buy_"..key.."_5"] and 5
+        if id=="shop" and count then
+            local stack=ItemStack(prefix..key.."_seed "..count)
+            if not shop_open() then message="Store is closed."
+            elseif L.rules.crops[key].season~=L.season() then message="Not in season."
+            elseif not inv:room_for_item("main",stack) then message="Inventory full."
+            elseif not E.purchase(a,key,count) then message="Not enough gold."
+            else
+                local leftover=inv:add_item("main",stack)
+                if leftover:is_empty() then save(p,a); message="Purchased "..count.." seeds."
+                else
+                    local added=count-leftover:get_count()
+                    if added>0 then inv:remove_item("main",ItemStack(prefix..key.."_seed "..added)) end
+                    message="Inventory full."
+                end
+            end
+            break
+        elseif id=="shipping" and (fields["ship_"..key.."_1"] or fields["ship_"..key.."_all"]) then
+            local total=0
+            for _,stack in ipairs(inv:get_list("main") or {}) do
+                if stack:get_name()==prefix..key then total=total+stack:get_count() end
+            end
+            local wanted=fields["ship_"..key.."_all"] and total or math.min(1,total)
+            if wanted<1 then message="No crops to ship."
+            else
+                local remaining,removed=wanted,0
+                -- Stack limit can be smaller than the total; remove in bounded batches.
+                while remaining>0 do
+                    local take=math.min(remaining,99)
+                    local actual=inv:remove_item("main",ItemStack(prefix..key.." "..take)):get_count()
+                    if actual<=0 then break end
+                    removed=removed+actual
+                    remaining=remaining-actual
+                end
+                if removed>0 then E.ship(a,key,removed,L.day()); save(p,a); message="Shipped "..removed.." items."
+                else message="No crops to ship." end
+            end
+            break
+        end
+    end
+    if L.refresh_hud then L.refresh_hud(p) end
+    show(p,id,message)
+    return true
+end)
+core.register_on_leaveplayer(function(p) sessions[p:get_player_name()]=nil end)
+-- Install stations in worlds generated before the economy update, without replacing player builds.
+local floors={}
+for _,s in pairs(S.stations) do floors[(s.x)..":"..(s.y-1)..":"..s.z]=s end
+core.register_lbm({
+    name=prefix.."economy_stations_v1",label="Install missing economy stations",
+    nodenames={"lifecraft_world:grass","lifecraft_world:planks"},run_at_every_load=true,
+    action=function(pos)
+        local s=floors[pos.x..":"..pos.y..":"..pos.z]
+        if s then
+            local n=core.get_node_or_nil(s)
+            if n and n.name=="air" then core.set_node(s,{name="lifecraft_world:"..s.node}) end
+        end
+    end,
+})

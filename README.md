@@ -27,7 +27,7 @@ The town and farm have flat terrain and initial accessible buildings.
 - Deterministic geography and trees, generated per chunk in the mapgen environment.
 
 The prototype textures are generated from original colors, and are temporary.
-No NPCs, shop interactions, interior furniture, character model, intercity transport or standalone executable yet.
+No NPCs, complete interiors, character model, intercity transport or standalone executable yet.
 Old generated chunks will not change automatically if the layout is revised.
 
 ## Checks
@@ -39,6 +39,13 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - Four 28-day seasons; a year lasts 112 days. World starts at 06:00, each 10 game minutes takes 7 real seconds. At 02:00 the next day starts automatically. Time stops when no players are online.
 - Persistent calendar and energy (270), restored each new day. Use /sleep inside the farmhouse in singleplayer to advance the day.
 - Starter hoe, watering can and 15 turnip seeds. Select hoe and click grass/dirt on the farm to till, select seeds and right-click tilled soil, use watering can on soil or crop daily. Right-click mature crops to harvest with an empty hand. Growth is measured in watered days, not real seconds. Crops outside their season wither.
-- Turnip, potato, tomato, pumpkin have original pixel sprites and seasonal growth definitions. Only turnip seeds are available initially; shops are not implemented. Watering can has unlimited water for this prototype. No crop selling, farming XP, tool wear, health or multiplayer sleep yet.
+- Turnip, potato, tomato, pumpkin have original pixel sprites and seasonal growth definitions. Turnip seeds are provided initially; seasonal seeds can be purchased at the general store. Watering can has unlimited water for this prototype. No farming XP, tool wear, health or multiplayer sleep yet.
 - New player inventory has 12 slots (8 hotbar + 4 backpack); existing inventories are not truncated.
 - Run lua5.1 tests/life_test.lua for calendar/growth rules.
+
+## Economy v1
+- 500 starting gold per player, saved with pending shipments. Balance is displayed in the HUD.
+- General store counter at (31,9,48), open from 09:00 until 17:00; right-click to buy seasonal seeds individually or in packs of five.
+- Shipping box at (-111,9,32); right-click to ship one or all harvested crops. Payment is credited once on the next game day, including when returning after an absence.
+- Prices are provisional and fixed. No merchant NPC yet. Existing worlds attempt to install the stations when their original floor loads, provided the space is free. New worlds generate them with the buildings.
+- Run lua5.1 tests/economy_test.lua for transaction and settlement rules.

@@ -1,6 +1,7 @@
 -- Declarative landmarks. Footprints include walls, not roof overhang.
 -- All doors face south (toward the street), and have no blocking node yet.
 local S={}
+S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"}}
 S.houses={
     {id="farmhouse",x=-124,z=32,w=13,d=11,wall="planks",roof="roof_red"},
     {id="general_store",x=25,z=41,w=13,d=10,wall="plaster",roof="roof_red"},
@@ -42,6 +43,11 @@ function S.visit(minp,maxp,put)
                     end
                 end
             end
+        end
+    end
+    for _,s in pairs(S.stations) do
+        if s.x>=minp.x and s.x<=maxp.x and s.y>=minp.y and s.y<=maxp.y and s.z>=minp.z and s.z<=maxp.z then
+            put(s.x,s.y,s.z,s.node)
         end
     end
 end

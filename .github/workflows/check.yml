@@ -10,3 +10,4 @@ jobs:
       - run: lua5.1 tests/layout_test.lua
       - run: lua5.1 tests/structures_test.lua
       - run: lua5.1 tests/life_test.lua
+      - run: lua5.1 tests/economy_test.lua

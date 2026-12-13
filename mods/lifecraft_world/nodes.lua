@@ -79,3 +79,29 @@ core.register_node("lifecraft_world:boundary",{
 core.register_alias("mapgen_singlenode","air")
 core.register_alias("mapgen_stone","lifecraft_world:stone")
 core.register_alias("mapgen_water_source","lifecraft_world:water")
+
+-- Fixed interactive furniture; models use custom nodeboxes rather than full cubes.
+local function station(name,label,id,boxes,tiles)
+    core.register_node("lifecraft_world:"..name,{
+        description=label,drawtype="nodebox",tiles=tiles,paramtype="light",
+        node_box={type="fixed",fixed=boxes},
+        selection_box={type="fixed",fixed={-0.5,-0.5,-0.5,0.5,0.5,0.5}},
+        diggable=false,groups={not_in_creative_inventory=1},
+        on_rightclick=function(pos,node,player,itemstack)
+            if player and lifecraft_life and lifecraft_life.open_station then
+                lifecraft_life.open_station(player,id)
+            end
+            return itemstack
+        end,
+    })
+end
+local wood=tex("#AD8454","#87613B",21)
+local dark=tex("#735337","#513A29",22)
+station("shop_counter","General store counter","shop",{
+    {-0.5,-0.5,-0.35,0.5,0.25,0.35},{-0.5,0.25,-0.45,0.5,0.4,0.45},
+},{wood,dark,wood})
+station("shipping_box","Shipping box","shipping",{
+    {-0.45,-0.5,-0.45,0.45,0.2,0.45},
+    {-0.48,0.2,-0.48,0.48,0.35,0.48},
+    {-0.34,0.35,-0.08,0.34,0.4,0.08},
+},{dark,wood,wood})
