@@ -61,3 +61,9 @@ for _,kind in ipairs(A.order) do
         assert(mesh:match("\nv ") and mesh:match("\nf "))
     end
 end
+
+for _,kind in ipairs(A.order) do
+    local f=assert(io.open("mods/lifecraft_animals/models/lc_"..kind..".b3d","rb"))
+    local data=f:read("*a"); f:close()
+    assert(data:sub(1,4)=="BB3D" and data:find("ANIM",1,true) and data:find("BONE",1,true) and data:find("KEYS",1,true))
+end

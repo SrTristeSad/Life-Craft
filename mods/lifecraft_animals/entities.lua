@@ -43,7 +43,7 @@ for _,species in ipairs(A.order) do
         initial_properties={physical=true,collide_with_objects=false,static_save=false,
             collisionbox=cow and {-0.55,-0.5,-0.4,0.55,0.8,0.4} or {-0.22,-0.5,-0.22,0.22,0.15,0.22},
             selectionbox=cow and {-0.65,-0.5,-0.5,0.65,0.9,0.5} or {-0.3,-0.5,-0.3,0.3,0.3,0.3},
-            visual="mesh",mesh="lc_"..kind..".obj",textures={textures[kind]},visual_size={x=1,y=1,z=1},pointable=true,
+            visual="mesh",mesh="lc_"..kind..".b3d",textures={textures[kind]},visual_size={x=1,y=1,z=1},pointable=true,
         },
         on_activate=function(self,raw)
             local info=core.deserialize(raw,true)
@@ -56,7 +56,7 @@ for _,species in ipairs(A.order) do
             self.object:set_acceleration({x=0,y=-9.81,z=0})
             self.object:set_properties({nametag=A.species[kind].label.." "..info.slot})
             self.wait=math.random(2,5)
-            self.pose="idle"
+            self.pose=nil
             self.pose_time=0
             size_animal(self,info.scale or 1)
         end,
@@ -110,22 +110,12 @@ for _,species in ipairs(A.order) do
                 self.object:set_velocity({x=vx,y=velocity.y,z=vz})
                 if self.target and self.wait<=-3 then self.target=nil; self.wait=math.random(2,5) end
             end
-            local moving=self.target~=nil
-            self.pose_time=self.pose_time+dt
-            local pose=self.pose
-            if activity=="rest" then pose="rest"; self.pose_time=0
-            elseif activity=="eat" then
-                if self.pose_time>=0.45 or (pose~="eat_a" and pose~="eat_b") then
-                    pose=pose=="eat_a" and "eat_b" or "eat_a"; self.pose_time=0
-                end
-            elseif not moving then pose="idle"; self.pose_time=0
-            elseif self.pose_time>=0.22 or (pose~="walk_a" and pose~="walk_b") then
-                pose=pose=="walk_a" and "walk_b" or "walk_a"
-                self.pose_time=0
-            end
+            local pose=activity=="roam" and (self.target and "walk" or "idle") or activity
             if pose~=self.pose then
                 self.pose=pose
-                self.object:set_properties({mesh="lc_"..kind..(pose=="idle" and "" or "_"..pose)..".obj"})
+                local ranges={idle={x=1,y=20},walk={x=21,y=40},eat={x=41,y=60},rest={x=61,y=80}}
+                local speed=pose=="walk" and 24 or pose=="eat" and 18 or 10
+                self.object:set_animation(ranges[pose],speed,0,true)
             end
         end,
     })

@@ -299,3 +299,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.60 - livestock feeding and night rest
 - Fifteen additional original mesh poses: two feeding poses and one resting pose per species. Successful feeding triggers four seconds of cosmetic movement; livestock rest from 20:00 to 06:00 and stop wandering during these states. No change to feeding costs, production, sleep or save rules. Tests cover activity boundaries and pose files. Client rendering remains unverified.
+
+## 0.0.61 - articulated livestock
+- All three 0.0.60 workflows passed. Five original B3D livestock rigs reuse the existing rounded geometry and palette. Four 20-frame loops for idle, walk, feeding and rest. Rigid skin groups for legs, head, tail and chicken wings. Existing behavior and growth rules remain unchanged. Regenerate with node tools/generate_livestock.mjs. Rest is now a subtle head/tail animation, not a lying-down pose. Client animation playback and skin deformation need validation.
