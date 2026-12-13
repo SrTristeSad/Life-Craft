@@ -6,14 +6,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y lua5.1
-      - run: find mods tests -name '*.lua' -exec luac5.1 -p {} \;
-      - run: lua5.1 tests/layout_test.lua
-      - run: lua5.1 tests/structures_test.lua
-      - run: lua5.1 tests/life_test.lua
-      - run: lua5.1 tests/economy_test.lua
-      - run: lua5.1 tests/skills_test.lua
-      - run: lua5.1 tests/professions_test.lua
-      - run: lua5.1 tests/npcs_test.lua
-      - run: lua5.1 tests/animals_test.lua
-      - run: lua5.1 tests/fishing_test.lua
-      - run: lua5.1 tests/mines_test.lua
+      - name: Validate Lua syntax
+        run: find mods tests -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+      - name: Run all logic tests
+        if: success() || failure()
+        run: |
+          status=0
+          for test in tests/*_test.lua; do
+            echo "::group::$test"
+            lua5.1 "$test" || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
