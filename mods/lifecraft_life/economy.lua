@@ -57,6 +57,7 @@ local function account(p)
     if paid>0 then
         save(p,a)
         core.chat_send_player(p:get_player_name(),"Shipping earnings: +"..paid.." gold.")
+        if L.notify then L.notify(p,"shipping","Shipment earnings (G)",paid) end
     end
     return a
 end
@@ -66,6 +67,7 @@ function L.reward_gold(p,n)
     local a=account(p)
     a.gold=a.gold+n
     save(p,a)
+    if L.notify then L.notify(p,"gold","Gold",n) end
     if L.refresh_hud then L.refresh_hud(p) end
     return true
 end

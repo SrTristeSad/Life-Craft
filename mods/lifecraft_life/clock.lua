@@ -5,7 +5,6 @@ local day=math.max(1,storage:get_int("day"))
 local minute=storage:get_string("minute")=="" and 360 or storage:get_int("minute")
 if minute<360 or minute>=1560 then minute=360 end
 local accumulator=0
-local hud={}
 local function sync()
     storage:set_int("day",day)
     storage:set_int("minute",minute)
@@ -20,17 +19,14 @@ function L.energy(p)
     return m:get_int("lc_energy")
 end
 local function refresh(p)
-    local id=hud[p:get_player_name()]
-    if not id then return end
-    local y,s,d=R.date(day)
-    p:hud_change(id,"text",string.format("%s %d | Year %d | %s | %s\nEnergy: %d / %d | Gold: %d",
-        R.seasons[s],d,y,R.time(minute),L.weather_rules.labels[L.weather_rules.kind(day)],L.energy(p),R.max_energy,L.gold and L.gold(p) or 0))
+    if L.refresh_interface then L.refresh_interface(p) end
 end
 L.refresh_hud=refresh
 function L.spend(p,n)
     local energy=L.energy(p)
     if energy<n then
         core.chat_send_player(p:get_player_name(),"Too tired. Rest at the farmhouse.")
+        if L.notify then L.notify(p,"tired","Too tired - rest at the farmhouse") end
         return false
     end
     p:get_meta():set_int("lc_energy",energy-n)
@@ -82,13 +78,9 @@ core.register_globalstep(function(dt)
 end)
 core.register_on_joinplayer(function(p)
     if p:get_meta():get_int("lc_rest_day")<day then restore(p) end
-    hud[p:get_player_name()]=p:hud_add({
-        hud_elem_type="text",position={x=1,y=0},alignment={x=-1,y=1},
-        offset={x=-20,y=20},number=0xFFFFFF,text="",scale={x=100,y=40},
-    })
+    if L.init_hud then L.init_hud(p) end
     refresh(p)
 end)
-core.register_on_leaveplayer(function(p) hud[p:get_player_name()]=nil end)
 core.register_chatcommand("sleep",{
     description="Sleep in the farmhouse and advance to the next day",
     func=function(name)

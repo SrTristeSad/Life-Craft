@@ -26,6 +26,7 @@ local function discover(p)
  local s=load(p)
  if T.visit(s,id) then
   save(p,s); core.chat_send_player(p:get_player_name(),"Transport stop discovered: "..T.stops[id].label)
+  if L.notify then L.notify(p,"stop","Discovered: "..T.stops[id].label) end
  end
  return id,s
 end

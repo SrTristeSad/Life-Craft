@@ -12,9 +12,11 @@ function L.add_xp(p,key,amount)
     local xp=L.skill_xp(p,key)
     local next_xp=S.add(xp,amount)
     p:get_meta():set_int("lc_xp_"..key,next_xp)
+    if next_xp>xp and L.notify then L.notify(p,"xp_"..key,S.labels[key].." XP",next_xp-xp) end
     local old,new=S.level(xp),S.level(next_xp)
     if new>old then
         core.chat_send_player(p:get_player_name(),S.labels[key].." reached level "..new.."!")
+        if L.notify then L.notify(p,"level_"..key,S.labels[key].." reached level "..new.."!") end
         if (old<5 and new>=5) or (old<10 and new>=10) then
             core.chat_send_player(p:get_player_name(),"A profession choice is available in Skills.")
         end

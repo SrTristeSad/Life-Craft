@@ -71,9 +71,10 @@ local function show(p,page,msg,remote)
   "button[0.5,0.9;3,0.7;cal;Calendar]button[3.7,0.9;3,0.7;journal;Requests]button[6.9,0.9;3,0.7;festival;Festival]"}
  if page=="cal" then
   local _,season,today=C.date(L.day())
+  for i,name in ipairs({"Mon","Tue","Wed","Thu","Fri","Sat","Sun"}) do f[#f+1]="label["..(0.62+(i-1)*1.55)..",1.67;"..name.."]" end
   for d=1,28 do
    local x=0.5+((d-1)%7)*1.55
-   local y=1.9+math.floor((d-1)/7)*1.35
+   local y=2.05+math.floor((d-1)/7)*1.25
    local title=""
    for _,id in ipairs(R.order) do
     local b=C.birthdays[id]
@@ -82,11 +83,20 @@ local function show(p,page,msg,remote)
    for _,e in ipairs(C.events) do
     if e.season==season and e.day==d then title=e.label end
    end
-   f[#f+1]="box["..x..","..y..";1.42,1.19;"..(today==d and "#597F4B" or "#484D4A").."]"
+   f[#f+1]="box["..x..","..y..";1.42,1.15;"..(today==d and "#597F4B" or "#484D4A").."]"
    f[#f+1]="label["..(x+0.12)..","..(y+0.25)..";"..d.."]"
    if title~="" then f[#f+1]="textarea["..(x+0.05)..","..(y+0.4)..";1.35,0.85;;;"..esc(title).."]" end
   end
-  f[#f+1]="label[0.5,7.5;Birthdays: gifts have an 8x friendship effect.]"
+  f[#f+1]="label[0.5,7.2;Birthdays: gifts have an 8x friendship effect.]"
+  local next_event
+  local best=113
+  local current=(L.day()-1)%112+1
+  for _,e in ipairs(C.events) do
+   local target=(e.season-1)*28+e.day
+   local delta=(target-current)%112
+   if delta<best then best=delta; next_event=e end
+  end
+  if next_event then f[#f+1]="label[0.5,7.65;Next festival: "..esc(next_event.label).." | "..(best==0 and "Today" or best.." days").."]" end
  elseif page=="journal" then
   if state.active then
    local a=state.active

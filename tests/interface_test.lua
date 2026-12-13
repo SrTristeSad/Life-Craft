@@ -1,0 +1,31 @@
+local U=dofile("mods/lifecraft_life/interface_rules.lua")
+local M=dofile("mods/lifecraft_world/layout.lua")
+local T=dofile("mods/lifecraft_life/transport_rules.lua")
+assert(U.bar(0,270)==0 and U.bar(135,270)==10 and U.bar(270,270)==20)
+assert(U.bar(-100,270)==0 and U.bar(999,270)==20 and U.bar(4,0)==0)
+local x,y=U.project(M,M.min,M.max)
+assert(x<0.01 and y<0.01)
+x,y=U.project(M,M.max,M.min)
+assert(x>0.99 and y>0.99)
+for _,id in ipairs(T.order) do
+ local p=T.position(M,id)
+ local a,b=U.project(M,p.x,p.z)
+ assert(a>=0 and a<=1 and b>=0 and b<=1)
+end
+for y=0,191 do for x=0,191 do
+ local a,b=U.sample(M,x,y,192)
+ assert(U.colors[M.zone(a,b)] and a>=M.min and a<=M.max and b>=M.min and b<=M.max)
+end end
+assert(U.direction(0,0)=="Here" and U.direction(1,5)=="N" and U.direction(-4,-3)=="SW" and U.direction(4,0)=="E")
+local q={}
+U.notice(q,"xp","Farming XP",10,1)
+U.notice(q,"xp","Farming XP",4,2)
+assert(#q==1 and U.notice_text(q[1])=="Farming XP +14")
+U.notice(q,"a","A",nil,3)
+U.notice(q,"b","B",nil,3)
+U.notice(q,"c","C",nil,3)
+assert(#q==3 and q[1].key=="c")
+U.prune(q,7)
+assert(#q==0)
+assert(U.days_until(112,1)==1 and U.days_until(1,1)==0)
+print("HUD bars, map coordinates, navigation and notifications passed")

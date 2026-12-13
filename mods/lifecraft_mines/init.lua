@@ -133,20 +133,8 @@ function A.hurt(p,n)
         p:get_meta():set_int("lc_mine_hp",A.max_health(p))
         p:set_pos(lifecraft_world.layout.spawn)
         msg(p,"You fainted in the mine and were brought back to the farm.")
+        if L.notify then L.notify(p,"fainted","Fainted - returned to the farm") end
     else p:get_meta():set_int("lc_mine_hp",hp) end
 end
-local hud={}
-core.register_globalstep(function(dt)
-    for _,p in ipairs(core.get_connected_players()) do
-        local name=p:get_player_name()
-        local floor=M.level_at(p:get_pos())
-        if floor then
-            local text="Mine "..floor.." | Health "..A.health(p).."/"..A.max_health(p)
-            if not hud[name] then hud[name]=p:hud_add({hud_elem_type="text",position={x=0.5,y=0.08},alignment={x=0,y=0},number=0xFFB3AA,text=text})
-            else p:hud_change(hud[name],"text",text) end
-        elseif hud[name] then p:hud_remove(hud[name]); hud[name]=nil end
-    end
-end)
-core.register_on_leaveplayer(function(p) hud[p:get_player_name()]=nil end)
 dofile(path.."/equipment.lua")
 dofile(path.."/combat.lua")
