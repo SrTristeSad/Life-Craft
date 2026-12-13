@@ -18,17 +18,28 @@ local function tile(a,b)
 end
 local jar={"..ssss..","..ssss..",".sccccs.",".sccccs.",".sccccs.",".sccccs.",".sccccs.","..ssss.."}
 local cheese={"........","......cc","....cccc","..cccccc",".ccccccc",".ccdcccc",".ccccdcc","........"}
+local fabric={"........",".cccccc.",".ccccdc.",".cccdcc.",".ccdcc..",".cdccc..",".ccccc..","........"}
+local bottle={"...ss...","...ss...","...cc...","..cccc..","..cccc..","..cccc..","..cccc..","...cc..."}
+local function product_sprite(key)
+    if key=="cheese" or key=="goat_cheese" then return cheese end
+    if key=="cloth" then return fabric end
+    if key=="truffle_oil" or key=="apple_cider" or key=="blueberry_juice" then return bottle end
+    return jar
+end
 for _,key in ipairs(A.product_order) do
     local product=A.products[key]
     core.register_craftitem(P..key,{
         description=product.label,
-        inventory_image=texture(key=="cheese" and cheese or jar,{s={165,181,175},c=product.color,d={166,118,48}}),
+        inventory_image=texture(product_sprite(key),{s={165,181,175},c=product.color,d={166,118,48}}),
     })
 end
 local wood=tile({151,106,62},{117,79,44})
 local metal=tile({159,170,175},{110,121,127})
 local ceramic=tile({166,107,75},{131,80,55})
 local boxes={
+    loom={{-0.44,-0.5,-0.35,-0.31,0.46,0.35},{0.31,-0.5,-0.35,0.44,0.46,0.35},{-0.44,0.34,-0.35,0.44,0.46,0.35},{-0.44,-0.19,-0.35,0.44,-0.07,0.35},{-0.30,0.02,-0.23,0.30,0.31,0.23}},
+    oil_maker={{-0.43,-0.5,-0.38,0.43,-0.12,0.38},{-0.34,-0.12,-0.30,0.34,0.21,0.30},{-0.09,0.21,-0.09,0.09,0.46,0.09},{-0.30,0.35,-0.07,0.30,0.43,0.07},{-0.08,-0.04,-0.49,0.08,0.08,-0.30}},
+    keg={{-0.36,-0.5,-0.36,0.36,0.42,0.36},{-0.43,-0.34,-0.43,0.43,-0.22,0.43},{-0.43,0.17,-0.43,0.43,0.29,0.43},{-0.09,-0.10,-0.49,0.09,0.03,-0.34},{-0.12,0.42,-0.12,0.12,0.49,0.12}},
     mayonnaise_machine={{-0.43,-0.5,-0.38,0.43,0.13,0.38},{-0.3,0.13,-0.27,0.3,0.35,0.27},{-0.08,0.35,-0.08,0.08,0.48,0.08}},
     cheese_press={{-0.46,-0.5,-0.4,0.46,-0.27,0.4},{-0.4,-0.27,-0.3,-0.3,0.45,0.3},{0.3,-0.27,-0.3,0.4,0.45,0.3},{-0.45,0.33,-0.35,0.45,0.45,0.35},{-0.24,-0.27,-0.24,0.24,0.04,0.24},{-0.07,0.04,-0.07,0.07,0.33,0.07}},
     preserves_jar={{-0.34,-0.5,-0.34,0.34,0.19,0.34},{-0.26,0.19,-0.26,0.26,0.29,0.26},{-0.3,0.29,-0.3,0.3,0.38,0.3}},
@@ -66,7 +77,8 @@ local function show(p,pos,msg)
     local def=A.machines[key]
     local job=read(core.get_meta(pos))
     local inv=p:get_inventory()
-    local form={"formspec_version[4]size[11,6.8]label[0.5,0.4;"..def.label.."]"}
+    local height=math.max(6.8,2.6+#def.inputs*1.05)
+    local form={"formspec_version[4]size[11,"..height.."]label[0.5,0.4;"..def.label.."]"}
     if job then
         local out=A.result(key,job,now())
         local recipe=A.recipes[job.input]
@@ -87,14 +99,14 @@ local function show(p,pos,msg)
             form[#form+1]="button[7.6,"..y..";2.9,0.75;start_"..input..";Process 1]"
         end
     end
-    if msg then form[#form+1]="label[0.5,5.55;"..core.formspec_escape(msg).."]" end
-    form[#form+1]="button_exit[7.6,6;2.9,0.7;close;Close]"
+    if msg then form[#form+1]="label[0.5,"..(height-1.25)..";"..core.formspec_escape(msg).."]" end
+    form[#form+1]="button_exit[7.6,"..(height-0.8)..";2.9,0.7;close;Close]"
     sessions[p:get_player_name()]={pos=vector.new(pos),key=key}
     core.show_formspec(p:get_player_name(),formname,table.concat(form))
 end
 for _,machine in ipairs(A.machine_order) do
     local key=machine
-    local tiles=key=="preserves_jar" and {wood,ceramic,ceramic} or {metal,wood,wood}
+    local tiles=key=="preserves_jar" and {wood,ceramic,ceramic} or key=="keg" and {wood,metal,wood} or {metal,wood,wood}
     core.register_node(P..key,{
         description=A.machines[key].label,drawtype="nodebox",tiles=tiles,paramtype="light",
         node_box={type="fixed",fixed=boxes[key]},groups={dig_immediate=3},
@@ -126,7 +138,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
         elseif not inv:room_for_item("main",P..out) then msg="Inventory full."
         else
             local leftover=inv:add_item("main",P..out)
-            if leftover:is_empty() then save(meta,nil); msg="Product collected."
+            if leftover:is_empty() then save(meta,nil); L.add_xp(p,"farming",5); msg="Product collected."
             else msg="Inventory full." end
         end
     elseif not job then

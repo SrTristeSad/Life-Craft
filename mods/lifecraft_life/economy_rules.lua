@@ -11,6 +11,7 @@ local E={starting_gold=500,prices={
     tomato_silver={sale=81},tomato_gold={sale=97},pumpkin_silver={sale=400},pumpkin_gold={sale=480},
     copper_bar={sale=60},iron_bar={sale=120},gold_bar={sale=250},
     mayonnaise={sale=190},cheese={sale=230},turnip_pickles={sale=120},potato_pickles={sale=210},tomato_jam={sale=180},pumpkin_pickles={sale=690},
+    goat_cheese={sale=400},cranberry_jam={sale=220},cloth={sale=470},truffle_oil={sale=1065},apple_cider={sale=300},blueberry_juice={sale=160},
     carp={sale=30}, perch={sale=55}, trout={sale=65}, sardine={sale=40}, tuna={sale=100}, flounder={sale=100},
 }}
 function E.new() return {gold=E.starting_gold,pending=0,due=0,last_sale=0} end
