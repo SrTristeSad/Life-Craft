@@ -14,9 +14,9 @@ local function icon(rows,colors)
     return "[png:"..core.encode_base64(core.encode_png(#rows[1],#rows,table.concat(data)))
 end
 local colors={w={244,233,204},b={114,76,46},h={212,178,65},m={236,245,252},s={107,150,177}}
-core.register_craftitem(P.."hay",{description="Hay",inventory_image=icon({"........","........",".hhhhhh.",".hbhhbh.",".hhhhhh.",".hbhhbh.",".hhhhhh.","........"},colors)})
-core.register_craftitem(P.."egg",{description="Egg",inventory_image=icon({"........","...ww...","..wwww..","..wwww..",".wwwwww.",".wwwwww.","..wwww..","........"},colors)})
-core.register_craftitem(P.."milk",{description="Milk",inventory_image=icon({"...ss...","...ss...","..mmmm..","..mmmm..","..mmmm..","..mmmm..","..mmmm..","........"},colors)})
+core.register_craftitem(":"..P.."hay",{description="Hay",inventory_image=icon({"........","........",".hhhhhh.",".hbhhbh.",".hhhhhh.",".hbhhbh.",".hhhhhh.","........"},colors)})
+core.register_craftitem(":"..P.."egg",{description="Egg",inventory_image=icon({"........","...ww...","..wwww..","..wwww..",".wwwwww.",".wwwwww.","..wwww..","........"},colors)})
+core.register_craftitem(":"..P.."milk",{description="Milk",inventory_image=icon({"...ss...","...ss...","..mmmm..","..mmmm..","..mmmm..","..mmmm..","..mmmm..","........"},colors)})
 local function save(p,herd)
     p:get_meta():set_string("lc_livestock",core.serialize(herd))
 end
@@ -44,10 +44,12 @@ end
 local function shop_open() return L.minute()>=540 and L.minute()<1020 end
 local function building_ready(kind,slot)
     local q=A.position(kind,slot)
-    local floor=core.get_node_or_nil({x=q.x,y=q.y-1,z=q.z})
+    -- Load existing mapblocks before charging. Never buy into an unverified shelter.
+    local below={x=q.x,y=q.y-1,z=q.z}
+    core.load_area(below,q)
+    local floor=core.get_node_or_nil(below)
     local node=core.get_node_or_nil(q)
-    -- Unloaded farm is allowed; require actual shelter when the player returns.
-    if not floor or not node or floor.name=="ignore" or node.name=="ignore" then return true end
+    if not floor or not node or floor.name=="ignore" or node.name=="ignore" then return false end
     return floor.name==W.."planks" and node.name=="air"
 end
 function M.show_shop(p,msg)
@@ -86,7 +88,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
             if fields["buy_"..kind] then
                 local slot=A.slot(herd,kind)
                 if not slot then msg="Shelter is full."
-                elseif not building_ready(kind,slot) then msg="Shelter is missing or blocked. Use a world with the new shelters."
+                elseif not building_ready(kind,slot) then msg="Visit the shelter first. If it is missing, create a new world."
                 elseif not L.pay_gold(p,A.species[kind].price) then msg="Not enough gold."
                 else
                     herd[#herd+1]=A.new(kind,slot,L.day())
