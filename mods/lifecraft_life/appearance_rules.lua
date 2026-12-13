@@ -39,13 +39,18 @@ function A.metal(key,tier)
  if key=="copper_sword" or key=="copper_rod" or tier==1 then return {195,116,74} end
  return {133,144,150}
 end
+-- Radian rotations for ObjectRef:set_bone_override. Actions are finite
+-- gestures, not indefinitely repeating while a mouse button is held.
+A.action_time={axe=.62,pickaxe=.58,hoe=.56,watering_can=.72,scythe=.48,sword=.46,rod=.7}
 function A.gesture(kind,t)
- local wave=math.cos(t*2*math.pi)
- if kind=="axe" or kind=="pickaxe" then return -0.9+0.95*wave,0,0 end
- if kind=="hoe" then return -0.55+0.55*wave,0,0.1 end
- if kind=="watering_can" then return -0.85+0.12*wave,0,0.2 end
- if kind=="scythe" then return -0.6,0.65*wave,0.2 end
- if kind=="sword" then return -0.7+0.4*wave,0.7*wave,0.3 end
- if kind=="rod" then return -0.4+0.5*wave,0,0 end
+ t=math.max(0,math.min(1,t))
+ local arc=math.sin(math.pi*t)
+ local wind=math.sin(2*math.pi*t)
+ if kind=="axe" or kind=="pickaxe" then return 1.65*arc-.85*wind,0,0 end
+ if kind=="hoe" then return 1.2*arc-.38*wind,0,.08*arc end
+ if kind=="watering_can" then return 1.05*arc,0,-.24*arc end
+ if kind=="scythe" then return .8*arc,.90*wind,.12*arc end
+ if kind=="sword" then return 1.12*arc,.95*wind,.25*arc end
+ if kind=="rod" then return 1.35*arc-.65*wind,0,0 end
 end
 return A

@@ -128,6 +128,7 @@ local function use(stack,p,pointed)
         phase="waiting",elapsed=0,wait=F.wait(math.random(25,60)/10,key,bait),hud=nil}
     sessions[name]=s
     if L.sound_effect then L.sound_effect(p,"water",0.5,q) end
+    if L.play_tool_action then L.play_tool_action(p,"rod") end
     display(p,s,"Fishing... wait for a bite.")
     return stack
 end

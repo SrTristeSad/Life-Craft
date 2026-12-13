@@ -218,6 +218,7 @@ function L.clear_crop(p,pos)
     end
     core.remove_node(pos)
     if L.sound_effect then L.sound_effect(p,"step_soft",0.42,pos) end
+    if L.play_tool_action then L.play_tool_action(p,"scythe") end
     return true
 end
 for key,c in pairs(R.crops) do
@@ -253,6 +254,7 @@ local function hoe(stack,p,pointed)
     if (n=="lifecraft_world:grass" or n=="lifecraft_world:dirt") and core.get_node(above(pos)).name=="air" and L.spend(p,L.tool_cost(p,"farming",2,stack)) then
         core.set_node(pos,{name=dry})
         if L.sound_effect then L.sound_effect(p,"wood",0.34,pos) end
+        if L.play_tool_action then L.play_tool_action(p,"hoe") end
         if L.guide_mark then L.guide_mark(p,"till") end
     end
     return stack
@@ -268,6 +270,7 @@ local function water(stack,p,pointed)
         core.swap_node(pos,{name=wet})
         core.get_meta(pos):set_int("lc_watered",L.day())
         if L.sound_effect then L.sound_effect(p,"water",0.45,pos) end
+        if L.play_tool_action then L.play_tool_action(p,"watering_can") end
         if L.guide_mark then L.guide_mark(p,"water") end
     end
     status(above(pos))

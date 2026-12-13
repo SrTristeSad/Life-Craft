@@ -50,6 +50,7 @@ local function collect(p,pos,expected,item,count,skill,xp,cost)
     if reward(p,item,count,skill,xp,cost) then
         core.remove_node(pos)
         if L.sound_effect then L.sound_effect(p,item=="wood" and "wood" or item=="stone" and "metal" or "step_soft",0.45,pos) end
+        if L.play_tool_action then L.play_tool_action(p) end
         if L.schedule_renewal then L.schedule_renewal(expected,pos,p:get_player_name()) end
         if L.find_artifact and M.zone(pos.x,pos.z)~="farm" then L.find_artifact(p,"gather",pos) end
     end
@@ -94,6 +95,7 @@ local function chop_tree(p,pos)
         end
         for _,q in ipairs(nodes) do core.remove_node(q) end
         if L.sound_effect then L.sound_effect(p,"wood",0.65,pos) end
+        if L.play_tool_action then L.play_tool_action(p,"axe") end
         if L.schedule_renewal then L.schedule_renewal("tree",{x=pos.x,y=y+1,z=pos.z},p:get_player_name()) end
     end
 end
@@ -114,6 +116,7 @@ local function action(tool,stack,p,pointed)
         if core.get_item_group(name,"lc_wild_vegetation")>0 then
             core.remove_node(pos)
             if L.sound_effect then L.sound_effect(p,"step_soft",0.22,pos) end
+            if L.play_tool_action then L.play_tool_action(p,"scythe") end
         elseif core.get_item_group(name,"lc_crop")>0 and L.clear_crop then L.clear_crop(p,pos)
         elseif name==W.."weeds" then collect(p,pos,"weeds","fiber",2,"foraging",2,0)
         elseif name==W.."wild_herb" then L.gather_herb(p,pos) end

@@ -33,6 +33,7 @@ local function attack(stack,p,pointed)
         L.has_profession(p,"combat","scout"),L.has_profession(p,"combat","desperado"),math.random())
     e.health=e.health-damage
     if L.sound_effect then L.sound_effect(p,"metal",0.45,pos) end
+    if L.play_tool_action then L.play_tool_action(p,"sword") end
     if e.health<=0 then
         storage:set_int("defeated_"..e.level,L.day())
         local enemy=R.enemies[e.kind]

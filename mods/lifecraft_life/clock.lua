@@ -62,6 +62,7 @@ function L.sleep(p)
     sync()
     newday()
     if L.guide_mark then L.guide_mark(p,"sleep") end
+    if L.sleep_transition then L.sleep_transition(p) end
     return true,"A new day begins."
 end
 -- Time-of-day requires an initialized server environment, not mod load time.

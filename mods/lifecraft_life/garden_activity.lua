@@ -126,7 +126,7 @@ function L.use_garden_bench(p,pos)
     if not air({x=pos.x,y=pos.y+1,z=pos.z}) then say(p,"There is not enough headroom."); return false end
     local obj=core.add_entity(pos,seat_name,core.serialize({owner=p:get_player_name(),pos=pos}))
     if not obj or not obj:get_pos() or seats[key(pos)]~=obj then return false end
-    -- Reuse the existing bent-leg riding pose for this first seating pass.
+    -- player_visual selects the dedicated articulated sitting pose.
     p:set_attach(obj,"",{x=0,y=-8.2,z=-1.0},{x=0,y=0,z=0})
     say(p,"Resting. Move, jump or sneak to stand. Up to 30 energy per day.")
     return true

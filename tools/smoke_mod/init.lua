@@ -675,6 +675,17 @@ local function finish()
     node(bath_pos,P.."garden_birdbath")
     check(type(core.registered_nodes[P.."garden_bench"].on_rightclick)=="function","bench interaction registered")
     check(not L.garden_bench_busy(bench_pos),"seat occupancy is not persisted")
+    local pose=L.player_visual_rules
+    check(pose.attachment(P.."garden_seat")=="sit" and pose.frames.sit.x==101 and pose.frames.sit.y==120,
+        "dedicated bench animation range")
+    check(pose.carry(P.."turnip_gold",L.rules.crops) and not pose.carry(P.."hoe",L.rules.crops),
+        "carry harvest and not tools")
+    check(pose.state({up=true},{x=1,z=0},false,true)=="walk_carry","carry movement state")
+    check(not L.play_tool_action(builder,"axe"),"fake disconnected player does not start visual action")
+    check(not L.sleep_transition(builder),"fake disconnected player does not create fade")
+    local visual=core.registered_entities[P.."held_tool_visual"]
+    check(visual and not visual.initial_properties.physical and not visual.initial_properties.pointable
+        and not visual.initial_properties.static_save,"held visuals are cosmetic and nonpersistent")
     check(not L.garden_bird_spawn(bath_pos,720,"rain"),"no rain bird")
     check(not L.garden_bird_spawn(bath_pos,1200,"sun"),"no night bird")
     check(not L.garden_bird_spawn(bench_pos,720,"sun"),"no bird on bench")

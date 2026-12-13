@@ -16,6 +16,11 @@ for kind in pairs(kinds) do
  assert(data:find("\nf ",1,true))
  local x,y,z=A.gesture(kind,0.5)
  assert(type(x)=="number" and type(y)=="number" and type(z)=="number")
+ assert(A.action_time[kind] and A.action_time[kind]>0)
+ for _,t in ipairs({0,1}) do
+  local a,b,c=A.gesture(kind,t)
+  assert(math.abs(a)+math.abs(b)+math.abs(c)<.000001)
+ end
 end
 assert(A.metal("gold_sword",0)[1]==220 and A.metal("axe",1)[1]==195)
 print("Appearance choices, tool models and gesture checks passed")
