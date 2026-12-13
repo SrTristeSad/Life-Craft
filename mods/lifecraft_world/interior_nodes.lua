@@ -9,10 +9,16 @@ return function(tex,wood,dark,metal,light)
     local seed=tex("#B7A36D","#809E58",77)
     local bottles=tex("#8FA9B0","#C4D5CF",78)
     local pale=tex("#BEA37C","#967B55",79)
+    local function interior_palette()
+        local colors={{173,126,76},{111,76,48},{145,99,78},{230,222,198},{211,171,77},{100,145,181},{109,156,119},{77,84,88},{158,170,176},{191,121,64},{243,166,63},{246,219,140}}
+        local data={}
+        for y=1,8 do for _,color in ipairs(colors) do for x=1,4 do data[#data+1]=string.char(color[1],color[2],color[3],255) end end end
+        return "[png:"..core.encode_base64(core.encode_png(48,8,table.concat(data)))
+    end
+    local palette=interior_palette()
     local function prop(name,label,tiles,boxes,glow,action)
         local def={
-            description=label,drawtype="nodebox",tiles=tiles,paramtype="light",
-            node_box={type="fixed",fixed=boxes},
+            description=label,drawtype="mesh",mesh="lc_interior_"..name..".obj",tiles={palette},paramtype="light",
             selection_box={type="fixed",fixed=boxes},
             collision_box={type="fixed",fixed=boxes},
             walkable=true,diggable=false,groups={not_in_creative_inventory=1},

@@ -335,3 +335,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.72 - farmhouse furniture meshes
 - All three 0.0.71 workflows passed, including the artisan regression fix. Seven original low-poly meshes replace farmhouse furniture and the kitchen stove, retaining node IDs, ownership, collision rules, light and sleep/cooking interactions. No world regeneration or relocation of existing furnishings. Includes editable mesh generator and mesh bounds tests. Fixed NPC interiors and starter bed are unchanged. New CI and client visual validation pending.
+
+## 0.0.73 - town interior meshes
+- All three 0.0.72 workflows passed. 23 original meshes replace fixed town fixtures, including shops, inn, clinic, smithy, carpenter and residential furniture. Existing node IDs, collision/selection geometry, positions, light sources and interactions remain unchanged. No map reset required. Mesh coverage/bounds tests and editable generator included. Actual client appearance and new CI remain unverified.

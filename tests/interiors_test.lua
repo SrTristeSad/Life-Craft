@@ -81,3 +81,19 @@ for _,id in ipairs(mesh_keys) do
     file:close()
     assert(vertices>0 and faces>0,id.." missing geometry")
 end
+
+-- Town mesh coverage, including the alternate unlit residence lamp.
+local town_meshes={"shop_shelf","pantry_shelf","medicine_cabinet","supply_crate","smith_anvil","smith_forge","smith_rack","clinic_cot","clinic_desk","dining_table","dining_chair","inn_hearth","carpenter_bench","carpenter_rack","lumber_stack","interior_lamp","residence_bed_green","residence_bed_blue","residence_wardrobe","residence_bookcase","residence_trunk","residence_lamp","residence_lamp_off"}
+for _,id in ipairs(town_meshes) do
+    local file=assert(io.open("mods/lifecraft_world/models/lc_interior_"..id..".obj","r"))
+    local vertices,faces=0,0
+    for line in file:lines() do
+        local x,y,z=line:match("^v ([^ ]+) ([^ ]+) ([^ ]+)$")
+        if x then
+            vertices=vertices+1
+            assert(math.abs(tonumber(x))<=5 and tonumber(y)>=-5 and tonumber(y)<=10 and math.abs(tonumber(z))<=5,id.." exceeds interior bounds")
+        elseif line:match("^f ") then faces=faces+1 end
+    end
+    file:close()
+    assert(vertices>0 and faces>0,id.." missing geometry")
+end
