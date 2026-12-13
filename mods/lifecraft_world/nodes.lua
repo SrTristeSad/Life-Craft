@@ -389,3 +389,5 @@ core.register_node("lifecraft_world:cave_crystal",{
         {-0.08,-0.5,0.10,0.12,0.16,0.32},
     }},
 })
+
+dofile(core.get_modpath("lifecraft_world").."/vegetation_nodes.lua")

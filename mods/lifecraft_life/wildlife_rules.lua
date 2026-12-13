@@ -31,10 +31,10 @@ end
 function W.alert(kind,sneak)
     return W.species[kind].alert*(sneak and .48 or 1)
 end
-function W.behavior(kind,distance,sneak)
+function W.behavior(kind,distance,sneak,previous)
     local alert=W.alert(kind,sneak)
-    if distance<=alert then return "flee" end
-    if distance<=alert+3 then return "watch" end
+    if distance<=alert or (previous=="flee" and distance<=alert+1.2) then return "flee" end
+    if distance<=alert+3 or (previous=="watch" and distance<=alert+4) then return "watch" end
     return "roam"
 end
 local function flat_clear(M,D,kind,x,z)
@@ -94,6 +94,40 @@ function W.next_cell(M,kind,home,pos,threat,passable,start)
             if not threat then return q end
             local score=(x-threat.x)^2+(z-threat.z)^2
             if score>current and (not best_score or score>best_score) then best=q; best_score=score end
+        end
+    end
+    return best
+end
+-- Bounded local search: an animal can step sideways or briefly toward
+-- the threat to reach a safer cell around an obstacle.
+function W.escape_cell(M,kind,home,pos,threat,passable)
+    if not threat then return nil end
+    local function distance(q) return (q.x-threat.x)^2+(q.z-threat.z)^2 end
+    local current=distance(pos)
+    local queue,seen={{pos=pos,depth=0}},{}
+    seen[pos.x..":"..pos.z]=true
+    local best,best_score
+    local index=1
+    while index<=#queue do
+        local row=queue[index]; index=index+1
+        if row.depth<4 then
+            for _,d in ipairs(offsets) do
+                local x,z=row.pos.x+d[1],row.pos.z+d[2]
+                local key=x..":"..z
+                if not seen[key] then
+                    local q={x=x,y=M.height(x,z)+1,z=z}
+                    if W.within(home,q) and W.habitat(kind,M.zone(x,z))
+                        and math.abs(q.y-row.pos.y)<=1 and passable(q) then
+                        seen[key]=true
+                        local first=row.first or q
+                        queue[#queue+1]={pos=q,depth=row.depth+1,first=first}
+                        local score=distance(q)
+                        if score>current and (not best_score or score>best_score) then
+                            best,best_score=first,score
+                        end
+                    end
+                end
+            end
         end
     end
     return best

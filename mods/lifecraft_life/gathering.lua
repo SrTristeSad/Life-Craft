@@ -111,7 +111,10 @@ local function action(tool,stack,p,pointed)
         end
         collect(p,pos,"loose_rock","stone",2,"mining",5,3)
     elseif tool=="scythe" then
-        if core.get_item_group(name,"lc_crop")>0 and L.clear_crop then L.clear_crop(p,pos)
+        if core.get_item_group(name,"lc_wild_vegetation")>0 then
+            core.remove_node(pos)
+            if L.sound_effect then L.sound_effect(p,"step_soft",0.22,pos) end
+        elseif core.get_item_group(name,"lc_crop")>0 and L.clear_crop then L.clear_crop(p,pos)
         elseif name==W.."weeds" then collect(p,pos,"weeds","fiber",2,"foraging",2,0)
         elseif name==W.."wild_herb" then L.gather_herb(p,pos) end
     end

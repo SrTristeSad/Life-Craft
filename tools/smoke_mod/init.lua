@@ -22,7 +22,9 @@ local function node(pos,name)
     local lighting=lifecraft_world.lighting_rules
     local actual=n:match("^lifecraft_world:(.+)$")
     local expected=name:match("^lifecraft_world:(.+)$")
-    check(n==name or (actual and expected and lighting and lighting.matches(actual,expected)),
+    local vegetation=lifecraft_world.vegetation and lifecraft_world.vegetation.rules
+    check(n==name or (actual and expected and lighting and lighting.matches(actual,expected))
+        or (actual and expected and vegetation and vegetation.matches(actual,expected)),
         core.pos_to_string(pos).." expected "..name..", got "..n)
 end
 local function item(key)
@@ -186,11 +188,22 @@ local wildlife_sites={}
 for _,s in ipairs(L.wildlife.sites) do
     if not wildlife_sites[s.kind] then
         wildlife_sites[s.kind]=s
-        add(s.pos,"air")
+        local cover=lifecraft_world.vegetation.at(s.pos.x,s.pos.z)
+        add(s.pos,cover and W..lifecraft_world.vegetation.rules.name(cover,1) or "air")
         add({x=s.pos.x,y=s.pos.y-1,z=s.pos.z},W.."grass")
         add({x=s.pos.x,y=s.pos.y+1,z=s.pos.z},"air")
     end
 end
+local cover_sites={}
+local vegetation=lifecraft_world.vegetation
+for z=M.min,M.max do for x=M.min,M.max do
+    local kind=vegetation.at(x,z)
+    if kind and not cover_sites[kind] then
+        local pos={x=x,y=M.height(x,z)+1,z=z}
+        cover_sites[kind]=pos
+        add(pos,W..vegetation.rules.name(kind,1))
+    end
+end end
 local landmarks=lifecraft_world.landmarks
 local ruin,grotto=landmarks[1],landmarks[2]
 add(ruin.entrance,"air")
@@ -220,6 +233,8 @@ local index=1
 local function finish()
     for _,id in ipairs(N.rules.order) do
         local v=N.rules.villagers[id]
+        core.load_area(v.home,v.home)
+        core.load_area(v.work,v.work)
         local route=N.plan_route(v.home,v.work)
         check(route and #route>1,"villager route "..id)
         check(vector.equals(route[1],v.home) and vector.equals(route[#route],v.work),"villager route endpoints "..id)
@@ -235,6 +250,8 @@ local function finish()
     core.log("action","LIFECRAFT_SMOKE town route and entity checks passed")
     local F=N.festival_rules
     for _,slot in ipairs(F.slots) do
+        core.load_area({x=slot.x,y=slot.y-1,z=slot.z},{x=slot.x,y=slot.y+1,z=slot.z})
+        node(slot,"air")
         for _,event in ipairs(N.rules.calendar.events) do
             local day=(event.season-1)*28+event.day
             check(N.sync_festival_fixture(slot,day,700),"place seasonal fixture")
@@ -253,6 +270,8 @@ local function finish()
     -- existing occupied space. Restore the fixture for the restart checks.
     local fixture=S.interiors[1]
     local fp={x=fixture.x,y=fixture.y,z=fixture.z}
+    core.load_area({x=fp.x,y=fp.y-1,z=fp.z},{x=fp.x,y=fp.y+1,z=fp.z})
+    node(fp,W..fixture.node)
     core.set_node(fp,{name=W.."planks"})
     check(not lifecraft_world.install_interior(fp),"occupied interior must not be overwritten")
     node(fp,W.."planks")
@@ -268,6 +287,9 @@ local function finish()
     -- Explicit schedule transitions on real nodes. No mocked engine light.
     local fixtures={{pos={x=66,y=9,z=58},name="town_lantern"},{pos={x=37,y=9,z=81},name="residence_lamp"}}
     for _,d in ipairs(fixtures) do
+        -- All probes may have taken longer than the mapblock eviction period.
+        core.load_area(d.pos,d.pos)
+        node(d.pos,W..d.name)
         lifecraft_world.refresh_light(d.pos,720)
         check(core.get_node(d.pos).name==W..d.name.."_off","lamp off at noon")
         check(core.registered_nodes[W..d.name.."_off"].light_source==0,"unlit lamp emits no light")
@@ -315,6 +337,8 @@ local function finish()
     check(L.gold(p)==E.starting_gold+site.gold,"no duplicate cache payout")
     core.remove_detached_inventory("lifecraft_cache_test")
     local marker=site.fixtures[2]
+    core.load_area({x=marker.x,y=marker.y-1,z=marker.z},{x=marker.x,y=marker.y+1,z=marker.z})
+    node(marker,W..marker.node)
     core.set_node(marker,{name=W.."planks"})
     check(not lifecraft_world.install_cache_fixture(marker),"cache migration respects occupied space")
     node(marker,W.."planks")
@@ -378,6 +402,32 @@ local function finish()
         check(not L.record_wildlife(observer,kind,L.day(),zone),"persistent sighting remains unique "..kind)
     end
     core.log("action","LIFECRAFT_SMOKE wildlife entities and journal passed")
+    for _,kind in ipairs(vegetation.rules.kinds) do
+        local pos=cover_sites[kind]
+        check(pos~=nil,"generated vegetation site "..kind)
+        core.load_area(pos,pos)
+        node(pos,W..vegetation.rules.name(kind,1))
+        for season=1,4 do
+            local name=W..vegetation.rules.name(kind,season)
+            lifecraft_world.refresh_vegetation(pos,season)
+            check(core.get_node(pos).name==name,"seasonal cover transition "..kind)
+            local def=core.registered_nodes[name]
+            check(def and not def.walkable and def.buildable_to and def.drop=="","non-blocking decorative cover")
+            check(not lifecraft_world.refresh_vegetation(pos,season),"skip unchanged cover")
+        end
+        lifecraft_world.refresh_vegetation(pos,L.season())
+    end
+    -- The new vegetation must not prevent an animal from crossing a safe cell.
+    local rabbit=wildlife_sites.rabbit
+    local q=rabbit.pos
+    core.load_area({x=q.x,y=q.y-1,z=q.z},{x=q.x,y=q.y+1,z=q.z})
+    local old=core.get_node(q)
+    core.swap_node(q,{name=W.."cover_grass_tuft_1"})
+    check(L.wildlife.clear("rabbit",q),"rabbit crosses decorative grass")
+    core.swap_node(q,{name=W.."planks"})
+    check(not L.wildlife.clear("rabbit",q),"rabbit rejects solid obstacle")
+    core.swap_node(q,old)
+    core.log("action","LIFECRAFT_SMOKE vegetation and wildlife traversal passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()

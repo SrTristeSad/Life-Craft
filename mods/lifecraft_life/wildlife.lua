@@ -32,7 +32,8 @@ local function clear(kind,q)
     local floor={x=q.x,y=q.y-1,z=q.z}
     local head={x=q.x,y=q.y+1,z=q.z}
     local a,b,c=core.get_node_or_nil(q),core.get_node_or_nil(floor),core.get_node_or_nil(head)
-    if not a or not b or not c or a.name~="air" or b.name~="lifecraft_world:grass" or c.name~="air" then return false end
+    if not a or not b or not c or b.name~="lifecraft_world:grass" or c.name~="air" then return false end
+    if a.name~="air" and core.get_item_group(a.name,"lc_wild_vegetation")==0 then return false end
     return not core.is_protected(q,"") and not core.is_protected(floor,"")
 end
 L.wildlife.clear=clear
@@ -106,7 +107,7 @@ for _,id in ipairs(W.order) do
                 self.decision=.22
                 local p,distance=nearest(pos,core.get_connected_players())
                 local sneaking=p and p:get_player_control().sneak
-                local mode=W.behavior(kind,distance,sneaking)
+                local mode=W.behavior(kind,distance,sneaking,self.mode)
                 local threat=p and p:get_pos()
                 if self.flee_until>core.get_us_time()/1000000 and self.threat then mode="flee"; threat=self.threat end
                 if mode~=self.mode then self.target=nil; self.wait=0; self.mode=mode end
@@ -114,8 +115,12 @@ for _,id in ipairs(W.order) do
                     self.target=nil
                     if threat then face(self,threat.x-pos.x,threat.z-pos.z) end
                 elseif not self.target and self.wait==0 then
+                    local passable=function(q) return clear(kind,q) end
                     self.target=W.next_cell(M,kind,self.site.pos,ground,mode=="flee" and threat or nil,
-                        function(q) return clear(kind,q) end,math.random(1,4))
+                        passable,math.random(1,4))
+                    if not self.target and mode=="flee" then
+                        self.target=W.escape_cell(M,kind,self.site.pos,ground,threat,passable)
+                    end
                     self.travel_time=0
                     if not self.target then self.wait=.6 end
                 end

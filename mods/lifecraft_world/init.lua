@@ -178,3 +178,24 @@ end
 for _,site in ipairs(lifecraft_world.landmarks) do
     lifecraft_world.exploration_sites[#lifecraft_world.exploration_sites+1]=site
 end
+
+-- New blocks receive decorative cover; cleared vegetation does not respawn.
+local G=dofile(path.."/vegetation_layout.lua")
+lifecraft_world.vegetation={rules=G,at=G.make(M,D,lifecraft_world.caches,lifecraft_world.landmarks)}
+function lifecraft_world.refresh_vegetation(pos,season)
+    local n=core.get_node_or_nil(pos)
+    if not n then return false end
+    local short=n.name:match("^lifecraft_world:(.+)$")
+    local kind=short and G.parse(short)
+    local target=kind and G.name(kind,season)
+    if not target or short==target then return false end
+    core.swap_node(pos,{name="lifecraft_world:"..target,param2=n.param2})
+    return true
+end
+local function refresh_vegetation(pos)
+    if lifecraft_life and lifecraft_life.season then lifecraft_world.refresh_vegetation(pos,lifecraft_life.season()) end
+end
+core.register_abm({label="Seasonal ground cover",nodenames={"group:lc_wild_vegetation"},
+    interval=10,chance=2,catch_up=false,action=refresh_vegetation})
+core.register_lbm({name="lifecraft_world:seasonal_cover_v1",label="Refresh loaded ground cover",
+    nodenames={"group:lc_wild_vegetation"},run_at_every_load=true,action=refresh_vegetation})

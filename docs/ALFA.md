@@ -1,4 +1,4 @@
-# Life Craft 0.0.47 — candidata a alfa
+# Life Craft 0.0.48 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -70,3 +70,6 @@ Os testes Lua e Windows passaram e a primeira abertura do motor concluiu 790 ver
 
 ## Fauna selvagem
 Coelhos nos campos, cervos nas florestas e raposas em campos/florestas, com habitats deterministicos e populacao ativa limitada a 12 entidades. Os animais alternam descanso, caminhada e fuga conforme proximidade, horario e clima. As raposas aparecem principalmente ao anoitecer e de madrugada. Agache-se e olhe para um animal a ate 12 blocos, sem obstaculos, para registrar sua primeira observacao. Abra `/wildlife` ou o botao Wildlife do diario de exploracao. Nao ha caca, combate, reproducao ou recompensas monetarias; os animais nao destroem plantacoes. Os modelos B3D originais incluem animacoes de descanso, caminhada e corrida, mas a reproducao visual e o deslocamento precisam de teste no cliente. A geracao de habitats nao modifica o terreno antigo.
+
+## Vegetacao natural
+Campos, florestas, margem do lago e praia recebem seis tipos decorativos com quatro variantes sazonais. A cobertura usa sprites cruzados originais e nao gera materiais, nao bloqueia a caminhada e pode ser removida com a foice. A geracao ocorre apenas em blocos novos, preservando locais de coleta, arvores e pontos de exploracao. A fauna pode atravessar essa vegetacao, mantem estados de alerta mais estaveis e procura um pequeno desvio quando nao existe rota direta de fuga. A simulacao nao inclui caca ou reproducao. Os testes Lua e Windows da 0.0.47 passaram; o teste de iluminacao no motor falhou. A nova execucao recarrega os blocos antes de verificar luminarias e outros objetos. A correcao precisa ser confirmada pelo GitHub Actions. Cliente grafico ainda nao validado.

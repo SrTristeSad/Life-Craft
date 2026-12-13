@@ -7,6 +7,8 @@ local K=dofile(core.get_modpath("lifecraft_world").."/cache_layout.lua")
 local sites=K.layout(M,D)
 local B=dofile(core.get_modpath("lifecraft_world").."/landmark_layout.lua")
 local landmarks=B.layout(M)
+local G=dofile(core.get_modpath("lifecraft_world").."/vegetation_layout.lua")
+local cover_at=G.make(M,D,sites,landmarks)
 local data={}
 local ids
 local function get_ids()
@@ -20,6 +22,10 @@ local function get_ids()
     end
     for _,d in ipairs(V.decor) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
     for _,d in ipairs(S.interiors) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
+    for _,kind in ipairs(G.kinds) do
+        local name=G.name(kind,1)
+        t[name]=core.get_content_id("lifecraft_world:"..name)
+    end
     return t
 end
 core.register_on_generated(function(vm,minp,maxp)
@@ -84,6 +90,12 @@ core.register_on_generated(function(vm,minp,maxp)
     B.visit(landmarks,minp,maxp,function(x,y,z,node,only_air)
         put(x,y,z,ids[node],only_air)
     end)
+    if minp.y<=42 and maxp.y>=2 then
+        for z=minp.z,maxp.z do for x=minp.x,maxp.x do
+            local kind=cover_at(x,z)
+            if kind then put(x,M.height(x,z)+1,z,ids[G.name(kind,1)],true) end
+        end end
+    end
     if minp.x<=Mine.x2 and maxp.x>=Mine.x1 and minp.z<=Mine.z2 and maxp.z>=Mine.entrance.z then
         for z=math.max(minp.z,Mine.entrance.z),math.min(maxp.z,Mine.z2) do
             for x=math.max(minp.x,Mine.x1),math.min(maxp.x,Mine.x2) do
