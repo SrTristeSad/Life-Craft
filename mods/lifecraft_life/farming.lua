@@ -1,6 +1,7 @@
 local L=lifecraft_life
 local R=L.rules
 local F=L.farm_rules
+local V=L.crop_visuals
 local prefix="lifecraft_life:"
 local dry,wet=prefix.."tilled",prefix.."watered"
 local function above(p) return {x=p.x,y=p.y+1,z=p.z} end
@@ -17,19 +18,6 @@ local function sprite(rows,palette)
     return "[png:"..core.encode_base64(core.encode_png(#rows[1],#rows,table.concat(pixels)))
 end
 local greens={g={60,129,58},l={112,180,72},b={126,81,45},s={178,185,191},w={83,158,197}}
-local stages={
-    {"........","........","........","........","........","..g..l..","...gl...","...gg..."},
-    {"........","........","........","..l..g..","..llgg..","...gg...","..lggl..","...gg..."},
-    {"........","..l.....","..ll.g..",".gllgg..",".ggggl..","..gggg..","..lggl..","...gg..."},
-    {"........","..l..g..","..llgg..",".gggggg.","..gffg..",".gffffg.","..ffff..","...gg..."},
-}
-local function croptex(c,i)
-    local p={}
-    for k,v in pairs(greens) do p[k]=v end
-    p.f={tonumber(c.color:sub(2,3),16),tonumber(c.color:sub(4,5),16),tonumber(c.color:sub(6,7),16)}
-    if c.flower and i==4 then return sprite({"..fff...","..ffff..","..fff...","...g....","..gggl..","...gg...","...g....","...g...."},p) end
-    return sprite(stages[i],p)
-end
 local function soiltex(base,line)
     local pixels={}
     for y=0,15 do for x=0,15 do
@@ -203,7 +191,8 @@ local function plant(key,stack,player,pointed)
     return stack
 end
 core.register_node(prefix.."withered",{
-    description="Withered crop",drawtype="plantlike",tiles={sprite(stages[3],{g={118,96,56},l={160,133,73}})},
+    description="Withered crop",drawtype="mesh",mesh=V.mesh("withered"),tiles={V.texture("withered")},
+    selection_box={type="fixed",fixed={-.35,-.5,-.35,.35,.35,.35}},
     paramtype="light",sunlight_propagates=true,walkable=false,diggable=false,groups={lc_crop=1},drop="",
 })
 -- Crop destruction is an intentional scythe action, never ordinary digging.
@@ -223,19 +212,19 @@ function L.clear_crop(p,pos)
 end
 for key,c in pairs(R.crops) do
     local k=key
-    core.register_craftitem(prefix..key,{description=c.label,inventory_image=croptex(c,4)})
+    core.register_craftitem(prefix..key,{description=c.label,inventory_image=V.icon(key)})
     for _,q in ipairs({"silver","gold"}) do
-        core.register_craftitem(prefix..F.item(key,q),{description=c.label.." ("..q..")",inventory_image=croptex(c,4).."^[colorize:"..(q=="gold" and "#F0C34C" or "#C4D6E0")..":65"})
+        core.register_craftitem(prefix..F.item(key,q),{description=c.label.." ("..q..")",inventory_image=V.icon(key,q)})
     end
     core.register_craftitem(prefix..key.."_seed",{
-        description=c.label.." seeds ("..R.seasons[c.season]..")",inventory_image=sprite({"........","........","..bb....","..bb.bb.",".....bb.","...bb...","...bb...","........"},greens),
+        description=c.label.." seeds ("..R.seasons[c.season]..")",inventory_image=V.icon(key,"normal",true),
         on_place=function(stack,p,pointed) return plant(k,stack,p,pointed) end,
     })
     for stage=1,4 do
         core.register_node(crop_name(key,stage),{
-            description=c.label.." ("..stage.."/4)",drawtype="plantlike",tiles={croptex(c,stage)},
-            inventory_image=croptex(c,stage),paramtype="light",sunlight_propagates=true,walkable=false,
-            selection_box={type="fixed",fixed={-0.35,-0.5,-0.35,0.35,0.35,0.35}},
+            description=c.label.." ("..stage.."/4)",drawtype="mesh",mesh=V.mesh(key,stage),tiles={V.texture(key)},
+            inventory_image=V.icon(key),paramtype="light",sunlight_propagates=true,walkable=false,
+            selection_box={type="fixed",fixed={-.48,-.5,-.48,.48,.5,.48}},
             diggable=false,groups={lc_crop=1,not_in_creative_inventory=1},drop="",
             _lc_crop=key,on_rightclick=harvest,
         })

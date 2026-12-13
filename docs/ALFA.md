@@ -1,4 +1,4 @@
-# Life Craft 0.0.54 — candidata a alfa
+# Life Craft 0.0.55 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -91,3 +91,6 @@ Clique com o botao direito em seu banco para sentar e recuperar 3 de energia a c
 
 ## Animacoes do personagem
 O modelo original tem agora oito ossos articulados e 160 quadros, com joelhos, pose propria para sentar e animacoes para carregar objetos parado ou andando. Recursos selecionados (madeira, pedra, fibras, ervas, carvao, madeira nobre, macas e colheitas) aparecem nas maos sem criar itens adicionais. Acoes bem-sucedidas de ferramentas acionam gestos breves; nao se repetem apenas por segurar o botao. Dormir continua mudando o dia imediatamente e ganha uma transicao visual de 1,2 segundo. Ainda nao ha pose deitada na cama. A 0.0.53 passou 2172 verificacoes no motor e os tres workflows. As poses, encaixes e controles precisam ser avaliados no cliente.
+
+## Visual das plantacoes
+As oito culturas possuem quatro modelos 3D de crescimento cada; plantas secas e macieiras tambem receberam modelos proprios (36 malhas originais no total). Produtos usam icones 24 x 24 com pequenos selos prata/ouro; sementes usam embalagens identificadas por cor. Nomes internos dos blocos e metadados nao mudaram: plantacoes antigas recebem o novo visual automaticamente. Frutos e tuberculos visiveis sao estilizados, sem mudar a forma de colher. Regras de crescimento, rega, estufa, qualidade, precos, experiencia e producao permanecem iguais. A 0.0.54 passou os tres workflows (1149 + 1035 verificacoes). Verifique a aparencia e selecao das plantas no cliente grafico.

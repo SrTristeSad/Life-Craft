@@ -1,5 +1,6 @@
 local L=lifecraft_life
 local F=L.farm_rules
+local V=L.crop_visuals
 local P="lifecraft_life:"
 local W="lifecraft_world:"
 local function tex(a,b)
@@ -60,10 +61,7 @@ end
 -- Loaded sprinklers check frequently; each soil update is idempotent within a day.
 core.register_abm({label="Automatic irrigation",nodenames={"group:lc_sprinkler"},interval=3,chance=1,catch_up=false,action=irrigate})
 core.register_lbm({label="Resume irrigation",name=P.."sprinkler_load",nodenames={"group:lc_sprinkler"},run_at_every_load=true,action=irrigate})
-local bark=tex({116,78,43},{79,53,32})
-local green=tex({79,142,65},{118,172,79})
-local apples=tex({79,142,65},{192,55,45})
-core.register_craftitem(P.."apple",{description="Apple",inventory_image=tex({193,58,48},{237,125,68})})
+core.register_craftitem(P.."apple",{description="Apple",inventory_image=V.icon("apple")})
 local function update_tree(pos)
     local n=core.get_node_or_nil(pos)
     if not n or (n.name~=P.."apple_sapling" and n.name~=P.."apple_tree" and n.name~=P.."apple_tree_ripe") then return end
@@ -92,8 +90,7 @@ for _,key in ipairs({"apple_sapling","apple_tree","apple_tree_ripe"}) do
     local young=key=="apple_sapling"
     core.register_node(P..key,{
         description=young and "Apple sapling" or "Apple tree",
-        drawtype="nodebox",tiles={key=="apple_tree_ripe" and apples or green,bark,green},
-        node_box={type="fixed",fixed=young and {{-0.06,-0.5,-0.06,0.06,0.15,0.06},{-0.2,-0.08,-0.17,0.2,0.2,0.17}} or {{-0.13,-0.5,-0.13,0.13,0.7,0.13},{-0.43,0.22,-0.43,0.43,1.05,0.43},{-0.31,1.05,-0.31,0.31,1.43,0.31}}},
+        drawtype="mesh",mesh=V.mesh(key),tiles={V.texture("apple")},
         selection_box={type="fixed",fixed={-0.45,-0.5,-0.45,0.45,young and 0.3 or 1.45,0.45}},
         paramtype="light",walkable=false,groups={dig_immediate=3,lc_fruit_tree=1,not_in_creative_inventory=1},drop="",
         on_rightclick=tree_click,
@@ -101,7 +98,7 @@ for _,key in ipairs({"apple_sapling","apple_tree","apple_tree_ripe"}) do
     })
 end
 core.register_craftitem(P.."apple_seedling",{
-    description="Apple tree seedling",inventory_image=green,
+    description="Apple tree seedling",inventory_image=V.icon("apple","normal",true),
     on_place=function(stack,p,pointed)
         if not pointed or pointed.type~="node" then return stack end
         local q=pointed.above

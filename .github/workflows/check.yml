@@ -30,3 +30,6 @@ jobs:
 
       - name: Verify generated garden assets
         run: node tools/generate_garden.mjs --check
+
+      - name: Verify generated crop assets
+        run: node tools/generate_crops.mjs --check

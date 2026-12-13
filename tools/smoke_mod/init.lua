@@ -45,6 +45,30 @@ local function registry()
     end
     for _,site in ipairs(lifecraft_world.exploration_sites) do for key in pairs(site.loot) do item(key) end end
     check(core.registered_nodes[W.."water"].pointable,"water must be selectable with a liquid-pointing tool")
+    -- Visual replacements must preserve registered IDs and crop callbacks.
+    local V=L.crop_visuals
+    local icons={}
+    for _,key in ipairs(V.order) do
+        local base=core.registered_items[P..key]
+        check(base and base.inventory_image and not icons[base.inventory_image],"unique harvest icon "..key)
+        icons[base.inventory_image]=true
+        local seed=core.registered_items[P..key.."_seed"]
+        check(seed and seed.inventory_image~=base.inventory_image and type(seed.on_place)=="function","seed visual and callback "..key)
+        local silver=core.registered_items[P..key.."_silver"].inventory_image
+        local gold=core.registered_items[P..key.."_gold"].inventory_image
+        check(silver~=base.inventory_image and gold~=base.inventory_image and silver~=gold,"distinct quality icons "..key)
+        for stage=1,4 do
+            local d=core.registered_nodes[P..key.."_"..stage]
+            check(d and d.drawtype=="mesh" and d.mesh==V.mesh(key,stage),"crop mesh "..key.." stage "..stage)
+            check(d._lc_crop==key and not d.walkable and not d.diggable and d.drop=="" and type(d.on_rightclick)=="function","crop behavior preserved")
+        end
+    end
+    for _,key in ipairs({"apple_sapling","apple_tree","apple_tree_ripe"}) do
+        local d=core.registered_nodes[P..key]
+        check(d and d.drawtype=="mesh" and d.mesh==V.mesh(key) and d.groups.lc_fruit_tree==1
+            and not d.walkable and type(d.on_rightclick)=="function","fruit tree visual and behavior "..key)
+    end
+    check(core.registered_nodes[P.."withered"].drawtype=="mesh" and not core.registered_nodes[P.."withered"].diggable,"withered crop mesh")
     core.log("action","LIFECRAFT_SMOKE registry passed")
 end
 local function farm_cycle()
