@@ -7,7 +7,7 @@ local function camera(p,mode)
  if p.set_camera then p:set_camera({mode=def.mode}) end
 end
 local function apply(p)
- p:set_properties({visual="mesh",mesh="lc_player.b3d",textures={"lc_player.png"},visual_size={x=1,y=1,z=1},eye_height=1.47})
+ p:set_properties({visual="mesh",mesh="lc_player.b3d",textures={L.player_texture(p)},visual_size={x=1,y=1,z=1},eye_height=1.47})
  p:set_local_animation(P.frames.idle,P.frames.walk,P.frames.dig,P.frames.walk_dig,P.speed)
  p:set_animation(P.frames.idle,P.speed,0,true)
  active[p:get_player_name()]="idle"
