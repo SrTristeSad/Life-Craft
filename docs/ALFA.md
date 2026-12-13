@@ -1,4 +1,4 @@
-# Life Craft 0.0.51 — candidata a alfa
+# Life Craft 0.0.52 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -82,3 +82,6 @@ Segure uma peca modular para ver o alvo de colocacao: moldura verde/vermelha, qu
 
 ## Telhados e acabamentos
 Tres novas pecas: telhado inclinado, cumeeira e meia parede de madeira. Os telhados usam modelos OBJ originais com superficies inclinadas e colisao aproximada em degraus. Fabricar 8 kits de acabamento custa 1 madeira, 2 fibras e 1 pedra. Use `/finish natural`, `/finish light`, `/finish dark`, `/finish sage` ou `/finish slate` e aplique o kit numa peca sua. Cada mudanca de acabamento consome um kit; repetir a mesma cor nao consome. As 12 pecas elegiveis (exceto luminaria externa) preservam textura de material, orientacao, dono e metadados. Portoes mantem a cor ao abrir/fechar. Desmontar retorna a peca original sem recuperar o acabamento. As construcoes antigas nao precisam de migracao. Os modelos, as colisoes e a interface precisam ser verificados no cliente grafico.
+
+## Jardim e decoracao externa
+Abra `/garden` ou a aba Garden no menu de fabricacao. Seis novos modelos 3D originais: vaso de terracota, jardineira de madeira, cerca viva, banco, cerca ornamental de ferro e bebedouro decorativo para passaros. Vasos, jardineiras e cercas vivas mudam de paleta conforme a estacao. O inverno usa cores claras e folhagem dessaturada, nao uma simulacao de neve acumulada. A decoracao exige grama natural ou piso proprio, usa a previa e a rotacao existentes, respeita areas reservadas e nao funciona como suporte estrutural. Nenhum plantio produtivo, recompensa, rega ou acabamento de pintura adicional foi introduzido. O banco e o bebedouro nao possuem interacao especial. A 0.0.51 passou todos os tres workflows (1060 + 973 verificacoes no motor). A aparencia dos novos modelos deve ser conferida no cliente grafico.

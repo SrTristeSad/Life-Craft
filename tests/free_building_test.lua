@@ -27,13 +27,13 @@ local seen={}
 for _,r in ipairs(C.list("building")) do
     assert(not seen[r.id]); seen[r.id]=true
     if B.pieces[r.id] then
-        assert(r.category=="building" and r.output==r.id and r.count>=1)
+        assert(r.category==(B.garden[r.id] and "garden" or "building") and r.output==r.id and r.count>=1)
         assert(C.unlocked(r,r.level))
         for _,n in pairs(r.ingredients) do assert(n>=1 and n%1==0) end
     end
 end
-assert(#B.order==13)
+assert(#B.order==19)
 for _,id in ipairs(B.order) do assert(seen[id]) end
 assert(seen.bed and seen.fence and seen.gravel_path and not seen.field_snack)
 assert(#C.list("all")==#C.recipes)
-print("Thirteen construction recipes, reserved plots, support and owner rules passed")
+print("Nineteen construction and garden recipes, reserved plots, support and owner rules passed")

@@ -119,15 +119,15 @@ end
 local pages={}
 local page_size=5
 local function show(p,msg,page,category)
-    category=category=="building" and "building" or "all"
+    category=(category=="building" or category=="garden") and category or "all"
     local recipes=C.list(category)
     local maxpage=math.ceil(#recipes/page_size)
     page=math.max(1,math.min(maxpage,page or 1))
     pages[p:get_player_name()]={page=page,category=category}
     local inv=p:get_inventory()
     local materials=counts(inv)
-    local form={"formspec_version[4]size[12,8.8]label[0.5,0.4;"..(category=="building" and "Farm building" or "Crafting").."]",
-        "button[6.4,0.12;2.1,0.62;all_recipes;All recipes]button[8.8,0.12;2.6,0.62;building_recipes;Building]"}
+    local form={"formspec_version[4]size[12,8.8]label[0.5,0.4;"..(category=="garden" and "Garden decorations" or category=="building" and "Farm building" or "Crafting").."]",
+        "button[4.9,0.12;1.85,0.62;all_recipes;All]button[6.95,0.12;2.2,0.62;building_recipes;Building]button[9.35,0.12;2.1,0.62;garden_recipes;Garden]"}
     for i=(page-1)*page_size+1,math.min(page*page_size,#recipes) do
         local r=C.effective(recipes[i],L.has_profession(p,"fishing","trapper"))
         local y=0.9+((i-1)%page_size)*1.25
@@ -144,6 +144,8 @@ local function show(p,msg,page,category)
     end
     form[#form+1]="button[0.5,7.9;1.8,0.7;prev;Previous]label[2.6,8.25;"..page.." / "..maxpage.."]button[4,7.9;1.8,0.7;next;Next]"
     if msg then form[#form+1]="label[0.5,7.5;"..core.formspec_escape(msg).."]"
+    elseif category=="garden" then
+        form[#form+1]="label[0.5,7.5;Place on grass or your own floor. Plants follow the seasons.]"
     elseif category=="building" then
         form[#form+1]="label[0.5,7.5;/rotate to orient pieces. /finish to select a finishing kit color.]"
     end
@@ -155,8 +157,8 @@ core.register_on_player_receive_fields(function(p,form,fields)
     if form~=formname or fields.quit then return end
     local state=pages[p:get_player_name()]
     if not state then return true end
-    if fields.all_recipes or fields.building_recipes then
-        show(p,nil,1,fields.building_recipes and "building" or "all")
+    if fields.all_recipes or fields.building_recipes or fields.garden_recipes then
+        show(p,nil,1,fields.garden_recipes and "garden" or fields.building_recipes and "building" or "all")
         return true
     end
     local page,category=state.page,state.category
@@ -178,4 +180,10 @@ core.register_chatcommand("build",{description="Open farm construction and furni
     local p=core.get_player_by_name(name)
     if not p then return false,"Player not connected." end
     show(p,nil,1,"building"); return true
+end})
+
+core.register_chatcommand("garden",{description="Open garden decoration recipes",func=function(name)
+    local p=core.get_player_by_name(name)
+    if not p then return false,"Player not connected." end
+    show(p,nil,1,"garden"); return true
 end})

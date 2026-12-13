@@ -27,3 +27,6 @@ jobs:
 
       - name: Verify generated wildlife assets
         run: node tools/generate_wildlife.mjs --check
+
+      - name: Verify generated garden assets
+        run: node tools/generate_garden.mjs --check

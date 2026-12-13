@@ -12,6 +12,7 @@ end
 local function owner(pos,p)
     return near(p,pos) and core.get_meta(pos):get_string("owner")==p:get_player_name()
 end
+L.can_dig_building=owner
 -- Preview and placement share the same read-only validation. Confirming
 -- placement checks the current world again instead of trusting the preview.
 function L.build_rotation(p)
@@ -39,8 +40,8 @@ function L.check_build_placement(stack,p,pointed)
     local a,b=core.get_node_or_nil(pos),core.get_node_or_nil(under)
     if not a or not b or a.name=="ignore" or b.name=="ignore" then return false,"Terrain not loaded." end
     if a.name~="air" then return false,"Target is occupied." end
-    if not B.anchor(M,S,pos,under,b.name,core.get_meta(under):get_string("owner"),p:get_player_name()) then
-        return false,"Requires natural grass or your own support."
+    if not B.piece_anchor(key,M,S,pos,under,b.name,core.get_meta(under):get_string("owner"),p:get_player_name()) then
+        return false,B.garden[key] and "Requires grass or the top of your own floor." or "Requires natural grass or your own support."
     end
     if occupied(pos) then return false,"An entity is in the way." end
     return true,"Ready to place."
@@ -53,8 +54,10 @@ function L.place_building_piece(stack,p,pointed)
     end
     local pos=pointed.above
     local key=stack:get_name():match("^lifecraft_life:(.+)$")
-    core.set_node(pos,{name=P..key,param2=L.build_rotation(p)})
-    if core.get_node(pos).name~=P..key then return stack end
+    local placed=B.garden[key] and B.garden_name(key,L.season()) or key
+    if not placed or not core.registered_nodes[P..placed] then return stack end
+    core.set_node(pos,{name=P..placed,param2=L.build_rotation(p)})
+    if core.get_node(pos).name~=P..placed then return stack end
     core.get_meta(pos):set_string("owner",p:get_player_name())
     stack:take_item(1)
     if L.sound_effect then L.sound_effect(p,key=="build_wall_stone" and "metal" or "wood",.28,pos) end
@@ -174,9 +177,11 @@ local function register(base,finish)
     core.register_node(P..id,def)
 end
 for _,base in ipairs(B.order) do
-    register(base,"natural")
-    if B.finishable(base) then
-        for _,finish in ipairs(B.finishes) do if finish~="natural" then register(base,finish) end end
+    if not B.garden[base] then
+        register(base,"natural")
+        if B.finishable(base) then
+            for _,finish in ipairs(B.finishes) do if finish~="natural" then register(base,finish) end end
+        end
     end
 end
 for _,finish in ipairs(B.finishes) do register(B.open_gate,finish) end

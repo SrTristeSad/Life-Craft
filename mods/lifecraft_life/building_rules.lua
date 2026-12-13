@@ -16,11 +16,37 @@ B.pieces={
     build_roof_ridge={label="Roof ridge",skill="foraging",level=1,count=2,ingredients={wood=2,stone=1},support=true},
     build_half_wall={label="Half-height timber wall",skill="foraging",level=0,count=4,ingredients={wood=2},support=true},
 }
+-- Garden pieces reuse placement and orientation, but are not structural supports.
+B.garden_order={"garden_flowerpot","garden_planter","garden_hedge","garden_bench","garden_fence","garden_birdbath"}
+B.garden={
+    garden_flowerpot={label="Terracotta flower pot",skill="foraging",level=0,count=1,ingredients={stone=3,fiber=2,herb=1},seasonal=true},
+    garden_planter={label="Wooden flower planter",skill="foraging",level=1,count=1,ingredients={wood=6,fiber=3,herb=2},seasonal=true},
+    garden_hedge={label="Decorative hedge",skill="foraging",level=1,count=2,ingredients={fiber=6,wood=2},seasonal=true},
+    garden_bench={label="Garden bench",skill="foraging",level=0,count=1,ingredients={wood=8,stone=2}},
+    garden_fence={label="Ornamental iron fence",skill="mining",level=3,count=4,ingredients={iron_bar=1,stone=2}},
+    garden_birdbath={label="Stone birdbath",skill="mining",level=2,count=1,ingredients={stone=12}},
+}
+for _,id in ipairs(B.garden_order) do
+    B.order[#B.order+1]=id
+    B.pieces[id]=B.garden[id]
+end
+function B.garden_name(id,season)
+    local d=B.garden[id]
+    if not d or type(season)~="number" or season%1~=0 or season<1 or season>4 then return nil end
+    return d.seasonal and season~=1 and id.."_season_"..season or id
+end
+function B.garden_decode(id)
+    if type(id)~="string" then return nil end
+    if B.garden[id] then return id,1 end
+    local base,season=id:match("^(garden_[a-z_]+)_season_([234])$")
+    season=tonumber(season)
+    if base and B.garden_name(base,season)==id then return base,season end
+end
 B.open_gate="build_gate_open"
 B.finishes={"natural","light","dark","sage","slate"}
 B.finish_labels={natural="Natural",light="Pale / whitewashed",dark="Dark",sage="Sage green",slate="Slate blue"}
 function B.finishable(id)
-    return id==B.open_gate or (B.pieces[id]~=nil and id~="build_lamp")
+    return id==B.open_gate or (B.pieces[id]~=nil and not B.garden[id] and id~="build_lamp")
 end
 function B.variant(id,finish)
     if not B.finishable(id) or not B.finish_labels[finish] then return nil end
@@ -59,6 +85,12 @@ function B.anchor(M,S,target,under,name,owner,player)
     return key and B.pieces[key] and B.pieces[key].support and owner==player
         and player~="" and B.site(M,S,under) or false
 end
+function B.piece_anchor(id,M,S,target,under,name,owner,player)
+    if not B.anchor(M,S,target,under,name,owner,player) then return false end
+    if not B.garden[id] then return true end
+    if target.x~=under.x or target.z~=under.z or target.y~=under.y+1 then return false end
+    return name=="lifecraft_world:grass" or B.decode(name:match("^lifecraft_life:(.+)$"))=="build_floor"
+end
 -- Player-specific horizontal orientation, independent of item stacks.
 B.directions={"+Z","+X","-Z","-X"}
 function B.rotation(raw,automatic)
@@ -76,6 +108,6 @@ end
 function B.recipe(id)
     local d=B.pieces[id]
     if not d then return nil end
-    return {id=id,label=d.label,skill=d.skill,level=d.level,output=id,count=d.count,ingredients=d.ingredients,category="building"}
+    return {id=id,label=d.label,skill=d.skill,level=d.level,output=id,count=d.count,ingredients=d.ingredients,category=B.garden[id] and "garden" or "building"}
 end
 return B

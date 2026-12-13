@@ -40,10 +40,13 @@ C.recipes[#C.recipes+1]=B.finish_recipe
 local building_legacy={fence=true,gravel_path=true,torch=true}
 for _,id in ipairs(F.order) do building_legacy[id]=true end
 function C.list(category)
-    if category~="building" then return C.recipes end
+    if category~="building" and category~="garden" then return C.recipes end
     local list={}
     for _,r in ipairs(C.recipes) do
-        if r.category=="building" or building_legacy[r.id] then list[#list+1]=r end
+        if (category=="garden" and r.category=="garden")
+            or (category=="building" and (r.category=="building" or r.category=="garden" or building_legacy[r.id])) then
+            list[#list+1]=r
+        end
     end
     return list
 end

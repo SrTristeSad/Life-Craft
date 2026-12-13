@@ -40,7 +40,7 @@ local function registry()
         for key in pairs(r.ingredients) do item(key) end
     end
     for _,s in pairs(S.stations) do check(core.registered_nodes[W..s.node]~=nil,"unregistered station "..s.node) end
-    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife","build","rotate","buildpreview","finish"}) do
+    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife","build","rotate","buildpreview","finish","garden"}) do
         check(core.registered_chatcommands[name]~=nil,"unregistered command "..name)
     end
     for _,site in ipairs(lifecraft_world.exploration_sites) do for key in pairs(site.loot) do item(key) end end
@@ -187,7 +187,7 @@ end
 -- Locate two original, empty adjacent farm tiles for the building regression.
 local BD=L.building_rules
 local debris=dofile(core.get_modpath("lifecraft_world").."/resources.lua")
-local build_pos,gate_pos
+local build_pos,gate_pos,garden_pos
 for z=38,58 do for x=-72,-55 do
     local a,b={x=x,y=9,z=z},{x=x+1,y=9,z=z}
     if not build_pos and BD.site(M,S,a) and BD.site(M,S,b)
@@ -199,6 +199,14 @@ local function ground(q) return {x=q.x,y=q.y-1,z=q.z} end
 add(ground(build_pos),W.."grass")
 add(ground(gate_pos),W.."grass")
 local build_roof={x=build_floor.x,y=build_floor.y+1,z=build_floor.z}
+for z=build_pos.z-2,build_pos.z+2 do for x=build_pos.x-3,build_pos.x+3 do
+    local q={x=x,y=9,z=z}
+    if not garden_pos and (x~=build_pos.x or z~=build_pos.z) and (x~=gate_pos.x or z~=gate_pos.z)
+        and BD.site(M,S,q) and not debris.at(M,x,z) and (x-build_pos.x)^2+(z-(build_pos.z-2))^2<=16 then garden_pos=q end
+end end
+assert(garden_pos,"No clear garden test area")
+add(ground(garden_pos),W.."grass")
+add(garden_pos,reopening and P..BD.garden_name("garden_flowerpot",L.season()) or "air")
 add(build_pos,reopening and P.."build_wall_wood_finish_sage" or "air")
 add(build_floor,reopening and P.."build_floor_finish_light" or "air")
 add(gate_pos,reopening and P.."build_gate_open_finish_slate" or "air")
@@ -573,8 +581,57 @@ local function finish()
         check(def and def.drawtype=="mesh" and type(def.mesh)=="string" and #def.collision_box.fixed==8,"roof mesh and bounded collision "..id)
     end
     check(builder:get_meta():get_string("lc_build_finish")=="slate","finish preference persisted")
+    -- Place a plant using the existing building validator, then exercise all
+    -- seasonal variants without changing metadata, orientation or inventory.
+    core.load_area(ground(garden_pos),garden_pos)
+    builder_name="lifecraft_builder_test"
+    local pot=P.."garden_flowerpot"
+    local planted=P..BD.garden_name("garden_flowerpot",L.season())
+    if not reopening then
+        local stack=ItemStack(pot.." 2")
+        local ok,reason=L.check_build_placement(stack,builder,point(build_pos,build_roof))
+        check(not ok,"garden placement rejects invalid anchor")
+        bi:set_list("main",{})
+        bi:set_size("main",8)
+        bi:set_stack("main",1,ItemStack(P.."stone 3"))
+        bi:set_stack("main",2,ItemStack(P.."fiber 2"))
+        bi:set_stack("main",3,ItemStack(P.."herb"))
+        check(L.craft_recipe(builder,"garden_flowerpot"):find("Crafted",1,true),"craft flower pot")
+        check(bi:contains_item("main",pot) and not bi:contains_item("main",P.."stone"),"flower pot material cost")
+        local valid=L.check_build_placement(stack,builder,point(ground(garden_pos),garden_pos))
+        check(valid,"garden preview accepts natural grass")
+        stack=core.registered_nodes[pot].on_place(stack,builder,point(ground(garden_pos),garden_pos))
+        check(stack:get_count()==1,"place garden pot")
+        node(garden_pos,planted)
+        local meta=core.get_meta(garden_pos)
+        meta:set_string("garden_test","preserve")
+        for season=1,4 do
+            local target=P..BD.garden_name("garden_flowerpot",season)
+            L.refresh_garden(garden_pos,season)
+            node(garden_pos,target)
+            check(core.get_node(garden_pos).param2==3 and meta:get_string("owner")==builder_name
+                and meta:get_string("garden_test")=="preserve","garden metadata and orientation preserved")
+            check(not L.refresh_garden(garden_pos,season),"unchanged garden season is a no-op")
+            check(core.registered_nodes[target].drop==pot,"seasonal plant returns base item")
+        end
+        L.refresh_garden(garden_pos,L.season())
+        local kit=ItemStack(P.."finish_kit 1")
+        kit=L.finish_building(kit,builder,garden_pos)
+        check(kit:get_count()==1,"garden does not consume finishing kits")
+    end
+    node(garden_pos,planted)
+    check(core.get_meta(garden_pos):get_string("owner")==builder_name and
+        core.get_meta(garden_pos):get_string("garden_test")=="preserve","garden ownership and data survived")
+    local def=core.registered_nodes[planted]
+    check(def.can_dig(garden_pos,builder),"garden owner may dismantle")
+    builder_name="lifecraft_build_stranger"
+    check(not def.can_dig(garden_pos,builder),"foreign garden protected")
+    for _,id in ipairs(BD.garden_order) do
+        local d=core.registered_nodes[P..id]
+        check(d and d.drawtype=="mesh" and d.mesh=="lc_"..id..".obj" and d.drop==P..id,"garden model and drop "..id)
+    end
     core.remove_detached_inventory("lifecraft_build_test")
-    core.log("action","LIFECRAFT_SMOKE custom building placement, crafting, gate and ownership passed")
+    core.log("action","LIFECRAFT_SMOKE custom building, garden placement, seasons and ownership passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()
