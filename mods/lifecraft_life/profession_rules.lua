@@ -3,7 +3,7 @@
 local P={}
 P.trees={
  farming={
-  {id="rancher",name="Rancher",desc="Animal products +20% (future)",children={
+  {id="rancher",name="Rancher",desc="Animal products +20%",children={
    {id="coopmaster",name="Coopmaster",desc="Faster incubation (future)"},
    {id="shepherd",name="Shepherd",desc="Improved animal production (future)"}}},
   {id="tiller",name="Tiller",desc="Crop sale price +10%",children={

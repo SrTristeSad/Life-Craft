@@ -5,7 +5,7 @@ local data={}
 local ids
 local function get_ids()
     local t={air=core.get_content_id("air")}
-    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary","planks","plaster","stone_brick","roof_red","roof_dark","glass","shop_counter","shipping_box","loose_rock","fallen_branch","weeds","wild_herb"}) do
+    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary","planks","plaster","stone_brick","roof_red","roof_dark","glass","shop_counter","shipping_box","livestock_counter","loose_rock","fallen_branch","weeds","wild_herb"}) do
         t[name]=core.get_content_id("lifecraft_world:"..name)
     end
     return t

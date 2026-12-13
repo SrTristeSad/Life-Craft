@@ -1,0 +1,93 @@
+local M=lifecraft_animals
+local A=M.rules
+local prefix="lifecraft_animals:"
+local palettes={
+    chicken={{240,230,204},{207,72,45},{224,165,54},{47,41,36}},
+    cow={{237,224,206},{94,65,49},{183,126,105},{47,41,36}},
+}
+local function texture(kind)
+    local data={}
+    for y=0,7 do for x=0,31 do
+        local c=palettes[kind][math.floor(x/8)+1]
+        data[#data+1]=string.char(c[1],c[2],c[3],255)
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(32,8,table.concat(data)))
+end
+local textures={chicken=texture("chicken"),cow=texture("cow")}
+local function clear(q)
+    local n=core.get_node_or_nil(q)
+    local floor=core.get_node_or_nil({x=q.x,y=q.y-1,z=q.z})
+    return n and floor and n.name=="air" and floor.name=="lifecraft_world:planks"
+end
+for _,species in ipairs(A.order) do
+    local kind=species
+    local cow=kind=="cow"
+    core.register_entity(prefix..kind,{
+        initial_properties={physical=true,collide_with_objects=false,static_save=false,
+            collisionbox=cow and {-0.55,-0.5,-0.4,0.55,0.8,0.4} or {-0.22,-0.5,-0.22,0.22,0.15,0.22},
+            selectionbox=cow and {-0.65,-0.5,-0.5,0.65,0.9,0.5} or {-0.3,-0.5,-0.3,0.3,0.3,0.3},
+            visual="mesh",mesh="lc_"..kind..".obj",textures={textures[kind]},visual_size={x=1,y=1,z=1},pointable=true,
+        },
+        on_activate=function(self,raw)
+            local info=core.deserialize(raw,true)
+            if not info or not info.owner or not info.slot then self.object:remove(); return end
+            self.owner=info.owner
+            self.slot=info.slot
+            self.id=info.owner..":"..kind..":"..info.slot
+            if M.active[self.id] and M.active[self.id]:get_pos() then self.object:remove(); return end
+            M.active[self.id]=self.object
+            self.object:set_acceleration({x=0,y=-9.81,z=0})
+            self.object:set_properties({nametag=A.species[kind].label.." "..info.slot})
+            self.wait=math.random(2,5)
+        end,
+        on_deactivate=function(self)
+            if self.id and M.active[self.id]==self.object then M.active[self.id]=nil end
+        end,
+        on_rightclick=function(self,p)
+            if p and p:is_player() and p:get_player_name()==self.owner then M.show_animal(p,kind,self.slot) end
+        end,
+        on_step=function(self,dt)
+            if not self.owner then return end
+            self.wait=self.wait-dt
+            local pos=self.object:get_pos()
+            if not pos then return end
+            local home=A.position(kind,self.slot)
+            if vector.distance(pos,home)>1.7 then
+                self.object:set_velocity({x=0,y=0,z=0})
+                if clear(home) then self.object:set_pos(home) end
+            elseif self.wait<=0 then
+                self.wait=math.random(2,5)
+                local angle=math.random()*math.pi*2
+                local target={x=home.x+math.cos(angle),y=home.y,z=home.z+math.sin(angle)}
+                if clear(vector.round(target)) then
+                    self.object:set_yaw(angle)
+                    self.object:set_velocity({x=(target.x-pos.x)*0.6,y=0,z=(target.z-pos.z)*0.6})
+                else self.object:set_velocity({x=0,y=0,z=0}) end
+            end
+        end,
+    })
+end
+local elapsed=0
+core.register_globalstep(function(dt)
+    elapsed=elapsed+dt
+    if elapsed<2 then return end
+    elapsed=0
+    local wanted={}
+    for _,p in ipairs(core.get_connected_players()) do
+        local pos=p:get_pos()
+        if pos and vector.distance(pos,{x=-132,y=9,z=62})<50 then
+            for _,a in ipairs(M.load(p)) do
+                local q=A.position(a.kind,a.slot)
+                local id=p:get_player_name()..":"..a.kind..":"..a.slot
+                wanted[id]=true
+                if (not M.active[id] or not M.active[id]:get_pos()) and clear(q) then
+                    M.active[id]=nil
+                    core.add_entity(q,prefix..a.kind,core.serialize({owner=p:get_player_name(),slot=a.slot}))
+                end
+            end
+        end
+    end
+    for id,obj in pairs(M.active) do
+        if not wanted[id] then obj:remove(); M.active[id]=nil end
+    end
+end)

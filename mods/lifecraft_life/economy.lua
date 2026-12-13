@@ -5,6 +5,8 @@ local prefix="lifecraft_life:"
 local formname=prefix.."economy"
 local sessions={}
 local order={"turnip","potato","tomato","pumpkin"}
+local shipping={"turnip","potato","tomato","pumpkin","egg","milk"}
+local labels={egg="Egg",milk="Milk"}
 local function save(p,a)
     p:get_meta():set_string("lc_economy",core.serialize(a))
 end
@@ -20,6 +22,15 @@ local function account(p)
     return a
 end
 function L.gold(p) return account(p).gold end
+function L.pay_gold(p,n)
+    if type(n)~="number" or n<=0 or n~=math.floor(n) then return false end
+    local a=account(p)
+    if a.gold<n then return false end
+    a.gold=a.gold-n
+    save(p,a)
+    if L.refresh_hud then L.refresh_hud(p) end
+    return true
+end
 local function nearby(p,id)
     local station=S.stations[id]
     local pos=p:get_pos()
@@ -34,6 +45,10 @@ local function shop_open()
     return m>=540 and m<1020
 end
 local function sale_price(p,key)
+    if labels[key] then
+        local price=E.prices[key].sale
+        return L.has_profession(p,"farming","rancher") and math.floor(price*120/100) or price
+    end
     return L.profession_rules.crop_price(E.prices[key].sale,L.has_profession(p,"farming","tiller"))
 end
 local function show(p,id,msg)
@@ -41,7 +56,7 @@ local function show(p,id,msg)
     local a=account(p)
     local esc=core.formspec_escape
     local inv=p:get_inventory()
-    local s={"formspec_version[4]size[12,7.6]",
+    local s={"formspec_version[4]size[12,9.3]",
         "label[0.5,0.4;"..(id=="shop" and "General store" or "Shipping box").."]",
         "label[0.5,0.9;Gold: "..a.gold.." | Pending shipment: "..a.pending.."]"}
     if id=="shop" then
@@ -62,22 +77,22 @@ local function show(p,id,msg)
             if row==0 then s[#s+1]="label[0.5,2.1;No seasonal seeds available.]" end
         else s[#s+1]="label[0.5,2.1;The store is closed.]" end
     else
-        s[#s+1]="label[0.5,1.4;Ship harvested crops. Payment arrives tomorrow.]"
-        for i,key in ipairs(order) do
+        s[#s+1]="label[0.5,1.4;Ship crops and animal products. Payment arrives tomorrow.]"
+        for i,key in ipairs(shipping) do
             local y=1.8+(i-1)*0.85
             local count=0
             for _,stack in ipairs(inv:get_list("main") or {}) do
                 if stack:get_name()==prefix..key then count=count+stack:get_count() end
             end
             s[#s+1]="item_image[0.5,"..y..";0.7,0.7;"..prefix..key.."]"
-            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc(L.rules.crops[key].label.." - "..sale_price(p,key).."g | Owned: "..count).."]"
+            s[#s+1]="label[1.4,"..(y+0.3)..";"..esc((labels[key] or L.rules.crops[key].label).." - "..sale_price(p,key).."g | Owned: "..count).."]"
             s[#s+1]="button[7.2,"..y..";1.8,0.7;ship_"..key.."_1;Ship 1]"
             s[#s+1]="button[9.2,"..y..";2,0.7;ship_"..key.."_all;Ship all]"
         end
-        if a.last_sale>0 then s[#s+1]="label[0.5,5.4;Last shipment paid: "..a.last_sale.."g]" end
+        if a.last_sale>0 then s[#s+1]="label[0.5,7.1;Last shipment paid: "..a.last_sale.."g]" end
     end
-    if msg then s[#s+1]="label[0.5,6.1;"..esc(msg).."]" end
-    s[#s+1]="button_exit[9.2,6.6;2,0.75;close;Close]"
+    if msg then s[#s+1]="label[0.5,7.8;"..esc(msg).."]" end
+    s[#s+1]="button_exit[9.2,8.3;2,0.75;close;Close]"
     sessions[p:get_player_name()]=id
     core.show_formspec(p:get_player_name(),formname,table.concat(s))
 end
@@ -90,7 +105,7 @@ core.register_on_player_receive_fields(function(p,name,fields)
     local inv=p:get_inventory()
     local a=account(p)
     local message="Select an item."
-    for _,key in ipairs(order) do
+    for _,key in ipairs(id=="shop" and order or shipping) do
         local count=fields["buy_"..key.."_1"] and 1 or fields["buy_"..key.."_5"] and 5
         if id=="shop" and count then
             local stack=ItemStack(prefix..key.."_seed "..count)

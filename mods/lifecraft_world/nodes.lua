@@ -129,3 +129,13 @@ debris("wild_herb","Wild herb",{{-0.06,-0.5,-0.06,0.06,0.15,0.06},{-0.3,-0.2,-0.
 -- Generated trunks are harvested through the axe, not native block digging.
 core.override_item("lifecraft_world:trunk",{diggable=false})
 core.override_item("lifecraft_world:leaves",{diggable=false})
+
+core.register_node("lifecraft_world:livestock_counter",{
+    description="Animal supplies",drawtype="nodebox",tiles={wood,dark,wood},paramtype="light",
+    node_box={type="fixed",fixed={{-0.45,-0.5,-0.35,0.45,0.2,0.35},{-0.5,0.2,-0.45,0.5,0.4,0.45}}},
+    diggable=false,groups={not_in_creative_inventory=1},
+    on_rightclick=function(pos,node,p,stack)
+        if p and lifecraft_animals then lifecraft_animals.show_shop(p) end
+        return stack
+    end,
+})

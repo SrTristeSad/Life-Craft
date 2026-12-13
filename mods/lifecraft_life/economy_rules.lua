@@ -2,6 +2,7 @@
 local E={starting_gold=500,prices={
     turnip={seed=20,sale=35}, potato={seed=50,sale=80},
     tomato={seed=50,sale=65}, pumpkin={seed=100,sale=320},
+    egg={sale=50}, milk={sale=125},
 }}
 function E.new() return {gold=E.starting_gold,pending=0,due=0,last_sale=0} end
 function E.settle(a,day)
@@ -17,7 +18,7 @@ function E.settle(a,day)
 end
 function E.purchase(a,key,count)
     local price=E.prices[key]
-    if not price or (count~=1 and count~=5) then return false end
+    if not price or not price.seed or (count~=1 and count~=5) then return false end
     local cost=price.seed*count
     if a.gold<cost then return false end
     a.gold=a.gold-cost

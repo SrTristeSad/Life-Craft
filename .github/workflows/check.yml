@@ -14,3 +14,4 @@ jobs:
       - run: lua5.1 tests/skills_test.lua
       - run: lua5.1 tests/professions_test.lua
       - run: lua5.1 tests/npcs_test.lua
+      - run: lua5.1 tests/animals_test.lua

@@ -68,3 +68,9 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - Daily home, work and leisure destinations follow the shared game clock. Nearby NPCs navigate loaded terrain using engine pathfinding; distant NPCs are represented by their schedule and spawn at the appropriate destination when approached. If a path is blocked or unloaded, they wait and retry. No economic simulation or advanced AI yet.
 - Right-click to talk; one friendship gain per day. Hold a crop or resource to give a gift (one per day, two per week, individual likes/dislikes). Friendship is persisted per player, capped at 10 hearts. Open Social via inventory or /social.
 - Mira's shop button opens the existing seed shop when near the counter. Other jobs have dialogue and routines but no service interfaces yet. Run lua5.1 tests/npcs_test.lua for schedule and relationship rules.
+
+## Livestock v1
+- New worlds include a starter coop (southwest farm, -144,53) and barn (-126,59), each with four animal slots per player. Buildings are available immediately for this prototype; construction purchases are future work. Use a new world to obtain the shelters; old terrain is not overwritten.
+- Animal supplies counter (34,9,48) in the general store, 09:00-17:00: chicken 800g, cow 1500g, 10 hay 100g. Each animal is owned and persisted per player. Buy animals and visit their shelter. Right-click your animal to feed one hay, pet, or collect its product.
+- Chickens mature in 3 days, cows in 5. Feeding produces at most one egg/milk on the next eligible day; uncollected products are capped at one. Missed feeding reduces friendship, not animal survival. No automatic feeding, breeding or milk pail yet. Original simple OBJ models wander within their shelter slots; no skeletal animation.
+- Eggs sell for 50g, milk 125g, Rancher adds 20%. Shipping settles the next morning. Collection gives farming XP. Prices and capacities are provisional. Run lua5.1 tests/animals_test.lua.

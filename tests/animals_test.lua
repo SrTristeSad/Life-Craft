@@ -1,0 +1,38 @@
+local A=dofile("mods/lifecraft_animals/rules.lua")
+local S=dofile("mods/lifecraft_world/structures.lua")
+local M=dofile("mods/lifecraft_world/layout.lua")
+local E=dofile("mods/lifecraft_life/economy_rules.lua")
+for _,kind in ipairs(A.order) do
+    local herd={}
+    for i=1,4 do
+        assert(A.slot(herd,kind)==i)
+        local p=A.position(kind,i)
+        assert(M.zone(p.x,p.z)=="farm" and M.height(p.x,p.z)==8)
+        local floor
+        for _,h in ipairs(S.houses) do
+            if S.house_node(h,p.x,8,p.z)=="planks" then floor=true end
+            assert(not S.house_node(h,p.x,9,p.z))
+        end
+        assert(floor)
+        herd[i]=A.new(kind,i,1)
+    end
+    assert(not A.slot(herd,kind))
+end
+local a=A.new("chicken",1,1)
+assert(A.feed(a,1) and not A.feed(a,1))
+assert(A.pet(a,1) and not A.pet(a,1))
+A.advance(a,2); assert(a.ready==0 and a.friendship==20)
+A.feed(a,2); A.advance(a,3); assert(a.ready==0)
+A.feed(a,3); A.advance(a,4); assert(a.ready==1)
+A.advance(a,4); assert(a.ready==1)
+a.ready=0
+A.advance(a,8); assert(a.ready==0 and a.friendship==0)
+local b=A.new("cow",1,1)
+A.advance(b,6); assert(b.ready==0)
+A.feed(b,6); A.advance(b,7); assert(b.ready==1)
+local ledger=E.new()
+assert(not E.purchase(ledger,"egg",1))
+assert(E.ship(ledger,"egg",2,1,60))
+assert(E.ship(ledger,"milk",1,1,150))
+assert(E.settle(ledger,2)==270)
+print("Livestock and shipping rules passed")
