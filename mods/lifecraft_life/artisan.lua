@@ -53,16 +53,34 @@ end
 local function save(meta,job)
     meta:set_string("lc_job",job and core.serialize(job) or "")
 end
+local function read_queue(meta)
+    local head=read(meta)
+    local raw=meta:get_string("lc_queue")
+    local tail=raw~="" and core.deserialize(raw,true) or {}
+    local jobs={}
+    if head then jobs[1]=head end
+    if type(tail)=="table" then
+        for _,job in ipairs(tail) do jobs[#jobs+1]=job end
+    end
+    return jobs
+end
+local function save_queue(meta,jobs)
+    save(meta,jobs[1])
+    local tail={}
+    for j=2,#jobs do tail[#tail+1]=jobs[j] end
+    meta:set_string("lc_queue",#tail>0 and core.serialize(tail) or "")
+end
 local function refresh_machine(pos,key)
     local meta=core.get_meta(pos)
-    local job=read(meta)
-    local state=job and (A.result(key,job,now()) and "Ready" or "Processing") or "Idle"
-    meta:set_string("infotext",A.machines[key].label.." | "..state)
-    if job and state=="Processing" then
+    local jobs=read_queue(meta)
+    local ready,working=A.queue_state(key,jobs,now())
+    local state=working and "Processing" or ready>0 and "Ready" or "Idle"
+    meta:set_string("infotext",A.machines[key].label.." | "..state.." | "..ready.." ready / "..#jobs.." queued")
+    if working then
         core.add_particle({pos={x=pos.x,y=pos.y+0.52,z=pos.z},velocity={x=0,y=0.28,z=0},
             expirationtime=1.2,size=2,texture=texture({"..ss..",".ssss.","ssssss",".ssss.","..ss.."},{s={240,223,166,190}})})
     end
-    return state=="Processing"
+    return working~=nil
 end
 local function access(p,pos)
     if not p or not p:is_player() or not p:get_pos() or vector.distance(p:get_pos(),pos)>4 then return end
@@ -86,36 +104,39 @@ local function show(p,pos,msg)
     local key=access(p,pos)
     if not key then return end
     local def=A.machines[key]
-    local job=read(core.get_meta(pos))
+    local jobs=read_queue(core.get_meta(pos))
     local inv=p:get_inventory()
-    local height=math.max(6.8,2.6+#def.inputs*1.05)
+    local ready,working=A.queue_state(key,jobs,now())
+    local height=10.6
     local form={"formspec_version[4]size[11,"..height.."]label[0.5,0.4;"..def.label.."]"}
-    if job then
-        local out=A.result(key,job,now())
+    form[#form+1]="label[0.5,0.95;Queue: "..#jobs.."/"..A.queue_capacity.." | Ready: "..ready.."]"
+    if working then
+        local progress=A.progress(key,working,now())
+        local recipe=A.recipes[working.input]
+        if recipe then form[#form+1]="label[0.5,1.45;Processing "..A.products[recipe.output].label.." | "..math.max(0,working.finish-now()).." min]" end
+        form[#form+1]="box[0.5,1.8;8,0.3;#333333]"
+        if progress>0 then form[#form+1]="box[0.5,1.8;"..(8*progress)..",0.3;#73ad69]" end
+        form[#form+1]="label[8.8,1.95;"..math.floor(progress*100).."%]"
+    end
+    for j,job in ipairs(jobs) do
         local recipe=A.recipes[job.input]
-        if out then
-            form[#form+1]="item_image[0.5,1.2;1,1;"..P..out.."]label[1.7,1.65;Ready: "..A.products[out].label.."]"
-            form[#form+1]="button[0.5,2.7;3.4,0.75;collect;Collect product]"
-        elseif recipe and type(job.finish)=="number" then
-            form[#form+1]="label[0.5,1.2;Processing "..A.products[recipe.output].label.."]"
-            form[#form+1]="label[0.5,1.8;"..math.max(0,job.finish-now()).." game minutes remaining]"
-            local progress=A.progress(key,job,now())
-            form[#form+1]="box[0.5,2.4;8,0.35;#333333]"
-            if progress>0 then form[#form+1]="box[0.5,2.4;"..(8*progress)..",0.35;#73ad69]" end
-            form[#form+1]="label[8.8,2.55;"..math.floor(progress*100).."%]button[0.5,3;2.6,0.7;refresh;Refresh]"
-        else form[#form+1]="label[0.5,1.2;Invalid saved job.]" end
-    else
-        for i,input in ipairs(def.inputs) do
-            local r=A.recipes[input]
-            local y=1+(i-1)*1.05
-            form[#form+1]="item_image[0.5,"..y..";0.8,0.8;"..P..input.."]"
-            form[#form+1]="label[1.5,"..(y+0.18)..";"..core.formspec_escape(A.products[r.output].label).." | Input: "..count(inv,input).."]"
-            form[#form+1]="label[1.5,"..(y+0.55)..";"..r.minutes.." game minutes]"
-            form[#form+1]="button[7.6,"..y..";2.9,0.75;start_"..input..";Process 1]"
+        local label=recipe and A.products[recipe.output].label or "Unknown job"
+        local status=A.result(key,job,now()) and "ready" or job==working and "processing" or "waiting"
+        form[#form+1]="label[0.5,"..(2.25+(j-1)*0.35)..";"..j..". "..label.." - "..status.."]"
+    end
+    if ready>0 then form[#form+1]="button[7.6,2.3;2.9,0.7;collect;Collect 1]" end
+    form[#form+1]="button[7.6,3.15;2.9,0.7;refresh;Refresh]"
+    for j,input in ipairs(def.inputs) do
+        local recipe=A.recipes[input]
+        local y=4.15+(j-1)*0.92
+        form[#form+1]="item_image[0.5,"..y..";0.7,0.7;"..P..input.."]"
+        form[#form+1]="label[1.4,"..(y+0.2)..";"..A.products[recipe.output].label.." | Input: "..count(inv,input).."]"
+        if #jobs<A.queue_capacity then
+            form[#form+1]="button[7.6,"..y..";2.9,0.7;start_"..input..";Queue 1]"
         end
     end
-    if msg then form[#form+1]="label[0.5,"..(height-1.25)..";"..core.formspec_escape(msg).."]" end
-    form[#form+1]="button_exit[7.6,"..(height-0.8)..";2.9,0.7;close;Close]"
+    if msg then form[#form+1]="label[0.5,9.25;"..core.formspec_escape(msg).."]" end
+    form[#form+1]="button_exit[7.6,9.65;2.9,0.7;close;Close]"
     sessions[p:get_player_name()]={pos=vector.new(pos),key=key}
     core.show_formspec(p:get_player_name(),formname,table.concat(form))
 end
@@ -136,7 +157,7 @@ for _,machine in ipairs(A.machine_order) do
             if p then core.get_meta(pos):set_string("owner",p:get_player_name()) end
             refresh_machine(pos,key)
         end,
-        can_dig=function(pos,p) return access(p,pos)==key and not read(core.get_meta(pos)) end,
+        can_dig=function(pos,p) return access(p,pos)==key and #read_queue(core.get_meta(pos))==0 end,
         on_rightclick=function(pos,node,p,stack) show(p,pos); return stack end,
     })
 end
@@ -146,7 +167,8 @@ core.register_on_player_receive_fields(function(p,form,fields)
     local s=sessions[name]
     if fields.quit or not s or access(p,s.pos)~=s.key then sessions[name]=nil; return true end
     local meta=core.get_meta(s.pos)
-    local job=read(meta)
+    local jobs=read_queue(meta)
+    local job=jobs[1]
     local inv=p:get_inventory()
     local msg="Choose a recipe."
     if job and fields.collect then
@@ -155,21 +177,20 @@ core.register_on_player_receive_fields(function(p,form,fields)
         elseif not inv:room_for_item("main",P..out) then msg="Inventory full."
         else
             local leftover=inv:add_item("main",P..out)
-            if leftover:is_empty() then save(meta,nil); L.add_xp(p,"farming",5); msg="Product collected."
+            if leftover:is_empty() then table.remove(jobs,1); save_queue(meta,jobs); L.add_xp(p,"farming",5); msg="Product collected."
             else msg="Inventory full." end
         end
-    elseif not job then
+    elseif #jobs<A.queue_capacity then
         for _,input in ipairs(A.machines[s.key].inputs) do
             if fields["start_"..input] then
-                local new=A.start(s.key,input,now())
-                if new and count(inv,input)>0 then
+                if count(inv,input)>0 and A.enqueue(s.key,jobs,input,now()) then
                     local source=P..input
                     if not inv:contains_item("main",source) then
                         source=P..input.."_silver"
                         if not inv:contains_item("main",source) then source=P..input.."_gold" end
                     end
                     local removed=inv:remove_item("main",source)
-                    if removed:get_count()==1 then save(meta,new); msg="Processing started."
+                    if removed:get_count()==1 then save_queue(meta,jobs); msg="Added to production queue."
                     else msg="Missing ingredient." end
                 else msg="Missing ingredient." end
                 break

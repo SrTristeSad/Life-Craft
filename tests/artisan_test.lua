@@ -38,3 +38,15 @@ for _,key in ipairs(A.machine_order) do
     local f=assert(io.open("mods/lifecraft_life/models/lc_artisan_"..key..".obj","r"))
     local data=f:read("*a"); f:close(); assert(data:find("\nv ") and data:find("\nf "))
 end
+
+local jobs={}
+for j=1,5 do assert(A.enqueue("cheese_press",jobs,j%2==0 and "goat_milk" or "milk",100)) end
+assert(not A.enqueue("cheese_press",jobs,"milk",100))
+assert(jobs[1].finish==300 and jobs[5].finish==1100)
+local ready,working=A.queue_state("cheese_press",jobs,500)
+assert(ready==2 and working==jobs[3])
+table.remove(jobs,1)
+assert(A.enqueue("cheese_press",jobs,"milk",1400))
+assert(jobs[5].finish==1600)
+assert(A.queue_state("cheese_press",jobs,1600)==5)
+assert(not A.enqueue("loom",{},"milk",100))

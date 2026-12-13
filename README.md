@@ -320,3 +320,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.67 - artisan machine visual overhaul
 - Six original palette-mapped low-poly machine meshes replace generic nodeboxes. Existing node identities, collision shapes, recipe costs and job metadata are retained. New placement follows player orientation. Processing progress is shown in the machine panel, with a manual refresh button, persistent status infotext and periodic cosmetic particles while loaded. An LBM resumes indicators on load. Processing is still time-based, not dependent on node timers. New tests cover progress and mesh presence; client rendering and CI remain unverified.
+
+## 0.0.68 - artisan production queues
+- All three 0.0.67 workflows passed. Each existing machine accepts five sequential jobs including uncollected products. Inputs are consumed on enqueue; jobs finish according to game time even when earlier outputs await collection. The panel lists waiting, processing and ready jobs, with one-at-a-time collection. Existing lc_job metadata is retained as the first job and extra jobs use lc_queue. Recipe costs, output and duration remain unchanged. Busy machines cannot be dismantled. Queue capacity is provisional; no cancellation or automatic collection. New CI and graphical validation pending.

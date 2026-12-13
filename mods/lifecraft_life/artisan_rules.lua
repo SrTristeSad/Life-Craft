@@ -59,4 +59,23 @@ function A.result(machine,job,stamp)
     local r=A.recipes[job.input]
     if r and r.machine==machine and stamp>=job.finish then return r.output end
 end
+A.queue_capacity=5
+-- The head retains the legacy lc_job format. Completed products occupy
+-- a slot until collected; following jobs run on their original schedule.
+function A.enqueue(machine,jobs,input,stamp)
+    if #jobs>=A.queue_capacity then return false end
+    local tail=jobs[#jobs]
+    local job=A.start(machine,input,tail and math.max(stamp,tail.finish) or stamp)
+    if not job then return false end
+    jobs[#jobs+1]=job
+    return true
+end
+function A.queue_state(machine,jobs,stamp)
+    local ready,working=0,nil
+    for _,job in ipairs(jobs) do
+        if A.result(machine,job,stamp) then ready=ready+1
+        elseif not working then working=job end
+    end
+    return ready,working
+end
 return A
