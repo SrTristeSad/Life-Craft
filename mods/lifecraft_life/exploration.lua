@@ -43,6 +43,7 @@ local function show(p,page)
     local esc=core.formspec_escape
     local f={"formspec_version[4]size[13,11]",
         "label[0.5,0.4;Exploration journal]",
+        "button[9.35,0.2;3.15,0.65;wildlife;Wildlife]",
         "label[0.5,0.95;Discovered: "..found.."/"..#sites.." | Recovered: "..claimed.."/"..#sites.."]"}
     for i=(page-1)*6+1,math.min(page*6,#sites) do
         local s=sites[i]
@@ -72,6 +73,7 @@ core.register_on_player_receive_fields(function(p,name,fields)
     if name~=form then return end
     if fields.quit then return true end
     if fields.map then L.open_map(p); return true end
+    if fields.wildlife and L.open_wildlife then L.open_wildlife(p); return true end
     for page=1,math.ceil(#sites/6) do
         if fields["page_"..page] then show(p,page); return true end
     end

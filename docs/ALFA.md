@@ -1,4 +1,4 @@
-# Life Craft 0.0.46 — candidata a alfa
+# Life Craft 0.0.47 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -67,3 +67,6 @@ A ruina de pedra nos campos e a gruta na encosta leste da montanha sao dois novo
 
 ## Regressao de persistencia (0.0.45)
 Os testes Lua e Windows passaram e a primeira abertura do motor concluiu 790 verificacoes. Na segunda abertura, a verificacao dos baus e da gruta passou, mas a comparacao do saldo da fazenda falhou. O teste agora recarrega explicitamente os blocos ja gerados antes de acessar os metadados e compara os campos brutos da conta salva, antes de chamar o codigo que poderia inicializar uma nova conta. Nenhum formato de save ou valor de recompensa mudou. A nova execucao precisa confirmar a correcao; a falha anterior nao comprova perda de saves de jogadores reais.
+
+## Fauna selvagem
+Coelhos nos campos, cervos nas florestas e raposas em campos/florestas, com habitats deterministicos e populacao ativa limitada a 12 entidades. Os animais alternam descanso, caminhada e fuga conforme proximidade, horario e clima. As raposas aparecem principalmente ao anoitecer e de madrugada. Agache-se e olhe para um animal a ate 12 blocos, sem obstaculos, para registrar sua primeira observacao. Abra `/wildlife` ou o botao Wildlife do diario de exploracao. Nao ha caca, combate, reproducao ou recompensas monetarias; os animais nao destroem plantacoes. Os modelos B3D originais incluem animacoes de descanso, caminhada e corrida, mas a reproducao visual e o deslocamento precisam de teste no cliente. A geracao de habitats nao modifica o terreno antigo.

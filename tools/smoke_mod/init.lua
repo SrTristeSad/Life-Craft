@@ -38,7 +38,7 @@ local function registry()
         for key in pairs(r.ingredients) do item(key) end
     end
     for _,s in pairs(S.stations) do check(core.registered_nodes[W..s.node]~=nil,"unregistered station "..s.node) end
-    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore"}) do
+    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife"}) do
         check(core.registered_chatcommands[name]~=nil,"unregistered command "..name)
     end
     for _,site in ipairs(lifecraft_world.exploration_sites) do for key in pairs(site.loot) do item(key) end end
@@ -181,6 +181,15 @@ add(lake,W.."water")
 local N=lifecraft_npcs
 for _,site in ipairs(lifecraft_world.caches) do
     for _,d in ipairs(site.fixtures) do add(d,W..d.node) end
+end
+local wildlife_sites={}
+for _,s in ipairs(L.wildlife.sites) do
+    if not wildlife_sites[s.kind] then
+        wildlife_sites[s.kind]=s
+        add(s.pos,"air")
+        add({x=s.pos.x,y=s.pos.y-1,z=s.pos.z},W.."grass")
+        add({x=s.pos.x,y=s.pos.y+1,z=s.pos.z},"air")
+    end
 end
 local landmarks=lifecraft_world.landmarks
 local ruin,grotto=landmarks[1],landmarks[2]
@@ -342,6 +351,33 @@ local function finish()
     check(L.gold(explorer)==E.starting_gold+grotto.gold,"single grotto payout")
     core.remove_detached_inventory("lifecraft_grotto_test")
     core.log("action","LIFECRAFT_SMOKE ruins and walkable grotto passed")
+    -- Real engine entities; no claim of client animation playback.
+    core.load_area(grotto.pos,grotto.pos)
+    local wm=core.get_meta(grotto.pos)
+    local observer={}
+    function observer:get_player_name() return "lifecraft_wildlife_test" end
+    function observer:get_meta() return wm end
+    for _,kind in ipairs(L.wildlife.rules.order) do
+        local s=wildlife_sites[kind]
+        check(s~=nil,"habitat exists "..kind)
+        core.load_area({x=s.pos.x,y=s.pos.y-1,z=s.pos.z},{x=s.pos.x,y=s.pos.y+1,z=s.pos.z})
+        check(L.wildlife.clear(kind,s.pos),"wildlife habitat has safe ground "..kind)
+        local obj=core.add_entity(s.pos,P.."wild_"..kind,s.id)
+        check(obj and obj:get_pos() and L.wildlife.active[s.id]==obj,"spawn wildlife "..kind)
+        local ent=obj:get_luaentity()
+        check(ent and ent.kind==kind,"wildlife identity "..kind)
+        check(obj:get_properties().mesh=="lc_"..kind..".b3d","wildlife animated mesh "..kind)
+        local frame=obj:get_animation()
+        check(frame and frame.x==1 and frame.y==20,"wildlife idle frames "..kind)
+        local duplicate=core.add_entity(s.pos,P.."wild_"..kind,s.id)
+        check(L.wildlife.active[s.id]==obj,"prevent duplicate wildlife")
+        if duplicate and duplicate:get_pos() and duplicate~=obj then duplicate:remove() end
+        obj:remove()
+        local zone=M.zone(s.pos.x,s.pos.z)
+        if not reopening then check(L.record_wildlife(observer,kind,L.day(),zone),"record first sighting "..kind) end
+        check(not L.record_wildlife(observer,kind,L.day(),zone),"persistent sighting remains unique "..kind)
+    end
+    core.log("action","LIFECRAFT_SMOKE wildlife entities and journal passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()

@@ -24,3 +24,6 @@ jobs:
 
       - name: Verify generated villager assets
         run: node tools/generate_villagers.mjs --check
+
+      - name: Verify generated wildlife assets
+        run: node tools/generate_wildlife.mjs --check
