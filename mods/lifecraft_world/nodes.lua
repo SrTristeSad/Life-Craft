@@ -369,3 +369,23 @@ core.register_node("lifecraft_world:cache_marker",{
         {-0.16,0.34,-0.13,0.22,0.55,0.16},
     }},
 })
+
+-- Ancient masonry and natural cave floor use original procedural textures.
+core.register_node("lifecraft_world:ruin_stone",{
+    description="Weathered ruin masonry",tiles={tex("#90978A","#657360",96)},
+    groups={not_in_creative_inventory=1},diggable=false,drop="",
+})
+core.register_node("lifecraft_world:cave_floor",{
+    description="Natural cave stone",tiles={tex("#777E83","#626A70",97)},
+    groups={not_in_creative_inventory=1},diggable=false,drop="",
+})
+core.register_node("lifecraft_world:cave_crystal",{
+    description="Glowing cave crystals",drawtype="nodebox",
+    tiles={tex("#85B1B4","#B6D9D3",98)},paramtype="light",light_source=10,
+    groups={not_in_creative_inventory=1},diggable=false,drop="",walkable=false,
+    node_box={type="fixed",fixed={
+        {-0.22,-0.5,-0.22,0.02,0.27,0.02},
+        {0.07,-0.5,-0.08,0.30,0.08,0.15},
+        {-0.08,-0.5,0.10,0.12,0.16,0.32},
+    }},
+})

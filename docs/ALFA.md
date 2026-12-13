@@ -1,4 +1,4 @@
-# Life Craft 0.0.44 — candidata a alfa
+# Life Craft 0.0.45 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -61,3 +61,6 @@ As quatro datas e contribuicoes originais permanecem. Durante o evento, das 10h 
 
 ## Exploracao
 Abra o diario pelo mapa regional ou `/explore`. Seis esconderijos de superficie contem baus e pares de pedras antigas nas regioes de campo, floresta oeste/norte, margem do lago, praia e montanha. Pistas nao revelam coordenadas antes de descobrir o bau. Cada jogador pode resgatar o conteudo uma vez por esconderijo, recebendo materiais, 100 a 250 G e 20 XP de coleta. O bau permanece para outros jogadores. Se nao houver espaco, a descoberta fica registrada, mas nenhuma recompensa e entregue ate liberar espaco. Os pontos sao deterministicos e inseridos em mundos existentes apenas sobre terreno original livre. Nao foram criadas novas cavernas ou regioes subterraneas. Todos os tres workflows da 0.0.43 passaram.
+
+## Ruinas e gruta
+A ruina de pedra nos campos e a gruta na encosta leste da montanha sao dois novos pontos de interesse com tesouros unicos. A gruta possui entrada fisica, corredor de tres blocos de largura e tres de altura, degraus de um bloco e camara de 7 x 6 blocos com teto natural e cristais luminosos. Entre e saia pelo mesmo caminho, subindo os degraus. Nao ha teletransporte nem inimigos novos. Os dois tesouros somam 460 G, materiais e 40 XP de coleta; artefatos e gemas sao registrados no museu. O diario tem duas paginas, mantendo as seis descobertas anteriores. **Use um mundo novo para testar a geometria completa.** A nova geracao nao escava blocos de mapa ja existentes e nao ha migracao automatica da ruina ou da gruta em areas antigas. Em um mundo parcialmente explorado, a geometria pode ficar incompleta na fronteira entre blocos antigos e novos. Faca backup antes de atualizar. Os tres workflows da 0.0.44 passaram.

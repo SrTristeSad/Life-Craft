@@ -1,5 +1,5 @@
 local L=lifecraft_life
-local sites=lifecraft_world.caches
+local sites=lifecraft_world.exploration_sites or lifecraft_world.caches
 local X=dofile(core.get_modpath("lifecraft_life").."/exploration_rules.lua")
 local form="lifecraft_life:exploration"
 local function load(p)
@@ -29,24 +29,33 @@ function L.claim_cache(p,pos)
     save(p,state)
     L.reward_gold(p,site.gold)
     L.add_xp(p,"foraging",20)
+    if L.discover_museum then
+        for key in pairs(site.loot) do L.discover_museum(p,key) end
+    end
     if L.sound_effect then L.sound_effect(p,"wood",0.5,pos) end
     return site.label.." recovered! +"..site.gold.." G, supplies and 20 foraging XP."
 end
-local function show(p)
+local function show(p,page)
+    local pages=math.max(1,math.ceil(#sites/6))
+    page=math.max(1,math.min(pages,tonumber(page) or 1))
     local state=load(p)
     local found,claimed=X.count(state,sites)
     local esc=core.formspec_escape
     local f={"formspec_version[4]size[13,11]",
         "label[0.5,0.4;Exploration journal]",
         "label[0.5,0.95;Discovered: "..found.."/"..#sites.." | Recovered: "..claimed.."/"..#sites.."]"}
-    for i,s in ipairs(sites) do
-        local y=1.55+(i-1)*1.36
+    for i=(page-1)*6+1,math.min(page*6,#sites) do
+        local s=sites[i]
+        local y=1.55+((i-1)%6)*1.36
         local status=state[s.id]=="claimed" and "Recovered" or state[s.id]=="found" and "Discovered" or "Unknown"
         f[#f+1]="label[0.5,"..y..";"..esc(s.label.." | "..status).."]"
         local detail=state[s.id] and ("X: "..s.pos.x.."  Z: "..s.pos.z.." | "..s.gold.." G + supplies") or s.clue
         f[#f+1]="textarea[0.55,"..(y+0.35)..";12,0.91;;;"..esc(detail).."]"
     end
     f[#f+1]="button[0.5,10.05;3,0.65;map;Regional map]"
+    f[#f+1]="label[5.4,10.36;Page "..page.."/"..pages.."]"
+    if page>1 then f[#f+1]="button[3.65,10.05;1.5,0.65;page_"..(page-1)..";Prev]" end
+    if page<pages then f[#f+1]="button[7.55,10.05;1.5,0.65;page_"..(page+1)..";Next]" end
     f[#f+1]="button_exit[9.5,10.05;3,0.65;close;Close]"
     core.show_formspec(p:get_player_name(),form,table.concat(f))
 end
@@ -61,6 +70,10 @@ core.register_chatcommand("explore",{
 })
 core.register_on_player_receive_fields(function(p,name,fields)
     if name~=form then return end
-    if not fields.quit and fields.map then L.open_map(p) end
+    if fields.quit then return true end
+    if fields.map then L.open_map(p); return true end
+    for page=1,math.ceil(#sites/6) do
+        if fields["page_"..page] then show(p,page); return true end
+    end
     return true
 end)

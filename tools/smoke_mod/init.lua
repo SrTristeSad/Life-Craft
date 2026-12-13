@@ -41,7 +41,7 @@ local function registry()
     for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore"}) do
         check(core.registered_chatcommands[name]~=nil,"unregistered command "..name)
     end
-    for _,site in ipairs(lifecraft_world.caches) do for key in pairs(site.loot) do item(key) end end
+    for _,site in ipairs(lifecraft_world.exploration_sites) do for key in pairs(site.loot) do item(key) end end
     check(core.registered_nodes[W.."water"].pointable,"water must be selectable with a liquid-pointing tool")
     core.log("action","LIFECRAFT_SMOKE registry passed")
 end
@@ -176,6 +176,22 @@ local N=lifecraft_npcs
 for _,site in ipairs(lifecraft_world.caches) do
     for _,d in ipairs(site.fixtures) do add(d,W..d.node) end
 end
+local landmarks=lifecraft_world.landmarks
+local ruin,grotto=landmarks[1],landmarks[2]
+add(ruin.entrance,"air")
+add(ruin.pos,W.."exploration_cache")
+add(ruin.cells[1],W..ruin.cells[1].node)
+add(grotto.approach,"air")
+for i=1,#grotto.walk,3 do
+    local q=grotto.walk[i]
+    add(q,"air")
+    add({x=q.x,y=q.y-1,z=q.z},W.."cave_floor")
+    add({x=q.x,y=q.y+2,z=q.z},"air")
+end
+add(grotto.chamber,"air")
+add(grotto.pos,W.."exploration_cache")
+add({x=grotto.chamber.x,y=grotto.floor_y+4,z=grotto.chamber.z},W.."stone")
+add({x=grotto.entrance.x-3,y=grotto.floor_y+2,z=grotto.entrance.z+11},W.."cave_crystal")
 for _,slot in ipairs(N.festival_rules.slots) do add(slot,"air") end
 for _,id in ipairs(N.rules.order) do
     local v=N.rules.villagers[id]
@@ -289,6 +305,33 @@ local function finish()
     check(lifecraft_world.install_cache_fixture(marker),"cache migration restores empty marker")
     node(marker,W..marker.node)
     core.log("action","LIFECRAFT_SMOKE exploration caches, loot and persistence passed")
+    -- The grotto is a physical passage, not a teleport destination. Check
+    -- all walkable centerline cells, including the return route uphill.
+    for _,q in ipairs(grotto.walk) do
+        core.load_area({x=q.x,y=q.y-1,z=q.z},{x=q.x,y=q.y+2,z=q.z})
+        node(q,"air")
+        node({x=q.x,y=q.y-1,z=q.z},W.."cave_floor")
+        node({x=q.x,y=q.y+1,z=q.z},"air")
+    end
+    local cavern_inventory=core.create_detached_inventory("lifecraft_grotto_test",{})
+    cavern_inventory:set_size("main",8)
+    local cm=core.get_meta(grotto.pos)
+    local explorer={}
+    function explorer:is_player() return true end
+    function explorer:get_player_name() return "lifecraft_grotto_test" end
+    function explorer:get_pos() return grotto.walk[#grotto.walk] end
+    function explorer:get_inventory() return cavern_inventory end
+    function explorer:get_meta() return cm end
+    if not reopening then
+        check(L.claim_cache(explorer,grotto.pos):find("recovered",1,true),"grotto treasure recovered")
+        check(cavern_inventory:contains_item("main",P.."amethyst"),"grotto gem received")
+        local museum=core.deserialize(cm:get_string("lc_museum"),true)
+        check(museum and museum.found.amethyst,"grotto gem registered in museum")
+    end
+    check(L.claim_cache(explorer,grotto.pos):find("already",1,true),"grotto claim persistent")
+    check(L.gold(explorer)==E.starting_gold+grotto.gold,"single grotto payout")
+    core.remove_detached_inventory("lifecraft_grotto_test")
+    core.log("action","LIFECRAFT_SMOKE ruins and walkable grotto passed")
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()
     check(hit and hit.type=="node" and core.get_item_group(core.get_node(hit.under).name,"water")>0,"liquid raycast")

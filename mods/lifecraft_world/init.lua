@@ -166,3 +166,15 @@ core.register_globalstep(function(dt)
         end
     end
 end)
+
+local B=dofile(path.."/landmark_layout.lua")
+lifecraft_world.landmarks=B.layout(M)
+-- Do not append to the existing surface cache migration list: these features
+-- require coherent new terrain, and old generated mapblocks must remain intact.
+lifecraft_world.exploration_sites={}
+for _,site in ipairs(lifecraft_world.caches) do
+    lifecraft_world.exploration_sites[#lifecraft_world.exploration_sites+1]=site
+end
+for _,site in ipairs(lifecraft_world.landmarks) do
+    lifecraft_world.exploration_sites[#lifecraft_world.exploration_sites+1]=site
+end
