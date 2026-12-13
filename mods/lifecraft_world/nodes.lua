@@ -234,3 +234,18 @@ core.register_node("lifecraft_world:community_counter",{
   return stack
  end,
 })
+
+core.register_node("lifecraft_world:museum_counter",{
+ description="Museum donation desk",drawtype="nodebox",tiles={wood,dark,wood},
+ node_box={type="fixed",fixed={{-0.45,-0.5,-0.38,0.45,0.2,0.38},{-0.5,0.2,-0.46,0.5,0.35,0.46}}},
+ paramtype="light",diggable=false,groups={not_in_creative_inventory=1},
+ on_rightclick=function(pos,node,p,stack)
+  if p and lifecraft_life and lifecraft_life.open_museum then lifecraft_life.open_museum(p) end
+  return stack
+ end,
+})
+core.register_node("lifecraft_world:artifact_spot",{
+ description="Artifact spot (use hoe)",drawtype="nodebox",tiles={tex("#9F784F","#D4B68B",53)},
+ node_box={type="fixed",fixed={{-0.36,-0.5,-0.28,0.36,-0.38,0.28},{-0.18,-0.38,-0.16,0.18,-0.27,0.16}}},
+ paramtype="light",walkable=false,diggable=false,groups={not_in_creative_inventory=1},
+})

@@ -16,6 +16,6 @@ function W.waters(day)
     local kind=W.kind(day)
     return kind=="rain" or kind=="storm"
 end
-W.delays={wild_herb=3,weeds=3,fallen_branch=5,loose_rock=7,tree=14,mine=3}
+W.delays={artifact_spot=7,wild_herb=3,weeds=3,fallen_branch=5,loose_rock=7,tree=14,mine=3}
 function W.due(kind,day) return day+assert(W.delays[kind]) end
 return W

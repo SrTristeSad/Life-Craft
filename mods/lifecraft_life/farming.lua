@@ -194,6 +194,7 @@ core.register_lbm({label="Load farm progress",name=prefix.."daily_load",nodename
 local function hoe(stack,p,pointed)
     if not pointed or pointed.type~="node" then return stack end
     local pos=pointed.under
+    if core.get_node(pos).name=="lifecraft_world:artifact_spot" and L.excavate then L.excavate(p,pos); return stack end
     if not allowed(pos,p) or not farm(pos) then return stack end
     local n=core.get_node(pos).name
     if (n=="lifecraft_world:grass" or n=="lifecraft_world:dirt") and core.get_node(above(pos)).name=="air" and L.spend(p,L.tool_cost(p,"farming",2,stack)) then

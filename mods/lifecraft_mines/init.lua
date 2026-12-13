@@ -99,11 +99,12 @@ function A.mine(p,pos,name)
     inv:add_item("main",stack)
     local function bonus(key)
         if not key then return end
-        if inv:room_for_item("main",P..key) then inv:add_item("main",P..key)
+        if inv:room_for_item("main",P..key) then inv:add_item("main",P..key); if L.discover_museum then L.discover_museum(p,key) end
         else core.add_item(pos,P..key) end
     end
     bonus(R.gem(M.level_at(pos),math.random(),L.has_profession(p,"mining","geologist")))
     if R.geode(math.random(),L.has_profession(p,"mining","excavator")) then bonus("geode") end
+    if L.find_artifact then L.find_artifact(p,"mine",pos) end
     core.remove_node(pos)
     if L.schedule_renewal then L.schedule_renewal("mine",pos,p:get_player_name(),name) end
     L.add_xp(p,"mining",ore.xp)

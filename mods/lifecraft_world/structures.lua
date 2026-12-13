@@ -1,7 +1,7 @@
 -- Declarative landmarks. Footprints include walls, not roof overhang.
 -- All doors face south (toward the street), and have no blocking node yet.
 local S={}
-S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"},carpenter={x=125,y=9,z=53,node="carpenter_counter"},restaurant={x=110,y=9,z=50,node="restaurant_counter"},noticeboard={x=78,y=9,z=62,node="noticeboard"},community={x=55,y=9,z=65,node="community_counter"}}
+S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"},carpenter={x=125,y=9,z=53,node="carpenter_counter"},restaurant={x=110,y=9,z=50,node="restaurant_counter"},noticeboard={x=78,y=9,z=62,node="noticeboard"},community={x=55,y=9,z=65,node="community_counter"},museum={x=26,y=9,z=64,node="museum_counter"}}
 S.houses={
     {id="coop",purchased=true,x=-144,z=53,w=11,d=11,wall="planks",roof="roof_red"},
     {id="barn",purchased=true,x=-126,z=59,w=15,d=13,wall="planks",roof="roof_dark"},
@@ -11,6 +11,7 @@ S.houses={
     {id="clinic",x=80,z=41,w=12,d=10,wall="plaster",roof="roof_dark"},
     {id="inn",x=101,z=41,w=15,d=12,wall="planks",roof="roof_red"},
     {id="carpentry",x=118,z=45,w=13,d=11,wall="planks",roof="roof_dark"},
+    {id="museum",x=19,z=58,w=15,d=12,wall="stone_brick",roof="roof_dark"},
     {id="community_center",x=48,z=58,w=15,d=12,wall="plaster",roof="roof_dark"},
     {id="home_west",x=36,z=80,w=11,d=7,wall="planks",roof="roof_dark"},
     {id="home_east",x=88,z=80,w=11,d=7,wall="plaster",roof="roof_red"},

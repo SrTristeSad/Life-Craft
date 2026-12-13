@@ -50,6 +50,7 @@ local function collect(p,pos,expected,item,count,skill,xp,cost)
     if reward(p,item,count,skill,xp,cost) then
         core.remove_node(pos)
         if L.schedule_renewal then L.schedule_renewal(expected,pos,p:get_player_name()) end
+        if L.find_artifact and M.zone(pos.x,pos.z)~="farm" then L.find_artifact(p,"gather",pos) end
     end
 end
 function L.gather_herb(p,pos)

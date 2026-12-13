@@ -13,6 +13,7 @@ function D.at(M,x,z)
         if M.tree(x+dx,z+dz) then return end
     end end
     local t=M.hash(gx-137,gz+61)
+    if zone~="farm" and t<0.08 then return "artifact_spot" end
     if t<0.30 then return "loose_rock"
     elseif t<0.60 then return "fallen_branch"
     elseif t<0.90 or zone=="farm" then return "weeds"

@@ -78,6 +78,7 @@ local function landed(p,s)
         local treasure=ItemStack(P..key.." "..count)
         if inv:room_for_item("main",treasure) then inv:add_item("main",treasure); message(p,"Found treasure: "..count.." "..key..".") end
     end
+    if L.find_artifact then L.find_artifact(p,"fish",p:get_pos()) end
     clear(p,"Caught "..fish.label.."! +"..fish.xp.." fishing XP.")
 end
 local function use(stack,p,pointed)
