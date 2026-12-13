@@ -15,6 +15,7 @@ local function get_ids()
         t[name]=core.get_content_id("lifecraft_world:"..name)
     end
     for _,d in ipairs(V.decor) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
+    for _,d in ipairs(S.interiors) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
     return t
 end
 core.register_on_generated(function(vm,minp,maxp)

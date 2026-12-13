@@ -1,4 +1,4 @@
-# Life Craft 0.0.39 — candidata a alfa
+# Life Craft 0.0.40 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -46,3 +46,6 @@ Os cinco moradores agora alternam passeios em dias pares e impares, antecipam o 
 
 ## Animacoes e encontros dos moradores
 Os cinco modelos OBJ originais sao preservados como fonte editavel e convertidos em B3D articulado, com animacoes de descanso, caminhada, trabalho e conversa. Os movimentos de trabalho variam por profissao. Moradores presentes e em lazer podem conversar por cinco segundos se estiverem proximos e sem parede entre eles; cada dupla registra no maximo um encontro por dia. Conversar com o jogador tem prioridade. Nao ha economia autonoma nem mudanca de amizade por esses encontros. A renderizacao e a movimentacao devem ser verificadas no cliente. Todos os tres workflows da versao 0.0.38 passaram.
+
+## Interiores dos estabelecimentos
+Cinco estabelecimentos recebem 27 objetos fixos de mobiliario em 16 tipos: prateleiras, caixas, forja, bigorna, suportes de ferramentas, maca, armario medico, mesa, cadeiras, fogao, despensa, bancada e luminarias. As coordenadas de trabalho nao mudam; os NPCs voltam-se para suas estacoes ao iniciar o trabalho. A bigorna, o fogao da pousada e a bancada de carpintaria abrem os servicos existentes, mantendo distancias e horarios. O mobiliario novo e instalado em casas antigas somente se o piso e os espacos estiverem livres e desprotegidos. Testes verificam rotas, acesso a balcoes e migracao. Os workflows da versao 0.0.39 passaram; o aspecto final ainda precisa ser conferido no cliente.

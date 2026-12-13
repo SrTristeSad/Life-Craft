@@ -1,0 +1,58 @@
+local S=dofile("mods/lifecraft_world/structures.lua")
+local M=dofile("mods/lifecraft_world/layout.lua")
+local V=dofile("mods/lifecraft_world/visual_layout.lua")
+local R=dofile("mods/lifecraft_npcs/rules.lua")
+local P=dofile("mods/lifecraft_npcs/route_rules.lua")
+local open=P.static_grid(M,S,V)
+local used,nodes={},{}
+local function key(x,y,z) return x..":"..y..":"..z end
+S.visit({x=15,y=8,z=14},{x=133,y=10,z=86},function(x,y,z,n)
+    nodes[key(x,y,z)]=n
+end)
+local types,houses={},{}
+for _,d in ipairs(S.interiors) do
+    local h=assert(S.plot(d.house))
+    assert(not h.purchased and d.x>h.x and d.x<h.x+h.w-1 and d.z>h.z and d.z<h.z+h.d-1)
+    assert(S.house_node(h,d.x,d.y-1,d.z)=="planks")
+    assert(not S.house_node(h,d.x,d.y,d.z) and not S.house_node(h,d.x,d.y+1,d.z))
+    local k=key(d.x,d.y,d.z)
+    assert(not used[k]); used[k]=true
+    assert(nodes[k]==d.node and not open(d.x,d.z))
+    for _,s in pairs(S.stations) do assert(s.x~=d.x or s.z~=d.z) end
+    for _,id in ipairs(R.order) do
+        local v=R.villagers[id]
+        for _,p in ipairs({v.home,v.work,v.leisure,R.places[id].alternate,R.festival_spots[id]}) do
+            assert(p.x~=d.x or p.z~=d.z)
+        end
+    end
+    types[d.node]=true
+    houses[d.house]=true
+end
+assert(#S.interiors==27)
+local count=0; for _ in pairs(types) do count=count+1 end; assert(count==16)
+count=0; for _ in pairs(houses) do count=count+1 end; assert(count==5)
+for _,id in ipairs(R.order) do
+    local v=R.villagers[id]
+    local q=assert(S.workstations[id])
+    assert(nodes[key(q.x,q.y,q.z)]==q.node)
+    assert(math.abs(q.x-v.work.x)+math.abs(q.z-v.work.z)==1)
+    assert(open(v.work.x,v.work.z))
+    assert(P.path(v.home,v.work,open,M.road),id.." cannot reach work")
+end
+-- Ensure each public business can still be entered and its existing counters reached.
+local businesses={general_store={"shop","livestock"},blacksmith={"smith"},inn={"restaurant"},carpentry={"carpenter"}}
+for house,stations in pairs(businesses) do
+    local h=S.plot(house)
+    local door={x=h.x+math.floor(h.w/2),y=9,z=h.z}
+    assert(open(door.x,door.z))
+    for _,id in ipairs(stations) do
+        local q=S.stations[id]
+        local reachable=false
+        for _,o in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+            local p={x=q.x+o[1],y=9,z=q.z+o[2]}
+            if open(p.x,p.z) and P.path(door,p,open,M.road) then reachable=true; break end
+        end
+        assert(reachable,"counter blocked: "..id)
+    end
+end
+print("Interior fixtures, workstations and counter access passed")

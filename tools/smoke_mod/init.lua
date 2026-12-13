@@ -154,6 +154,7 @@ add(ledger_pos,W.."grass")
 add({x=-118,y=8,z=36},W.."planks")
 add(S.starter_bed,W..S.starter_bed.node)
 for _,s in pairs(S.stations) do add({x=s.x,y=s.y,z=s.z},W..s.node) end
+for _,d in ipairs(S.interiors) do add({x=d.x,y=d.y,z=d.z},W..d.node) end
 add(Mine.entrance,W.."mine_entrance")
 for _,level in ipairs({1,5,10,15}) do
     local p=Mine.spawn(level)
@@ -189,6 +190,22 @@ local function finish()
         obj:remove()
     end
     core.log("action","LIFECRAFT_SMOKE town route and entity checks passed")
+    -- Verify migration against actual loaded nodes, including preservation of an
+    -- existing occupied space. Restore the fixture for the restart checks.
+    local fixture=S.interiors[1]
+    local fp={x=fixture.x,y=fixture.y,z=fixture.z}
+    core.set_node(fp,{name=W.."planks"})
+    check(not lifecraft_world.install_interior(fp),"occupied interior must not be overwritten")
+    node(fp,W.."planks")
+    core.remove_node(fp)
+    check(lifecraft_world.install_interior(fp),"restore missing interior on free floor")
+    node(fp,W..fixture.node)
+    check(not lifecraft_world.install_interior(fp),"existing furniture not replaced")
+    for _,id in ipairs({"bram","ada","rowan"}) do
+        local def=core.registered_nodes[W..S.workstations[id].node]
+        check(def and type(def.on_rightclick)=="function","professional service fixture "..id)
+    end
+    core.log("action","LIFECRAFT_SMOKE professional interiors and safe migration passed")
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()
     check(hit and hit.type=="node" and core.get_item_group(core.get_node(hit.under).name,"water")>0,"liquid raycast")

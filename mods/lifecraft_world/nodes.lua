@@ -332,3 +332,6 @@ core.register_node("lifecraft_world:farmhouse_bed",{
         return stack
     end,
 })
+
+-- Original, fixed professional furniture. No player inventory is stored here.
+dofile(core.get_modpath("lifecraft_world").."/interior_nodes.lua")(tex,wood,dark,metal,light)

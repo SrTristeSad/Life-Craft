@@ -87,3 +87,34 @@ core.register_globalstep(function(dt)
         end
     end
 end)
+
+-- Upgrade generated buildings without replacing occupied nodes, floor or saves.
+local S=dofile(path.."/structures.lua")
+local fixtures={}
+local function fixture_key(x,y,z) return x..":"..y..":"..z end
+for _,d in ipairs(S.interiors) do fixtures[fixture_key(d.x,d.y,d.z)]=d end
+function lifecraft_world.install_interior(pos)
+    local d=fixtures[fixture_key(pos.x,pos.y,pos.z)]
+    if not d then return false end
+    local below={x=d.x,y=d.y-1,z=d.z}
+    local above={x=d.x,y=d.y+1,z=d.z}
+    local foot=core.get_node_or_nil(pos)
+    local floor=core.get_node_or_nil(below)
+    local head=core.get_node_or_nil(above)
+    if not foot or foot.name~="air" or not floor or floor.name~="lifecraft_world:planks"
+        or not head or head.name~="air" then return false end
+    if core.is_protected(pos,"") or core.is_protected(below,"") or core.is_protected(above,"") then return false end
+    if #core.get_objects_inside_radius(pos,1.5)>0 then return false end
+    core.set_node(pos,{name="lifecraft_world:"..d.node})
+    return true
+end
+core.register_lbm({
+    name="lifecraft_world:profession_interiors_v1",label="Install professional furniture in free interior spaces",
+    nodenames={"lifecraft_world:planks"},run_at_every_load=true,
+    action=function(pos)
+        local key=fixture_key(pos.x,pos.y+1,pos.z)
+        if fixtures[key] then
+            lifecraft_world.install_interior({x=pos.x,y=pos.y+1,z=pos.z})
+        end
+    end,
+})

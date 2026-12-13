@@ -18,6 +18,43 @@ S.houses={
     {id="home_west",x=36,z=80,w=11,d=7,wall="planks",roof="roof_dark"},
     {id="home_east",x=88,z=80,w=11,d=7,wall="plaster",roof="roof_red"},
 }
+-- Furniture is part of the shared landmark layout, not a separate overlay.
+S.interiors={
+    {house="general_store",x=27,y=9,z=43,node="shop_shelf"},
+    {house="general_store",x=27,y=9,z=45,node="shop_shelf"},
+    {house="general_store",x=36,y=9,z=45,node="shop_shelf"},
+    {house="general_store",x=27,y=9,z=48,node="supply_crate"},
+    {house="general_store",x=36,y=9,z=48,node="interior_lamp"},
+    {house="blacksmith",x=51,y=9,z=46,node="smith_anvil"},
+    {house="blacksmith",x=46,y=9,z=48,node="smith_forge"},
+    {house="blacksmith",x=46,y=9,z=46,node="supply_crate"},
+    {house="blacksmith",x=55,y=9,z=48,node="smith_rack"},
+    {house="blacksmith",x=55,y=9,z=43,node="interior_lamp"},
+    {house="clinic",x=82,y=9,z=44,node="clinic_cot"},
+    {house="clinic",x=82,y=9,z=47,node="medicine_cabinet"},
+    {house="clinic",x=88,y=9,z=47,node="clinic_desk"},
+    {house="clinic",x=89,y=9,z=44,node="dining_chair"},
+    {house="clinic",x=90,y=9,z=48,node="interior_lamp"},
+    {house="inn",x=109,y=9,z=47,node="inn_hearth"},
+    {house="inn",x=113,y=9,z=49,node="pantry_shelf"},
+    {house="inn",x=105,y=9,z=44,node="dining_table"},
+    {house="inn",x=113,y=9,z=44,node="dining_table"},
+    {house="inn",x=104,y=9,z=44,node="dining_chair"},
+    {house="inn",x=114,y=9,z=44,node="dining_chair"},
+    {house="inn",x=103,y=9,z=50,node="interior_lamp"},
+    {house="carpentry",x=124,y=9,z=51,node="carpenter_bench"},
+    {house="carpentry",x=119,y=9,z=48,node="carpenter_rack"},
+    {house="carpentry",x=120,y=9,z=53,node="lumber_stack"},
+    {house="carpentry",x=129,y=9,z=53,node="lumber_stack"},
+    {house="carpentry",x=128,y=9,z=47,node="interior_lamp"},
+}
+S.workstations={
+    mira={x=31,y=9,z=48,node="shop_counter"},
+    bram={x=51,y=9,z=46,node="smith_anvil"},
+    elin={x=88,y=9,z=47,node="clinic_desk"},
+    rowan={x=109,y=9,z=47,node="inn_hearth"},
+    ada={x=124,y=9,z=51,node="carpenter_bench"},
+}
 -- All structures sit on the fixed flat surface at y=8.
 function S.house_node(h,x,y,z)
     local dx,dz=x-h.x,z-h.z
@@ -50,6 +87,11 @@ function S.visit(minp,maxp,put,include_purchased)
                     end
                 end
             end
+        end
+    end
+    for _,d in ipairs(S.interiors) do
+        if d.x>=minp.x and d.x<=maxp.x and d.y>=minp.y and d.y<=maxp.y and d.z>=minp.z and d.z<=maxp.z then
+            put(d.x,d.y,d.z,d.node)
         end
     end
     local bed=S.starter_bed

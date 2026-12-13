@@ -149,6 +149,14 @@ core.register_entity(entity,{
             return
         end
         if vector.distance(pos,target)<0.4 then
+            if state=="Working" and self.status~=state then
+                local fixture=S.workstations[self.id]
+                local node=fixture and core.get_node_or_nil(fixture)
+                if node and node.name=="lifecraft_world:"..fixture.node then
+                    local direction={x=fixture.x-pos.x,y=0,z=fixture.z-pos.z}
+                    if direction.x~=0 or direction.z~=0 then self.object:set_yaw(core.dir_to_yaw(direction)) end
+                end
+            end
             mark(state); halt(self.object); self.route=nil; self.last_pos=nil; self.stuck=0; return
         end
         self.repath=math.max(0,self.repath-dt)
