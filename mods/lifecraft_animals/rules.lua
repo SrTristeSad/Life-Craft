@@ -18,6 +18,11 @@ function A.visual_scale(a,day)
     local progress=math.min(1,A.age(a,day)/A.species[a.kind].maturity)
     return 0.58+0.42*progress
 end
+function A.activity(minute,feeding)
+    if feeding and feeding>0 then return "eat" end
+    if minute>=1200 or minute<360 then return "rest" end
+    return "roam"
+end
 function A.advance(a,day)
     if day<=a.processed then return end
     local elapsed=day-a.processed

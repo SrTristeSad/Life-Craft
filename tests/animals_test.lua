@@ -48,3 +48,16 @@ for _,kind in ipairs(A.order) do
     assert(A.visual_scale(baby,10+maturity)==1)
     assert(A.visual_scale(baby,100)==1)
 end
+
+assert(A.activity(359,0)=="rest")
+assert(A.activity(360,0)=="roam")
+assert(A.activity(1199,0)=="roam")
+assert(A.activity(1200,0)=="rest")
+assert(A.activity(1200,4)=="eat")
+for _,kind in ipairs(A.order) do
+    for _,pose in ipairs({"eat_a","eat_b","rest"}) do
+        local f=assert(io.open("mods/lifecraft_animals/models/lc_"..kind.."_"..pose..".obj","r"))
+        local mesh=f:read("*a"); f:close()
+        assert(mesh:match("\nv ") and mesh:match("\nf "))
+    end
+end

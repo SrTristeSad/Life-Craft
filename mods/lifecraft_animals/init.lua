@@ -152,14 +152,14 @@ core.register_on_player_receive_fields(function(p,form,fields)
     if fields.feed then
         if a.fed==L.day() then msg="Already fed."
         elseif not inv:contains_item("main",P.."hay") then msg="You need hay."
-        else inv:remove_item("main",P.."hay"); A.feed(a,L.day()); msg="Fed." end
+        else inv:remove_item("main",P.."hay"); A.feed(a,L.day()); M.feedback(p,kind,slot); msg="Fed." end
     elseif fields.graze then
         if a.fed==L.day() then msg="Already fed."
         elseif L.season()==4 or L.weather_rules.waters(L.day()) then msg="Pasture unavailable in winter or rain."
         else
             local q=M.find_pasture(p,kind)
             if not q then msg="Plant pasture grass in the paddock behind the shelter."
-            else core.remove_node(q); A.feed(a,L.day(),true); a.pasture_pos=q; msg="Fed from pasture." end
+            else core.remove_node(q); A.feed(a,L.day(),true); a.pasture_pos=q; M.feedback(p,kind,slot); msg="Fed from pasture." end
         end
     elseif fields.breed then
         local slot=A.slot(herd,kind)

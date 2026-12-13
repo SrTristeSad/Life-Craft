@@ -296,3 +296,6 @@ Actual rendering and multiplayer behavior require an engine playtest.
 
 ## 0.0.59 - livestock growth visuals
 - All three 0.0.58 workflows passed, including portable Windows packaging. Young livestock now start at 58% adult size and grow daily until the existing maturity age. Visual, collision and selection dimensions scale together; younger animals walk slightly slower. Existing livestock ages and save formats are unchanged. Pure tests cover each species' growth progression. Client visuals remain to be checked.
+
+## 0.0.60 - livestock feeding and night rest
+- Fifteen additional original mesh poses: two feeding poses and one resting pose per species. Successful feeding triggers four seconds of cosmetic movement; livestock rest from 20:00 to 06:00 and stop wandering during these states. No change to feeding costs, production, sleep or save rules. Tests cover activity boundaries and pose files. Client rendering remains unverified.

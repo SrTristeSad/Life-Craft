@@ -1,6 +1,11 @@
 local M=lifecraft_animals
 local A=M.rules
 local prefix="lifecraft_animals:"
+function M.feedback(p,kind,slot)
+    local obj=M.active[p:get_player_name()..":"..kind..":"..slot]
+    local ent=obj and obj:get_luaentity()
+    if ent then ent.feeding=4; ent.target=nil end
+end
 local palettes={
     chicken={{240,230,204},{207,72,45},{224,165,54},{47,41,36}},
     cow={{237,224,206},{94,65,49},{183,126,105},{47,41,36}},
@@ -69,10 +74,16 @@ for _,species in ipairs(A.order) do
             if not pos then return end
             local home=self.home or A.position(kind,self.slot)
             local velocity=self.object:get_velocity()
+            self.feeding=math.max(0,(self.feeding or 0)-dt)
+            local activity=A.activity(lifecraft_life.minute(),self.feeding)
             if vector.distance(pos,home)>1.7 then
                 self.target=nil
                 self.object:set_velocity({x=0,y=velocity.y,z=0})
                 if clear(home) then self.object:set_pos(home) end
+            elseif activity~="roam" then
+                self.target=nil
+                self.wait=math.max(self.wait,1)
+                self.object:set_velocity({x=0,y=velocity.y,z=0})
             else
                 if self.target and vector.distance({x=pos.x,y=home.y,z=pos.z},self.target)<0.16 then
                     self.target=nil
@@ -102,8 +113,13 @@ for _,species in ipairs(A.order) do
             local moving=self.target~=nil
             self.pose_time=self.pose_time+dt
             local pose=self.pose
-            if not moving then pose="idle"; self.pose_time=0
-            elseif self.pose_time>=0.22 or pose=="idle" then
+            if activity=="rest" then pose="rest"; self.pose_time=0
+            elseif activity=="eat" then
+                if self.pose_time>=0.45 or (pose~="eat_a" and pose~="eat_b") then
+                    pose=pose=="eat_a" and "eat_b" or "eat_a"; self.pose_time=0
+                end
+            elseif not moving then pose="idle"; self.pose_time=0
+            elseif self.pose_time>=0.22 or (pose~="walk_a" and pose~="walk_b") then
                 pose=pose=="walk_a" and "walk_b" or "walk_a"
                 self.pose_time=0
             end
