@@ -43,6 +43,8 @@ for _,species in ipairs(A.order) do
             self.object:set_acceleration({x=0,y=-9.81,z=0})
             self.object:set_properties({nametag=A.species[kind].label.." "..info.slot})
             self.wait=math.random(2,5)
+            self.pose="idle"
+            self.pose_time=0
         end,
         on_deactivate=function(self)
             if self.id and M.active[self.id]==self.object then M.active[self.id]=nil end
@@ -56,17 +58,48 @@ for _,species in ipairs(A.order) do
             local pos=self.object:get_pos()
             if not pos then return end
             local home=self.home or A.position(kind,self.slot)
+            local velocity=self.object:get_velocity()
             if vector.distance(pos,home)>1.7 then
-                self.object:set_velocity({x=0,y=0,z=0})
+                self.target=nil
+                self.object:set_velocity({x=0,y=velocity.y,z=0})
                 if clear(home) then self.object:set_pos(home) end
-            elseif self.wait<=0 then
-                self.wait=math.random(2,5)
-                local angle=math.random()*math.pi*2
-                local target={x=home.x+math.cos(angle),y=home.y,z=home.z+math.sin(angle)}
-                if clear(vector.round(target)) then
-                    self.object:set_yaw(angle)
-                    self.object:set_velocity({x=(target.x-pos.x)*0.6,y=0,z=(target.z-pos.z)*0.6})
-                else self.object:set_velocity({x=0,y=0,z=0}) end
+            else
+                if self.target and vector.distance({x=pos.x,y=home.y,z=pos.z},self.target)<0.16 then
+                    self.target=nil
+                    self.wait=math.random(2,5)
+                end
+                if not self.target and self.wait<=0 then
+                    self.wait=math.random(2,5)
+                    local angle=math.random()*math.pi*2
+                    local target={x=home.x+math.cos(angle),y=home.y,z=home.z+math.sin(angle)}
+                    if clear(vector.round(target)) then self.target=target end
+                end
+                local vx,vz=0,0
+                if self.target then
+                    local dx,dz=self.target.x-pos.x,self.target.z-pos.z
+                    local length=math.sqrt(dx*dx+dz*dz)
+                    local speed=kind=="chicken" and 0.95 or 0.65
+                    if length>0.01 then
+                        vx,vz=dx/length*speed,dz/length*speed
+                        self.object:set_yaw(core.dir_to_yaw({x=vx,y=0,z=vz})+math.pi)
+                        local ahead=vector.round({x=pos.x+vx*0.4,y=home.y,z=pos.z+vz*0.4})
+                        if not clear(ahead) then self.target=nil; vx,vz=0,0 end
+                    end
+                end
+                self.object:set_velocity({x=vx,y=velocity.y,z=vz})
+                if self.target and self.wait<=-3 then self.target=nil; self.wait=math.random(2,5) end
+            end
+            local moving=self.target~=nil
+            self.pose_time=self.pose_time+dt
+            local pose=self.pose
+            if not moving then pose="idle"; self.pose_time=0
+            elseif self.pose_time>=0.22 or pose=="idle" then
+                pose=pose=="walk_a" and "walk_b" or "walk_a"
+                self.pose_time=0
+            end
+            if pose~=self.pose then
+                self.pose=pose
+                self.object:set_properties({mesh="lc_"..kind..(pose=="idle" and "" or "_"..pose)..".obj"})
             end
         end,
     })
