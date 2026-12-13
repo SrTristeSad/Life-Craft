@@ -1,11 +1,15 @@
-# Life Craft 0.0.35 — candidata a alfa
+# Life Craft 0.0.36 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
-1. Instale Luanti (recomendado 5.16.1 ou versão estável compatível).
-2. Baixe o ZIP da main e extraia seu conteúdo em uma pasta chamada `lifecraft` dentro de `games` no diretório de dados do Luanti. Na versão portátil, use a pasta `games` ao lado de `bin`. A pasta final precisa conter `game.conf` e `mods`, sem uma pasta ZIP duplicada por dentro.
-3. Abra o Luanti, selecione Life Craft, crie um mundo novo e inicie em modo individual.
-4. Antes de atualizar uma instalação existente, feche o jogo e faça backup do mundo. Substitua somente os arquivos do jogo, nunca a pasta `worlds`. Terreno gerado em versões anteriores pode não conter todas as estruturas.
+1. Instale o Luanti 5.16.1 (motor separado) e abra-o uma vez. Feche o Luanti antes de instalar.
+2. Baixe o ZIP da main ou o artefato Life-Craft-Windows-candidate da automacao Windows, quando aprovado. Extraia todos os arquivos.
+3. Execute `install.bat` e informe a pasta de dados do Luanti, aquela que contem `games` e/ou `worlds`. Em uma instalacao portatil, informe a pasta principal do Luanti. Confirme o destino.
+4. Abra Luanti, selecione Life Craft e crie um mundo novo para testar.
+5. Para atualizar, feche Luanti, execute `update.bat` e confirme o mesmo diretorio. O atualizador baixa a main do repositorio oficial. Uma instalacao anterior fica guardada em `lifecraft-backups`, fora de `games`. A pasta `worlds` nunca e substituida pelo script. Faca tambem um backup separado dos seus mundos antes de testar uma nova versao.
+6. Os arquivos BAT executam o PowerShell com politica de execucao restrita ao processo. Nenhuma configuracao global e modificada. Caso prefira, instale manualmente copiando `game.conf`, `minetest.conf` e `mods` para `games/lifecraft`.
+
+A distribuicao e uma candidata a alfa, nao um executavel independente. A instalacao/atualizacao e testada em um diretorio temporario no Windows CI. O cliente grafico e o download real do atualizador ainda exigem teste manual.
 
 ## Checklist manual obrigatório para a alfa
 - [ ] Abrir um mundo novo, entrar, sair e reabrir sem erros Lua.
@@ -28,3 +32,6 @@ Abra Guide no inventário ou use `/guide`. O guia registra oito ações reais, d
 
 ## Verificação de persistência
 O teste do motor abre o mesmo mundo temporário duas vezes. A segunda inicialização confere o dia, saldo, experiência, marcos do guia, estado da plantação e o registro da remessa. Os dois marcadores obrigatórios são LIFECRAFT_SMOKE_PASS e LIFECRAFT_SMOKE_PERSISTENCE_PASS. A conta e os marcos são testados com metadados de nó e inventário destacado, não com uma sessão real de jogador; ainda é necessário verificar saves de jogadores no cliente. Cancelamentos transitórios de geração são repetidos com limite, mas erros do motor e diferenças de blocos continuam falhando.
+
+## Resultado confirmado de 0.0.35
+O Luanti 5.16.1 concluiu 295 verificacoes na primeira abertura e 272 na reabertura, conforme a [execucao de integracao](https://github.com/SrTristeSad/Life-Craft/actions/runs/49163439187). Os testes de logica tambem passaram. Isso confirma o servidor e os cenarios de teste, nao a renderizacao ou a jogabilidade completa.

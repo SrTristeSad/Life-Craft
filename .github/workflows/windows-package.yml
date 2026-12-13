@@ -1,0 +1,19 @@
+name: Windows candidate package
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fresh installation and safe upgrade
+        shell: powershell
+        run: '& ./tools/windows/test-install.ps1 -OutputPath "$pwd/dist/lifecraft"'
+      - name: Upload tested installer package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Life-Craft-Windows-candidate
+          path: dist/lifecraft/
+          if-no-files-found: error
