@@ -16,17 +16,21 @@ local function farm_place(stack,p,pointed)
     end
     return core.item_place_node(stack,p,pointed)
 end
+local function chest_access(pos,p)
+    return p and p:is_player() and p:get_pos() and vector.distance(p:get_pos(),pos)<=5
+        and core.get_meta(pos):get_string("owner")==p:get_player_name() and not core.is_protected(pos,p:get_player_name())
+end
 core.register_node(P.."chest",{
-    description="Chest",tiles={wood,wood,wood,wood,wood,metal},groups={choppy=2},
+    description="Chest",tiles={wood,wood,wood,wood,wood,metal},groups={dig_immediate=3},
     on_place=farm_place,
     on_construct=function(pos) core.get_meta(pos):get_inventory():set_size("main",24) end,
     after_place_node=function(pos,p) if p then core.get_meta(pos):set_string("owner",p:get_player_name()) end end,
     can_dig=function(pos,p)
         local m=core.get_meta(pos)
-        return p and m:get_string("owner")==p:get_player_name() and m:get_inventory():is_empty("main")
+        return chest_access(pos,p) and m:get_inventory():is_empty("main")
     end,
     on_rightclick=function(pos,node,p,stack)
-        if not p or core.get_meta(pos):get_string("owner")~=p:get_player_name() then return stack end
+        if not chest_access(pos,p) then return stack end
         local location="nodemeta:"..pos.x..","..pos.y..","..pos.z
         local size=p:get_inventory():get_size("main")
         local rows=math.ceil(size/8)
@@ -35,13 +39,13 @@ core.register_node(P.."chest",{
         return stack
     end,
     allow_metadata_inventory_put=function(pos,list,index,stack,p)
-        return p and core.get_meta(pos):get_string("owner")==p:get_player_name() and stack:get_count() or 0
+        return chest_access(pos,p) and list=="main" and stack:get_count() or 0
     end,
     allow_metadata_inventory_take=function(pos,list,index,stack,p)
-        return p and core.get_meta(pos):get_string("owner")==p:get_player_name() and stack:get_count() or 0
+        return chest_access(pos,p) and list=="main" and stack:get_count() or 0
     end,
     allow_metadata_inventory_move=function(pos,from,fi,to,ti,count,p)
-        return p and core.get_meta(pos):get_string("owner")==p:get_player_name() and count or 0
+        return chest_access(pos,p) and from=="main" and to=="main" and count or 0
     end,
 })
 core.register_node(P.."torch",{

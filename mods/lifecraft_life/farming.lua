@@ -216,13 +216,3 @@ core.register_on_newplayer(function(p)
     inv:set_size("main",12)
     for _,item in ipairs({"hoe","watering_can","turnip_seed 15"}) do inv:add_item("main",prefix..item) end
 end)
--- Maintain the starter inventory on rejoin without truncating existing saves.
-core.register_on_joinplayer(function(p)
-    local inv=p:get_inventory()
-    if inv:get_size("main")<12 then inv:set_size("main",12) end
-    p:hud_set_hotbar_itemcount(8)
-    local size=inv:get_size("main")
-    local rows=math.ceil((size-8)/8)
-    local width=math.min(8,size-8)
-    p:set_inventory_formspec("formspec_version[4]size[10.8,"..(2.95+rows*1.25).."]label[0.4,0.3;Backpack]button[2.5,0.12;2,0.6;lc_calendar;Calendar]button[4.7,0.12;1.8,0.6;lc_social;Social]button[6.7,0.12;1.8,0.6;lc_crafting;Craft]button[8.7,0.12;1.7,0.6;lc_skills;Skills]list[current_player;main;0.4,0.85;8,1;]list[current_player;main;0.4,2.1;"..width..","..rows..";8]")
-end)

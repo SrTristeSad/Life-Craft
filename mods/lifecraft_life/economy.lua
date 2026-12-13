@@ -102,6 +102,10 @@ local function show(p,id,msg,page)
             end
             if row==0 then s[#s+1]="label[0.5,2.1;No seasonal seeds available.]" end
             s[#s+1]="label[0.5,5.2;Apple tree seedling - 2000g]button[7.2,4.9;4,0.75;buy_apple_seedling;Buy]"
+            local tier=L.inventory_rules.next_upgrade(inv:get_size("main"))
+            if tier then
+                s[#s+1]="label[0.5,6.2;"..tier.label.." ("..tier.size.." slots) - "..tier.price.."g]button[7.2,5.9;4,0.75;buy_backpack;Upgrade]"
+            else s[#s+1]="label[0.5,6.2;Backpack fully upgraded.]" end
         else s[#s+1]="label[0.5,2.1;The store is closed.]" end
     else
         s[#s+1]="label[0.5,1.4;Payment arrives tomorrow.]"
@@ -140,6 +144,11 @@ core.register_on_player_receive_fields(function(p,name,fields)
     local inv=p:get_inventory()
     local a=account(p)
     local message="Select an item."
+    if id=="shop" and fields.buy_backpack then
+        if not shop_open() then message="Store is closed."
+        else local ok; ok,message=L.upgrade_backpack(p) end
+        show(p,id,message,session.page); return true
+    end
     if id=="shop" and fields.buy_apple_seedling then
         if not shop_open() then message="Store is closed."
         elseif not inv:room_for_item("main",prefix.."apple_seedling") then message="Inventory full."

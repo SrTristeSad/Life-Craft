@@ -15,6 +15,11 @@ end
 C.recipes[#C.recipes+1]={id="fertilizer",label="Basic fertilizer",skill="farming",level=1,output="fertilizer",count=2,ingredients={fiber=2}}
 C.recipes[#C.recipes+1]={id="sprinkler",label="Sprinkler",skill="farming",level=2,output="sprinkler",count=1,ingredients={copper_bar=1,iron_bar=1}}
 C.recipes[#C.recipes+1]={id="quality_sprinkler",label="Quality sprinkler",skill="farming",level=6,output="quality_sprinkler",count=1,ingredients={iron_bar=1,gold_bar=1}}
+local F=dofile((core and core.get_modpath("lifecraft_life") or "mods/lifecraft_life").."/furniture_rules.lua")
+for _,key in ipairs(F.order) do
+    local item=F.items[key]
+    C.recipes[#C.recipes+1]={id=key,label=item.label,skill="foraging",level=item.level,output=key,count=1,ingredients=item.ingredients}
+end
 function C.unlocked(recipe,level) return level>=recipe.level end
 function C.has_materials(recipe,counts)
     for item,n in pairs(recipe.ingredients) do if (counts[item] or 0)<n then return false end end
