@@ -149,8 +149,9 @@ core.register_entity(entity,{
             return
         end
         if vector.distance(pos,target)<0.4 then
-            if state=="Working" and self.status~=state then
-                local fixture=S.workstations[self.id]
+            if self.status~=state then
+                local fixture=state=="Working" and S.workstations[self.id] or
+                    ((state=="At home" or state=="Staying indoors" or state=="Resting indoors") and S.residences[self.id])
                 local node=fixture and core.get_node_or_nil(fixture)
                 if node and node.name=="lifecraft_world:"..fixture.node then
                     local direction={x=fixture.x-pos.x,y=0,z=fixture.z-pos.z}

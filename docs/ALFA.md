@@ -1,4 +1,4 @@
-# Life Craft 0.0.40 — candidata a alfa
+# Life Craft 0.0.41 — candidata a alfa
 Ainda não é uma versão alfa validada no cliente. O teste automatizado do servidor não substitui a inspeção visual e os controles.
 
 ## Instalar no Windows
@@ -49,3 +49,6 @@ Os cinco modelos OBJ originais sao preservados como fonte editavel e convertidos
 
 ## Interiores dos estabelecimentos
 Cinco estabelecimentos recebem 27 objetos fixos de mobiliario em 16 tipos: prateleiras, caixas, forja, bigorna, suportes de ferramentas, maca, armario medico, mesa, cadeiras, fogao, despensa, bancada e luminarias. As coordenadas de trabalho nao mudam; os NPCs voltam-se para suas estacoes ao iniciar o trabalho. A bigorna, o fogao da pousada e a bancada de carpintaria abrem os servicos existentes, mantendo distancias e horarios. O mobiliario novo e instalado em casas antigas somente se o piso e os espacos estiverem livres e desprotegidos. Testes verificam rotas, acesso a balcoes e migracao. Os workflows da versao 0.0.39 passaram; o aspecto final ainda precisa ser conferido no cliente.
+
+## Residencias e iluminacao noturna
+Os cinco moradores receberam 22 novos objetos residenciais (camas, armarios, estantes, bau decorativo, mesas, cadeiras e luminarias) nas duas casas e nos alojamentos existentes da clinica, pousada e carpintaria. Os leitos dos moradores nao permitem avancar o dia; as regras de descanso do jogador permanecem iguais. O mobiliario usa o mesmo sistema de migracao segura e rotas da cidade. Oito novos postes complementam os quatro da praca. Os postes acendem das 18h as 6h30; as luminarias residenciais, das 17h as 7h. Luminarias comerciais continuam acesas. As variantes acesa/apagada mantem a mesma geometria e nao alteram o inventario. O motor testa as trocas, mas a aparencia em tela e a ambientacao sonora ainda nao foram validadas. Todos os tres workflows de 0.0.40 passaram.

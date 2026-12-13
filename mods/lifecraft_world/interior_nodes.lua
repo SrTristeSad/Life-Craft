@@ -150,4 +150,39 @@ return function(tex,wood,dark,metal,light)
         {-0.14,0.57,-0.14,0.14,0.82,0.14},
         {-0.20,0.82,-0.20,0.20,0.91,0.20},
     },12)
+    -- Personal furniture is fixed and decorative: only the farmhouse bed
+    -- and player-owned beds can advance time.
+    local bed={
+        {-0.43,-0.5,-0.46,0.43,-0.30,0.46},
+        {-0.42,-0.30,-0.45,0.42,-0.08,0.36},
+        {-0.43,-0.30,0.36,0.43,0.42,0.46},
+        {-0.31,-0.08,0.13,0.31,0.04,0.35},
+    }
+    prop("residence_bed_green","Resident's green bed",{tex("#638A69","#92B097",81),wood,linen},bed)
+    prop("residence_bed_blue","Resident's blue bed",{tex("#5B789A","#92A6BF",82),wood,linen},bed)
+    prop("residence_wardrobe","Resident's wardrobe",{pale,dark,wood},{
+        {-0.43,-0.5,-0.35,0.43,0.87,0.35},
+        {-0.47,0.87,-0.39,0.47,0.98,0.39},
+        {-0.39,-0.37,-0.39,-0.02,0.77,-0.35},
+        {0.02,-0.37,-0.39,0.39,0.77,-0.35},
+        {-0.13,0.08,-0.43,-0.06,0.22,-0.39},
+        {0.06,0.08,-0.43,0.13,0.22,-0.39},
+    })
+    prop("residence_bookcase","Resident's bookcase",{tex("#A9956C","#6C866F",83),dark,wood},shelf())
+    prop("residence_trunk","Resident's storage trunk",{pale,dark,wood},{
+        {-0.46,-0.5,-0.36,0.46,-0.08,0.36},
+        {-0.47,-0.08,-0.38,0.47,0.10,0.38},
+        {-0.32,-0.5,-0.39,-0.23,0.11,0.39},
+        {0.23,-0.5,-0.39,0.32,0.11,0.39},
+        {-0.10,-0.14,-0.42,0.10,0.02,-0.38},
+    })
+    local home_lamp={
+        {-0.22,-0.5,-0.22,0.22,-0.37,0.22},
+        {-0.055,-0.37,-0.055,0.055,0.19,0.055},
+        {-0.22,0.19,-0.22,0.22,0.29,0.22},
+        {-0.16,0.29,-0.16,0.16,0.55,0.16},
+        {-0.23,0.55,-0.23,0.23,0.66,0.23},
+    }
+    prop("residence_lamp","Residential lamp (lit)",{light,metal,wood},home_lamp,11)
+    prop("residence_lamp_off","Residential lamp (unlit)",{tex("#6C685B","#8A8374",84),metal,wood},home_lamp,0)
 end

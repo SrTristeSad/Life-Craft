@@ -28,9 +28,16 @@ for _,d in ipairs(S.interiors) do
     types[d.node]=true
     houses[d.house]=true
 end
-assert(#S.interiors==27)
-local count=0; for _ in pairs(types) do count=count+1 end; assert(count==16)
-count=0; for _ in pairs(houses) do count=count+1 end; assert(count==5)
+assert(#S.interiors==49)
+local count=0; for _ in pairs(types) do count=count+1 end; assert(count==22)
+count=0; for _ in pairs(houses) do count=count+1 end; assert(count==7)
+for _,id in ipairs(R.order) do
+    local v=R.villagers[id]
+    local bed=assert(S.residences[id])
+    assert(nodes[key(bed.x,bed.y,bed.z)]==bed.node)
+    assert(math.abs(v.home.x-bed.x)+math.abs(v.home.z-bed.z)==1)
+    assert(open(v.home.x,v.home.z))
+end
 for _,id in ipairs(R.order) do
     local v=R.villagers[id]
     local q=assert(S.workstations[id])

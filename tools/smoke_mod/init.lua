@@ -19,7 +19,11 @@ local function check(ok,msg)
 end
 local function node(pos,name)
     local n=core.get_node(pos).name
-    check(n==name,core.pos_to_string(pos).." expected "..name..", got "..n)
+    local lighting=lifecraft_world.lighting_rules
+    local actual=n:match("^lifecraft_world:(.+)$")
+    local expected=name:match("^lifecraft_world:(.+)$")
+    check(n==name or (actual and expected and lighting and lighting.matches(actual,expected)),
+        core.pos_to_string(pos).." expected "..name..", got "..n)
 end
 local function item(key)
     check(core.registered_items[P..key]~=nil,"unregistered item "..key)
@@ -155,6 +159,9 @@ add({x=-118,y=8,z=36},W.."planks")
 add(S.starter_bed,W..S.starter_bed.node)
 for _,s in pairs(S.stations) do add({x=s.x,y=s.y,z=s.z},W..s.node) end
 for _,d in ipairs(S.interiors) do add({x=d.x,y=d.y,z=d.z},W..d.node) end
+for _,d in ipairs(lifecraft_world.visual.decor) do
+    if d.node=="town_lantern" then add({x=d.x,y=9,z=d.z},W..d.node) end
+end
 add(Mine.entrance,W.."mine_entrance")
 for _,level in ipairs({1,5,10,15}) do
     local p=Mine.spawn(level)
@@ -206,6 +213,19 @@ local function finish()
         check(def and type(def.on_rightclick)=="function","professional service fixture "..id)
     end
     core.log("action","LIFECRAFT_SMOKE professional interiors and safe migration passed")
+    -- Explicit schedule transitions on real nodes. No mocked engine light.
+    local fixtures={{pos={x=66,y=9,z=58},name="town_lantern"},{pos={x=37,y=9,z=81},name="residence_lamp"}}
+    for _,d in ipairs(fixtures) do
+        lifecraft_world.refresh_light(d.pos,720)
+        check(core.get_node(d.pos).name==W..d.name.."_off","lamp off at noon")
+        check(core.registered_nodes[W..d.name.."_off"].light_source==0,"unlit lamp emits no light")
+        check(lifecraft_world.refresh_light(d.pos,1200),"switch lamp at night")
+        check(core.get_node(d.pos).name==W..d.name,"lamp on at night")
+        check(core.registered_nodes[W..d.name].light_source>0,"lit lamp emits light")
+        check(not lifecraft_world.refresh_light(d.pos,1200),"no redundant light swap")
+        lifecraft_world.refresh_light(d.pos,L.minute())
+    end
+    core.log("action","LIFECRAFT_SMOKE residential furnishings and scheduled lighting passed")
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()
     check(hit and hit.type=="node" and core.get_item_group(core.get_node(hit.under).name,"water")>0,"liquid raycast")

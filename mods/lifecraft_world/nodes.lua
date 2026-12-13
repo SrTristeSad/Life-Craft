@@ -300,11 +300,13 @@ local function town_prop(name,label,tiles,boxes,light_level)
         groups={not_in_creative_inventory=1},diggable=false,light_source=light_level or 0,
     })
 end
-town_prop("town_lantern","Street lantern",{light,metal,metal},{
+local street_lantern_boxes={
     {-0.2,-0.5,-0.2,0.2,-0.36,0.2},{-0.065,-0.36,-0.065,0.065,0.75,0.065},
     {-0.23,0.75,-0.23,0.23,0.85,0.23},{-0.17,0.85,-0.17,0.17,1.15,0.17},
     {-0.25,1.15,-0.25,0.25,1.25,0.25},
-},12)
+}
+town_prop("town_lantern","Street lantern (lit)",{light,metal,metal},street_lantern_boxes,12)
+town_prop("town_lantern_off","Street lantern (unlit)",{tex("#716E63","#8A8679",85),metal,metal},street_lantern_boxes,0)
 town_prop("town_bench","Town bench",{wood,dark,wood},{
     {-0.43,-0.5,-0.26,-0.32,-0.06,0.26},{0.32,-0.5,-0.26,0.43,-0.06,0.26},
     {-0.49,-0.06,-0.28,0.49,0.07,0.28},{-0.43,0.07,0.19,-0.32,0.48,0.28},

@@ -62,28 +62,37 @@ core.register_chatcommand("region",{
 
 local V=lifecraft_world.visual
 local decor_elapsed=0
+local function any_near(players,pos,r)
+    for _,p in ipairs(players) do
+        local q=p:get_pos()
+        if q and vector.distance(q,pos)<r then return true end
+    end
+    return false
+end
 core.register_globalstep(function(dt)
     decor_elapsed=decor_elapsed+dt
     if decor_elapsed<5 then return end
     decor_elapsed=0
-    for _,p in ipairs(core.get_connected_players()) do
-        local q=p:get_pos()
-        if q and vector.distance(q,{x=74,y=9,z=64})<40 then
-            for _,d in ipairs(V.decor) do
-                local pos={x=d.x,y=9,z=d.z}
-                local node=core.get_node_or_nil(pos)
-                local floor=core.get_node_or_nil({x=d.x,y=8,z=d.z})
-                local head=core.get_node_or_nil({x=d.x,y=10,z=d.z})
-                if node and node.name=="air" and floor and floor.name=="lifecraft_world:grass"
-                    and head and head.name=="air" and not core.is_protected(pos,p:get_player_name()) then
-                    local clear=true
-                    for _,other in ipairs(core.get_connected_players()) do
-                        if other:get_pos() and vector.distance(other:get_pos(),pos)<2 then clear=false; break end
-                    end
-                    if clear then core.set_node(pos,{name="lifecraft_world:"..d.node}) end
+    local players=core.get_connected_players()
+    if #players==0 then return end
+    -- Check proximity to each fixture, including outlying streets and homes.
+    for _,d in ipairs(V.decor) do
+        local pos={x=d.x,y=9,z=d.z}
+        if any_near(players,pos,40) and not any_near(players,pos,2) then
+            local node=core.get_node_or_nil(pos)
+            local below={x=d.x,y=8,z=d.z}
+            local above={x=d.x,y=10,z=d.z}
+            local floor=core.get_node_or_nil(below)
+            local head=core.get_node_or_nil(above)
+            if node and node.name=="air" and floor and floor.name=="lifecraft_world:grass"
+                and head and head.name=="air" and not core.is_protected(pos,"")
+                and not core.is_protected(below,"") and not core.is_protected(above,"")
+                and #core.get_objects_inside_radius(pos,1.5)==0 then
+                core.set_node(pos,{name="lifecraft_world:"..d.node})
+                if lifecraft_life and lifecraft_life.minute and lifecraft_world.refresh_light then
+                    lifecraft_world.refresh_light(pos,lifecraft_life.minute())
                 end
             end
-            break
         end
     end
 end)
@@ -118,3 +127,5 @@ core.register_lbm({
         end
     end,
 })
+
+dofile(path.."/lighting.lua")

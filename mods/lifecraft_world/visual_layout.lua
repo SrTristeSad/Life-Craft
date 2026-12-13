@@ -43,5 +43,13 @@ V.decor={
     {x=67,z=61,node="town_planter"},{x=73,z=61,node="town_planter"},
     {x=67,z=67,node="town_planter"},{x=73,z=67,node="town_planter"},
     {x=83,z=59,node="town_planter"},{x=83,z=70,node="town_planter"},
+    {x=28,z=39,node="town_lantern"},
+    {x=48,z=39,node="town_lantern"},
+    {x=82,z=39,node="town_lantern"},
+    {x=104,z=39,node="town_lantern"},
+    {x=121,z=43,node="town_lantern"},
+    {x=39,z=78,node="town_lantern"},
+    {x=91,z=78,node="town_lantern"},
+    {x=53,z=56,node="town_lantern"},
 }
 return V
