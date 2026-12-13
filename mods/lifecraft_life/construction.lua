@@ -106,7 +106,7 @@ function L.show_carpenter(p,msg)
     if not near(p) then return end
     for _,id in ipairs(C.order) do discover(id) end
     local inv=p:get_inventory()
-    local f={"formspec_version[4]size[12,7.5]label[0.5,0.4;Carpentry]",
+    local f={"formspec_version[4]size[12,8.8]label[0.5,0.4;Carpentry]",
         "label[0.5,0.9;Gold: "..L.gold(p).." | Wood: "..count(inv,"wood").." | Stone: "..count(inv,"stone").."]",
         "label[0.5,1.35;Open 09:00 - 17:00 | One construction at a time]"}
     for i,id in ipairs(C.order) do
@@ -118,9 +118,9 @@ function L.show_carpenter(p,msg)
         f[#f+1]="label[0.5,"..(y+0.38)..";"..line.."]"
         if open() and not state.done[id] and not state.job then f[#f+1]="button[8.7,"..y..";2.8,0.75;buy_"..id..";Build]" end
     end
-    if state.job and C.ready(state,L.day()) then f[#f+1]="label[0.5,5.55;Due: visit the farm plot to finish construction.]" end
-    if msg then f[#f+1]="label[0.5,6.05;"..core.formspec_escape(msg).."]" end
-    f[#f+1]="button_exit[8.7,6.65;2.8,0.7;close;Close]"
+    if state.job and C.ready(state,L.day()) then f[#f+1]="label[0.5,6.75;Due: visit the farm plot to finish construction.]" end
+    if msg then f[#f+1]="label[0.5,7.25;"..core.formspec_escape(msg).."]" end
+    f[#f+1]="button_exit[8.7,8;2.8,0.7;close;Close]"
     core.show_formspec(p:get_player_name(),P.."carpentry",table.concat(f))
 end
 core.register_on_player_receive_fields(function(p,form,fields)

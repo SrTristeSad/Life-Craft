@@ -1,6 +1,7 @@
 local C={}
-C.order={"coop","barn","house_upgrade"}
+C.order={"coop","barn","house_upgrade","stable"}
 C.projects={
+    stable={label="Stable and horse",gold=10000,wood=150,stone=50,days=2},
     coop={label="Coop",gold=4000,wood=300,stone=100,days=2},
     barn={label="Barn",gold=6000,wood=350,stone=150,days=2},
     house_upgrade={label="Farmhouse extension",gold=10000,wood=450,stone=0,days=3},

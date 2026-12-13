@@ -3,6 +3,7 @@
 local S={}
 S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"},carpenter={x=125,y=9,z=53,node="carpenter_counter"},restaurant={x=110,y=9,z=50,node="restaurant_counter"},noticeboard={x=78,y=9,z=62,node="noticeboard"},community={x=55,y=9,z=65,node="community_counter"},museum={x=26,y=9,z=64,node="museum_counter"}}
 S.houses={
+    {id="stable",purchased=true,x=-105,z=40,w=9,d=9,wall="planks",roof="roof_dark"},
     {id="coop",purchased=true,x=-144,z=53,w=11,d=11,wall="planks",roof="roof_red"},
     {id="barn",purchased=true,x=-126,z=59,w=15,d=13,wall="planks",roof="roof_dark"},
     {id="farmhouse",x=-124,z=32,w=13,d=11,wall="planks",roof="roof_red"},
@@ -62,7 +63,7 @@ function S.plot(id)
 end
 function S.reserved(x,z)
     if x>=-92 and x<=-78 and z>=65 and z<=77 then return true end
-    for _,id in ipairs({"coop","barn","house_upgrade"}) do
+    for _,id in ipairs({"coop","barn","house_upgrade","stable"}) do
         local h=S.plot(id)
         if x>=h.x-1 and x<=h.x+h.w and z>=h.z-1 and z<=h.z+h.d then return true end
     end

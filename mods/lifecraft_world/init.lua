@@ -38,7 +38,7 @@ core.register_globalstep(function(dt)
             if last[name]~=key then
                 last[name]=key
                 if exit then
-                    core.chat_send_player(name,"Regional road ("..exit.."): future destination not yet open.")
+                    core.chat_send_player(name,"Regional road ("..exit.."): transport stop nearby. Use /travel to check routes.")
                 elseif floor then
                     core.chat_send_player(name,"Mine floor "..floor)
                 elseif labels[zone] then
