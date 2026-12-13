@@ -90,6 +90,9 @@ local function action(tool,stack,p,pointed)
         if name==W.."trunk" then chop_tree(p,pos)
         elseif name==W.."fallen_branch" then collect(p,pos,"fallen_branch","wood",2,"foraging",3,2) end
     elseif tool=="pickaxe" then
+        if core.get_item_group(name,"lc_mine_ore")>0 and lifecraft_mines then
+            lifecraft_mines.mine(p,pos,name); return stack
+        end
         collect(p,pos,"loose_rock","stone",2,"mining",5,3)
     elseif tool=="scythe" then
         if name==W.."weeds" then collect(p,pos,"weeds","fiber",2,"foraging",2,0)

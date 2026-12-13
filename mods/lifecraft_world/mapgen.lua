@@ -1,11 +1,12 @@
 local M=dofile(core.get_modpath("lifecraft_world").."/layout.lua")
 local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
 local D=dofile(core.get_modpath("lifecraft_world").."/resources.lua")
+local Mine=dofile(core.get_modpath("lifecraft_world").."/mine_layout.lua")
 local data={}
 local ids
 local function get_ids()
     local t={air=core.get_content_id("air")}
-    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary","planks","plaster","stone_brick","roof_red","roof_dark","glass","shop_counter","shipping_box","livestock_counter","loose_rock","fallen_branch","weeds","wild_herb"}) do
+    for _,name in ipairs({"grass","dirt","stone","sand","road","trunk","leaves","water","boundary","planks","plaster","stone_brick","roof_red","roof_dark","glass","shop_counter","shipping_box","livestock_counter","loose_rock","fallen_branch","weeds","wild_herb","mine_wall","mine_entrance","mine_exit","mine_lift","mine_down","mine_lamp","mine_rock","mine_coal","mine_copper","mine_iron","mine_gold"}) do
         t[name]=core.get_content_id("lifecraft_world:"..name)
     end
     return t
@@ -69,6 +70,16 @@ core.register_on_generated(function(vm,minp,maxp)
         end end
     end
     S.visit(minp,maxp,function(x,y,z,node) put(x,y,z,ids[node],false) end)
+    if minp.x<=Mine.x2 and maxp.x>=Mine.x1 and minp.z<=Mine.z2 and maxp.z>=Mine.entrance.z then
+        for z=math.max(minp.z,Mine.entrance.z),math.min(maxp.z,Mine.z2) do
+            for x=math.max(minp.x,Mine.x1),math.min(maxp.x,Mine.x2) do
+                for y=math.max(minp.y,Mine.floor_y(Mine.count)),math.min(maxp.y,9) do
+                    local node=Mine.node(x,y,z)
+                    if node then put(x,y,z,ids[node],false) end
+                end
+            end
+        end
+    end
     vm:set_data(data)
     vm:calc_lighting()
     vm:update_liquids()

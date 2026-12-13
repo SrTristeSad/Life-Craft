@@ -139,3 +139,34 @@ core.register_node("lifecraft_world:livestock_counter",{
         return stack
     end,
 })
+
+-- Protected mine geometry and interactive travel markers.
+local cave=tex("#565D65","#444950",38)
+core.register_node("lifecraft_world:mine_wall",{description="Mine wall",tiles={cave},diggable=false,groups={not_in_creative_inventory=1}})
+local function marker(name,label,color,kind)
+    core.register_node("lifecraft_world:"..name,{
+        description=label,drawtype="nodebox",tiles={tex(color,"#796D55",42)},
+        node_box={type="fixed",fixed={{-0.46,-0.5,-0.46,0.46,-0.28,0.46},{-0.4,-0.28,-0.12,0.4,0.35,0.12}}},
+        paramtype="light",sunlight_propagates=true,light_source=5,walkable=false,diggable=false,
+        groups={not_in_creative_inventory=1},
+        on_rightclick=function(pos,node,p,stack)
+            if p and lifecraft_mines then lifecraft_mines.interact(p,pos,kind) end
+            return stack
+        end,
+    })
+end
+marker("mine_entrance","Mine entrance","#D2A95E","entrance")
+marker("mine_exit","Return to surface","#B5CC85","exit")
+marker("mine_down","Descend stairs","#B28860","down")
+marker("mine_lift","Mine elevator","#91B8CF","lift")
+core.register_node("lifecraft_world:mine_lamp",{description="Mine lantern",drawtype="nodebox",
+    tiles={tex("#F1D28B")},node_box={type="fixed",fixed={-0.16,-0.5,-0.16,0.16,0.05,0.16}},
+    paramtype="light",sunlight_propagates=true,light_source=14,walkable=false,diggable=false,
+    groups={not_in_creative_inventory=1}})
+for key,color in pairs({rock="#81858B",coal="#292C31",copper="#BF784B",iron="#B4B8BD",gold="#DCB54C"}) do
+    core.register_node("lifecraft_world:mine_"..key,{
+        description=key:sub(1,1):upper()..key:sub(2).." deposit",drawtype="nodebox",
+        tiles={tex("#696D73",color,45)},node_box={type="fixed",fixed={{-0.42,-0.5,-0.4,0.42,-0.08,0.4},{-0.25,-0.08,-0.25,0.25,0.19,0.25}}},
+        paramtype="light",walkable=false,diggable=false,groups={not_in_creative_inventory=1,lc_mine_ore=1}
+    })
+end

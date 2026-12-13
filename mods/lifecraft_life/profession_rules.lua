@@ -10,9 +10,9 @@ P.trees={
    {id="artisan",name="Artisan",desc="Processed goods +40% (future)"},
    {id="agriculturist",name="Agriculturist",desc="Crop growth 10% faster"}}}},
  mining={
-  {id="miner",name="Miner",desc="One extra stone per loose rock (prototype)",children={
+  {id="miner",name="Miner",desc="One extra material per deposit or loose rock",children={
    {id="blacksmith",name="Blacksmith",desc="Metal bar value +50% (future)"},
-   {id="prospector",name="Prospector",desc="More coal (future)"}}},
+   {id="prospector",name="Prospector",desc="One extra coal per coal deposit"}}},
   {id="geologist",name="Geologist",desc="Chance of extra gems (future)",children={
    {id="excavator",name="Excavator",desc="More geodes (future)"},
    {id="gemologist",name="Gemologist",desc="Gem value +30% (future)"}}}},
@@ -31,12 +31,12 @@ P.trees={
    {id="mariner",name="Mariner",desc="No trash in crab pots (future)"},
    {id="luremaster",name="Luremaster",desc="Crab pots need no bait (future)"}}}},
  combat={
-  {id="fighter",name="Fighter",desc="Damage +10% (future)",children={
-   {id="brute",name="Brute",desc="Damage +15% (future)"},
-   {id="defender",name="Defender",desc="Extra health (future)"}}},
-  {id="scout",name="Scout",desc="Critical chance +50% (future)",children={
+  {id="fighter",name="Fighter",desc="Damage +10%",children={
+   {id="brute",name="Brute",desc="Damage +15%"},
+   {id="defender",name="Defender",desc="Mine health +25"}}},
+  {id="scout",name="Scout",desc="Critical chance +50%",children={
    {id="acrobat",name="Acrobat",desc="Faster special attacks (future)"},
-   {id="desperado",name="Desperado",desc="Stronger critical hits (future)"}}}},
+   {id="desperado",name="Desperado",desc="Triple critical damage"}}}},
 }
 function P.options(skill,level,first,second)
     local tree=P.trees[skill]

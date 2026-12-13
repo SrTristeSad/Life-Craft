@@ -79,3 +79,9 @@ Actual rendering and multiplayer behavior require an engine playtest.
 - A fishing rod is granted once on join. Clear an inventory slot and rejoin if needed. Cast into lake or sea water from shore (up to 12 nodes), wait for the bite, click within 2.5 seconds, then click when the moving marker crosses the target zone. Three hits catch the fish; two misses release it. Moving away or switching tools cancels the attempt. Casting costs energy.
 - Six fish have seasonal, time-of-day and habitat availability. Fishing level widens the target zone; successful catches grant XP. Fisher and Angler improve sale price, Pirate can grant bonus stone. Fish are sold on a separate page of the existing overnight shipping box.
 - Prototype timing HUD, no visible bobber, rod casting animation, bait or crab pots yet. Prices and timing are provisional. Run lua5.1 tests/fishing_test.lua.
+
+## Mines and combat v1
+- New worlds include a mine entrance at (125,9,122), near the mountain road. Right-click and select floor 1. Fifteen sealed underground rooms, with stairs down, surface return and elevator checkpoints at 5, 10, 15. Deepest visited floor is persistent per player. Existing generated terrain is not overwritten; use a new world if mine rooms are missing.
+- Use pickaxe on deposits for stone, coal, copper, iron and gold. Deeper floors contain different ores. Mining XP and Miner/Prospector bonuses are active. Deposits are finite for now; no smelting or ore shipping yet.
+- Starter rusty sword, one slime per occupied floor (respawns on the next day), combat XP and gel loot. A custom mine-only health pool starts at 100; defeat sends the player to the farm, without item loss. Fighter, Brute, Defender, Scout and Desperado bonuses are active. Native damage remains disabled. No boss, equipment upgrades, randomized cave layouts or enemy animations yet.
+- Run lua5.1 tests/mines_test.lua for floor geometry, resources and combat rules.
