@@ -233,12 +233,18 @@ function buildVillager(id,source){
   let x=0,y=0,z=0;
   if(mode==="idle"){if(name==="head")y=0.035*w;if(name==="arm_l"||name==="arm_r")x=0.025*w;}
   if(mode==="walk"){
-   if(name==="arm_l"||name==="leg_r")x=w*0.42*strength;
-   if(name==="arm_r"||name==="leg_l")x=-w*0.42*strength;
-   if(name==="head")y=0.035*w;
-   if(name==="shin_l")x=-.44*Math.max(0,w);
-   if(name==="shin_r")x=-.44*Math.max(0,-w);
-   if(name.startsWith("forearm"))x=.12+.15*Math.max(0,name.endsWith("_l")?w:-w);
+   // Opposite arm/leg phases; bend the knee during forward swing,
+   // not at the stationary extreme of the stride.
+   const side=name.endsWith("_r")?1:-1;
+   const swing=side*w;
+   const lift=Math.max(0,side*c);
+   const armSwing=-swing;
+   if(name.startsWith("leg_"))x=.46*strength*swing;
+   if(name.startsWith("shin_"))x=-.60*lift*lift;
+   if(name.startsWith("arm_")){x=.32*strength*armSwing;z=side*(.035+.015*c*c);}
+   if(name.startsWith("forearm_"))x=.13+.18*Math.max(0,armSwing);
+   if(name==="head"){y=.025*w;x=.025*(1-Math.cos(4*Math.PI*t));z=.018*w;}
+   if(name==="torso"){y=.035*w;z=-.025*w;}
   }
   if(mode==="work"){
    if(name==="arm_r"){
@@ -270,12 +276,23 @@ function buildVillager(id,source){
  function boneNode(name){
   const b=bones[name],keys=[];
   for(const [mode,[start,end]] of Object.entries(ranges)){
-   for(const frame of [start,start+4,start+8,start+12,start+16,end]){
+   // Sample every walk frame; keep the original keys for other actions.
+   const frames=mode==="walk"?Array.from({length:end-start+1},(_,i)=>start+i):[start,start+4,start+8,start+12,start+16,end];
+   for(const frame of frames){
     const q=quaternion(angles(name,mode,(frame-start)/(end-start)));
     keys.push(concat(i(frame),f(...q)));
    }
   }
   return chunk("NODE",transform(name,b.pivot),chunk("BONE",...b.verts.map(v=>concat(i(v),f(1)))),chunk("KEYS",i(4),...keys),...Object.keys(bones).filter(k=>bones[k].parent===name).map(boneNode));
+ }
+ // Validate loop closure and finite unit quaternions before exporting.
+ for(const name of Object.keys(bones)){
+  const start=quaternion(angles(name,"walk",0)),end=quaternion(angles(name,"walk",1));
+  if(start.some((v,i)=>Math.abs(v-end[i])>1e-8))throw Error("Non-looping walk: "+name);
+  for(let k=0;k<20;k++){
+   const q=quaternion(angles(name,"walk",k/19));
+   if(q.some(v=>!Number.isFinite(v))||Math.abs(Math.hypot(...q)-1)>1e-8)throw Error("Invalid walk pose");
+  }
  }
  const children=Object.keys(bones).filter(k=>!bones[k].parent).map(boneNode);
  if(Object.values(bones).some(b=>!b.verts.length))throw Error("Unweighted bone");
