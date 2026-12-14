@@ -13,8 +13,9 @@ local wood=tex({172,123,75},{131,88,49})
 local cloth=tex({172,83,72},{210,130,101})
 local linen=tex({226,218,192},{201,191,169})
 local brass=tex({216,174,76},{165,126,48})
-local function furniture_palette()
+local function furniture_palette(unlit)
     local colors={{172,123,75},{112,76,47},{172,83,72},{226,218,192},{216,174,76},{126,132,135},{78,88,92},{43,49,51}}
+    if unlit then colors[4]={117,111,99}; colors[5]={136,113,70} end
     local data={}
     for y=1,8 do for _,color in ipairs(colors) do for x=1,4 do data[#data+1]=string.char(color[1],color[2],color[3],255) end end end
     return "[png:"..core.encode_base64(core.encode_png(32,8,table.concat(data)))
@@ -54,6 +55,60 @@ local function place(stack,p,pointed)
 end
 local function own(pos,p)
     return allowed(p,pos) and core.get_meta(pos):get_string("owner")==p:get_player_name()
+end
+L.owns_furniture=own
+local cabinet_list="storage"
+local function cabinet_access(pos,p)
+    local n=core.get_node_or_nil(pos)
+    return n and n.name==P.."cabinet" and own(pos,p)
+end
+local function ensure_cabinet(pos)
+    local meta=core.get_meta(pos)
+    local inv=meta:get_inventory()
+    -- Initialize old decorative cabinets lazily without truncating any inventory.
+    if inv:get_size(cabinet_list)<F.cabinet_capacity then
+        inv:set_size(cabinet_list,F.cabinet_capacity)
+    end
+    meta:set_string("infotext","Wooden cabinet | "..inv:get_size(cabinet_list).." slots")
+    return inv
+end
+function L.cabinet_inventory(pos,p)
+    if not cabinet_access(pos,p) then return end
+    return ensure_cabinet(pos)
+end
+local function cabinet_open(pos,p)
+    local inv=L.cabinet_inventory(pos,p)
+    if not inv then return false end
+    local size=inv:get_size(cabinet_list)
+    local width,rows=F.backpack_grid(p:get_inventory():get_size("main"))
+    local cabinet_rows=math.ceil(size/8)
+    local bag_y=1.1+cabinet_rows*1.25
+    local loc="nodemeta:"..pos.x..","..pos.y..","..pos.z
+    core.show_formspec(p:get_player_name(),P.."cabinet",
+        "formspec_version[4]size[10.8,"..(bag_y+rows*1.25+1.15).."]"..
+        "label[0.4,0.35;Wooden cabinet - "..size.." slots]"..
+        "list["..loc..";"..cabinet_list..";0.4,0.8;8,"..cabinet_rows..";]"..
+        "label[0.4,"..(bag_y-.26)..";Backpack]"..
+        "list[current_player;main;0.4,"..bag_y..";"..width..","..rows..";]"..
+        "listring["..loc..";"..cabinet_list.."]listring[current_player;main]"..
+        "button_exit[7.7,"..(bag_y+rows*1.25+.1)..";2.6,.65;close;Close]")
+    return true
+end
+local function cabinet_can_dig(pos,p)
+    local inv=L.cabinet_inventory(pos,p)
+    return inv~=nil and inv:is_empty(cabinet_list)
+end
+function L.toggle_floor_lamp(pos,p)
+    if not own(pos,p) then return false end
+    local n=core.get_node_or_nil(pos)
+    if not n or (n.name~=P.."floor_lamp" and n.name~=P.."floor_lamp_off") then return false end
+    core.swap_node(pos,{name=P..(n.name==P.."floor_lamp" and "floor_lamp_off" or "floor_lamp"),
+        param1=n.param1,param2=n.param2})
+    return true
+end
+local function lamp_click(pos,node,p,stack)
+    L.toggle_floor_lamp(pos,p)
+    return stack
 end
 -- A fixed bed for new farms; a conservative migration for already generated
 -- houses. Never replace a player's furniture or install into protected space.
@@ -115,7 +170,30 @@ for _,id in ipairs(F.order) do
         after_place_node=function(pos,p) if p then core.get_meta(pos):set_string("owner",p:get_player_name()) end end,
         can_dig=own,
     }
-    if key=="floor_lamp" then def.light_source=12 end
+    if key=="floor_lamp" then
+        def.light_source=12
+        def.on_rightclick=lamp_click
+        def.drop=P.."floor_lamp"
+    elseif key=="wooden_chair" then
+        def.on_rightclick=function(pos,node,p,stack)
+            if L.use_furniture_chair then L.use_furniture_chair(p,pos) end
+            return stack
+        end
+        def.can_dig=function(pos,p)
+            return own(pos,p) and not (L.garden_bench_busy and L.garden_bench_busy(pos))
+        end
+    elseif key=="cabinet" then
+        def.on_construct=ensure_cabinet
+        def.on_rightclick=function(pos,node,p,stack) cabinet_open(pos,p); return stack end
+        def.can_dig=cabinet_can_dig
+        def.allow_metadata_inventory_put=function(pos,list,index,stack,p)
+            return list==cabinet_list and cabinet_access(pos,p) and stack:get_count() or 0
+        end
+        def.allow_metadata_inventory_take=def.allow_metadata_inventory_put
+        def.allow_metadata_inventory_move=function(pos,from,fi,to,ti,count,p)
+            return from==cabinet_list and to==cabinet_list and cabinet_access(pos,p) and count or 0
+        end
+    end
     if key=="bed" then
         def.on_rightclick=function(pos,node,p,stack)
             L.open_sleep(p,pos)
@@ -124,3 +202,12 @@ for _,id in ipairs(F.order) do
     end
     core.register_node(P..key,def)
 end
+
+core.register_node(P.."floor_lamp_off",{
+    description="Floor lamp (unlit)",drawtype="mesh",mesh="lc_furniture_floor_lamp.obj",visual_scale=.1,
+    tiles={furniture_palette(true)},paramtype="light",paramtype2="facedir",
+    collision_box={type="fixed",fixed=shapes.floor_lamp},selection_box={type="fixed",fixed=shapes.floor_lamp},
+    groups={dig_immediate=3,not_in_creative_inventory=1},light_source=0,drop=P.."floor_lamp",
+    can_dig=own,on_rightclick=lamp_click,
+    on_place=function(stack) return stack end,
+})

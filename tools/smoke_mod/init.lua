@@ -265,6 +265,13 @@ local door_top={x=door_pos.x,y=10,z=door_pos.z}
 add(ground(door_pos),W.."grass")
 add(door_pos,reopening and P.."build_door_closed_lower" or "air")
 add(door_top,reopening and P.."build_door_closed_upper" or "air")
+local cabinet_pos={x=-120,y=9,z=34}
+local chair_pos={x=-119,y=9,z=34}
+local lamp_pos={x=-118,y=9,z=34}
+for _,d in ipairs({{pos=cabinet_pos,id="cabinet"},{pos=chair_pos,id="wooden_chair"},{pos=lamp_pos,id="floor_lamp_off"}}) do
+    add(ground(d.pos),W.."planks")
+    add(d.pos,reopening and P..d.id or "air")
+end
 local wildlife_sites={}
 for _,s in ipairs(L.wildlife.sites) do
     if not wildlife_sites[s.kind] then
@@ -788,8 +795,51 @@ local function finish()
     check(ent and ent.phase=="perch" and bird:get_properties().mesh=="lc_garden_bird_perch.obj","bird perch state")
     check(not L.garden_bird_spawn(bath_pos,720,"sun"),"only one bird per bath")
     bird:remove()
+    -- Original decorative furniture is upgraded in place; no network player is
+    -- fabricated for attachment or formspec tests.
+    core.load_area(ground(cabinet_pos),{x=lamp_pos.x,y=10,z=lamp_pos.z})
+    player_pos={x=-119,y=9,z=36}
+    if not reopening then
+        for _,d in ipairs({{pos=cabinet_pos,id="cabinet"},{pos=chair_pos,id="wooden_chair"},{pos=lamp_pos,id="floor_lamp"}}) do
+            core.set_node(d.pos,{name=P..d.id,param2=3})
+            core.get_meta(d.pos):set_string("owner",builder_name)
+        end
+        -- Simulate a cabinet created by an older version with no inventory.
+        core.get_meta(cabinet_pos):get_inventory():set_size("storage",0)
+    end
+    local ci=assert(L.cabinet_inventory(cabinet_pos,builder))
+    local cd=core.registered_nodes[P.."cabinet"]
+    check(ci:get_size("storage")==24,"cabinet initializes 24 slots")
+    if not reopening then
+        local stack=ItemStack(P.."wood 13")
+        check(cd.allow_metadata_inventory_put(cabinet_pos,"storage",1,stack,builder)==13,"owner cabinet deposit allowed")
+        check(cd.can_dig(cabinet_pos,builder),"empty cabinet may be dismantled")
+        ci:set_stack("storage",1,stack)
+        check(not cd.can_dig(cabinet_pos,builder),"nonempty cabinet cannot be dismantled")
+        check(L.toggle_floor_lamp(lamp_pos,builder),"switch owned lamp off")
+        node(lamp_pos,P.."floor_lamp_off")
+        check(L.toggle_floor_lamp(lamp_pos,builder),"switch owned lamp on")
+        node(lamp_pos,P.."floor_lamp")
+        check(L.toggle_floor_lamp(lamp_pos,builder),"persist lamp off")
+    end
+    check(ci:get_stack("storage",1):get_name()==P.."wood" and ci:get_stack("storage",1):get_count()==13,"cabinet contents persisted")
+    check(cd.allow_metadata_inventory_take(cabinet_pos,"storage",1,ci:get_stack("storage",1),builder)==13,"owner cabinet withdrawal allowed")
+    check(not cd.can_dig(cabinet_pos,builder),"filled cabinet protected")
+    check(core.get_node(lamp_pos).param2==3 and core.get_meta(lamp_pos):get_string("owner")==builder_name,"lamp orientation and owner persisted")
+    node(lamp_pos,P.."floor_lamp_off")
+    check(core.registered_nodes[P.."floor_lamp_off"].light_source==0 and core.registered_nodes[P.."floor_lamp_off"].drop==P.."floor_lamp","unlit lamp recovery")
+    check(core.registered_nodes[P.."floor_lamp"].light_source==12,"lit lamp emission")
+    check(type(core.registered_nodes[P.."wooden_chair"].on_rightclick)=="function" and not L.garden_bench_busy(chair_pos),"chair uses shared seat system")
+    builder_name="lifecraft_build_stranger"
+    check(not L.cabinet_inventory(cabinet_pos,builder),"foreign cabinet access rejected")
+    check(cd.allow_metadata_inventory_take(cabinet_pos,"storage",1,ci:get_stack("storage",1),builder)==0,"foreign withdrawal rejected")
+    check(cd.allow_metadata_inventory_move(cabinet_pos,"storage",1,"storage",2,13,builder)==0,"foreign movement rejected")
+    check(not L.toggle_floor_lamp(lamp_pos,builder),"foreign lamp toggle rejected")
+    builder_name="lifecraft_builder_test"
+    player_pos={x=build_pos.x,y=9,z=build_pos.z-2}
+    check(cd.allow_metadata_inventory_take(cabinet_pos,"storage",1,ci:get_stack("storage",1),builder)==0,"remote cabinet withdrawal rejected")
     core.remove_detached_inventory("lifecraft_build_test")
-    core.log("action","LIFECRAFT_SMOKE garden rest ledger, bird visits and interaction registration passed")
+    core.log("action","LIFECRAFT_SMOKE garden and farmhouse furniture checks passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()

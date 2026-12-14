@@ -97,3 +97,11 @@ for _,id in ipairs(town_meshes) do
     file:close()
     assert(vertices>0 and faces>0,id.." missing geometry")
 end
+
+assert(furniture.cabinet_capacity==24)
+for _,size in ipairs({12,24,40}) do
+    local width,rows=furniture.backpack_grid(size)
+    assert(width==8 and width*rows>=size and width*(rows-1)<size)
+end
+assert(furniture.inside({x=-120,y=9,z=34},false))
+print("Furniture storage layout and farmhouse placement passed")

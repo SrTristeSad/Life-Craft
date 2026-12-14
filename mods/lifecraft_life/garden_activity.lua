@@ -4,6 +4,15 @@ local G=dofile(core.get_modpath("lifecraft_life").."/garden_activity_rules.lua")
 local P="lifecraft_life:"
 local seat_name,bird_name=P.."garden_seat",P.."garden_bird"
 local bench,bath=P.."garden_bench",P.."garden_birdbath"
+local chair=P.."wooden_chair"
+local function seat_access(pos,p,node)
+    return node==bench and L.can_dig_building(pos,p)
+        or node==chair and L.owns_furniture and L.owns_furniture(pos,p) or false
+end
+local function seat_node(pos)
+    local n=core.get_node_or_nil(pos)
+    return n and (n.name==bench or n.name==chair) and n or nil
+end
 local seats,birds={},{}
 L.garden_activity={rules=G,seats=seats,birds=birds}
 local function key(pos) return core.pos_to_string(vector.round(pos)) end
@@ -56,7 +65,7 @@ local function finish_seat(self,p,forced)
     if p and p:get_attach()==self.object then
         local dest=exit_cell(self.pos,self.dir,self.owner)
         if not dest and not forced then
-            if not self.warned then say(p,"The bench exit is blocked."); self.warned=true end
+            if not self.warned then say(p,"The seat exit is blocked."); self.warned=true end
             return false
         end
         p:set_detach()
@@ -72,11 +81,11 @@ core.register_entity(seat_name,{
     on_activate=function(self,raw)
         local data=core.deserialize(raw,true)
         if type(data)~="table" or type(data.owner)~="string" or type(data.pos)~="table" then self.object:remove(); return end
-        local n=exact(data.pos,bench)
+        local n=seat_node(data.pos)
         local p=core.get_player_by_name(data.owner)
-        if not n or not p or p:get_attach() or core.get_meta(data.pos):get_string("owner")~=data.owner
+        if not n or not p or p:get_attach() or not seat_access(data.pos,p,n.name)
             or L.garden_bench_busy(data.pos) then self.object:remove(); return end
-        self.owner=data.owner; self.pos=data.pos; self.key=key(data.pos)
+        self.owner=data.owner; self.pos=data.pos; self.key=key(data.pos); self.seat_node=n.name
         self.dir=core.facedir_to_dir(n.param2)
         self.elapsed=0; self.age=0
         seats[self.key]=self.object
@@ -87,7 +96,9 @@ core.register_entity(seat_name,{
         if not self.owner then return end
         local p=core.get_player_by_name(self.owner)
         if not p or p:get_attach()~=self.object then finish_seat(self,p,true); return end
-        if not exact(self.pos,bench) then finish_seat(self,p,true); return end
+        if not exact(self.pos,self.seat_node) or core.get_meta(self.pos):get_string("owner")~=self.owner then
+            finish_seat(self,p,true); return
+        end
         self.age=self.age+dt
         if self.age>.4 and G.stand_control(p:get_player_control()) then finish_seat(self,p,false); return end
         self.elapsed=self.elapsed+dt
@@ -97,7 +108,7 @@ core.register_entity(seat_name,{
             local gained,left=L.garden_recovery(p,L.day())
             if gained>0 and L.notify then L.notify(p,"garden_recovery","Rested",gained) end
             if left==0 and not self.limit_notice then
-                self.limit_notice=true; say(p,"Daily bench recovery complete. You can still sit.")
+                self.limit_notice=true; say(p,"Daily seating recovery complete. You can still sit.")
             end
         end
     end,
@@ -111,9 +122,10 @@ core.register_entity(seat_name,{
         if seats[self.key]==self.object then seats[self.key]=nil end
     end,
 })
-function L.use_garden_bench(p,pos)
-    if not p or not p:is_player() or not p:get_pos() or vector.distance(p:get_pos(),pos)>3.5
-        or not L.can_dig_building(pos,p) or not exact(pos,bench) then return false end
+local function use_seat(p,pos,expected)
+    if not p or not p:is_player() or not p:get_pos() or vector.distance(p:get_pos(),pos)>3.5 then return false end
+    local node=seat_node(pos)
+    if not node or node.name~=expected or not seat_access(pos,p,node.name) then return false end
     local attached=p:get_attach()
     if attached then
         local e=attached:get_luaentity()
@@ -121,16 +133,17 @@ function L.use_garden_bench(p,pos)
         return false
     end
     if L.garden_bench_busy(pos) then return false end
-    local node=exact(pos,bench)
-    if not exit_cell(pos,core.facedir_to_dir(node.param2),p:get_player_name()) then say(p,"Leave space beside the bench."); return false end
+    if not exit_cell(pos,core.facedir_to_dir(node.param2),p:get_player_name()) then say(p,"Leave space beside the seat."); return false end
     if not air({x=pos.x,y=pos.y+1,z=pos.z}) then say(p,"There is not enough headroom."); return false end
     local obj=core.add_entity(pos,seat_name,core.serialize({owner=p:get_player_name(),pos=pos}))
     if not obj or not obj:get_pos() or seats[key(pos)]~=obj then return false end
     -- player_visual selects the dedicated articulated sitting pose.
-    p:set_attach(obj,"",{x=0,y=-8.2,z=-1.0},{x=0,y=0,z=0})
-    say(p,"Resting. Move, jump or sneak to stand. Up to 30 energy per day.")
+    p:set_attach(obj,"",{x=0,y=expected==chair and -7.1 or -8.2,z=-1.0},{x=0,y=0,z=0})
+    say(p,"Resting. Move, jump or sneak to stand. Up to 30 energy per day across all seats.")
     return true
 end
+function L.use_garden_bench(p,pos) return use_seat(p,pos,bench) end
+function L.use_furniture_chair(p,pos) return use_seat(p,pos,chair) end
 local function leave_seat(p)
     local obj=p:get_attach()
     local e=obj and obj:get_luaentity()
