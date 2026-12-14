@@ -122,3 +122,31 @@ for model in pairs(ridges) do
 end
 assert(checked==10)
 print("Continuous ridge caps preserve stable mesh IDs and matching boundaries")
+
+local lintels={}
+for _,d in pairs(T.defs) do
+ if d.old:match("_lintel$") then lintels[d.model]=true end
+end
+local lintel_count=0
+for model in pairs(lintels) do
+ local f=assert(io.open("mods/lifecraft_world/models/lc_"..model..".obj","r"))
+ local marker,faces,verts=false,0,0
+ local points={}
+ for line in f:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if x then verts=verts+1;points[verts]={tonumber(x),tonumber(y),tonumber(z)}
+  elseif line=="# Entrance cornice v1" then marker=true
+  elseif marker and line:match("^f ") then
+   faces=faces+1
+   for idx in line:gmatch("(%d+)/%d+/%d+") do
+    local p=assert(points[tonumber(idx)])
+    assert(p[2]>=.12 and p[2]<=.35 and p[3]>=-.66 and p[3]<=-.41)
+   end
+  end
+ end
+ f:close()
+ assert(marker and faces==36,model)
+ lintel_count=lintel_count+1
+end
+assert(lintel_count==9)
+print("Nine doorway cornices preserve openings and stable prefab IDs")
