@@ -73,3 +73,23 @@ for profile,colors in pairs(T.palettes) do
  signatures[key]=true
 end
 print("Nine distinct architectural finishes preserve generated mesh UVs and source palettes")
+
+for _,model in ipairs({"town_section_016","town_section_090","town_civic_section_015","town_civic_section_102","town_civic_section_161"}) do
+ local f=assert(io.open("mods/lifecraft_world/models/lc_"..model..".obj","r"))
+ local vertices,extended,faces=0,0,0
+ local marker=false
+ for line in f:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if x then
+   vertices=vertices+1
+   if tonumber(z)<-.6 then extended=extended+1 end
+  elseif line=="# Facade ledge v1" then marker=true
+  elseif marker and line:match("^f ") then
+   faces=faces+1
+   for index in line:gmatch("(%d+)/%d+/%d+") do assert(tonumber(index)<=vertices) end
+  end
+ end
+ f:close()
+ assert(marker and extended>=8 and faces==24,model)
+end
+print("Extended window ledges preserve stable prefab IDs")

@@ -2,6 +2,7 @@
 // node tools/generate_town_prefabs.mjs
 import {writeFileSync} from 'node:fs';
 import {architectureOBJ} from './architecture_obj.mjs';
+import {facadeFinish} from './facade_finish.mjs';
 function makeTown(){
  const profiles=[
   {id:"general_store",w:13,d:10,wall:"plaster",roof:"roof_red",kind:"store",palette:[[236,218,182],[218,198,159],[64,99,116],[104,143,152],[123,118,103],[165,158,137],[173,80,53],[198,101,68],[121,60,46],[66,91,97],[233,188,89],[246,238,211]]},
@@ -210,6 +211,6 @@ function makeTown(){
  return {models,records,cells,lua:lua.join("\n")+"\n"};
 }
 const prefab=makeTown();
-for(const m of prefab.models)writeFileSync("mods/lifecraft_world/models/lc_"+m.name+".obj",architectureOBJ(m.obj));
+for(const m of prefab.models)writeFileSync("mods/lifecraft_world/models/lc_"+m.name+".obj",facadeFinish(m.name,architectureOBJ(m.obj)));
 writeFileSync("mods/lifecraft_world/town_prefab_layout.lua",prefab.lua);
 console.log(prefab.models.length+" meshes; "+prefab.records.length+" node variants");
