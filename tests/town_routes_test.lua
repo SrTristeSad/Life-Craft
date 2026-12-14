@@ -125,3 +125,40 @@ for id,p in pairs(A.meal_tables) do
 end
 assert(meals==5)
 print("Five breakfast locations have tables, chairs and safe approaches")
+
+-- Simulated elevated city: all destinations, furniture and festival slots
+-- must match translated structures and the same horizontal route grid.
+local elevated=assert(loadfile("mods/lifecraft_world/structures.lua"))(function(plot)
+ return plot=="town" and 12 or 8
+end)
+local ER=assert(loadfile("mods/lifecraft_npcs/rules.lua"))(12)
+local EA=assert(loadfile("mods/lifecraft_npcs/activity_rules.lua"))(12)
+local EF=assert(loadfile("mods/lifecraft_npcs/festival_rules.lua"))(12)
+local EM={plot_floor=function() return 12 end,
+ height=function(x,z) return M.height(x,z)+4 end}
+local elevated_open=P.static_grid(EM,elevated,V)
+local count=0
+for _,id in ipairs(ER.order) do
+ local v=ER.villagers[id]
+ local original=R.villagers[id]
+ local destinations={v.home,v.work,v.leisure,ER.places[id].alternate,ER.festival_spots[id]}
+ for _,q in ipairs(destinations) do
+  assert(q.y==13 and elevated_open(q.x,q.z))
+  assert(open(q.x,q.z))
+ end
+ for _,a in ipairs(destinations) do for _,b in ipairs(destinations) do
+  local route=assert(P.path(a,b,elevated_open,M.road,12))
+  assert(same(route[1],a) and same(route[#route],b))
+  for _,q in ipairs(route) do assert(q.y==13 and elevated_open(q.x,q.z)) end
+  count=count+1
+ end end
+ assert(v.home.x==original.home.x and v.home.z==original.home.z)
+ assert(not P.path(v.home,original.work,elevated_open,M.road,12))
+ local bed,approach=EA.sleep("At home",v.home,v.home,elevated.residences[id])
+ assert(bed and bed.y==13 and approach.y==13)
+ local chair,approach=EA.seat(id,"Eating breakfast",v.home,v.leisure,v.home)
+ assert(chair and chair.y==13 and approach.y==13 and EA.meal_tables[id].y==13)
+ assert(P.path(v.home,approach,elevated_open,M.road,12))
+end
+for _,slot in ipairs(EF.slots) do assert(slot.y==13 and elevated_open(slot.x,slot.z)) end
+print("Elevated town NPC navigation: "..count.." routes, five beds and meals, four festival fixtures")

@@ -1,4 +1,7 @@
 local A={}
+local M=dofile((core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world").."/layout.lua")
+local floor_override=...
+local town_y=(floor_override or M.plot_floor("town"))+1
 A.frames={idle={x=1,y=20},walk={x=21,y=40},work={x=41,y=60},talk={x=61,y=80},sit={x=81,y=100},sleep={x=101,y=120},eat={x=121,y=140}}
 A.speed={idle=12,walk=30,work=24,talk=20,sit=12,sleep=10,eat=12}
 A.social_duration=5
@@ -9,12 +12,12 @@ function A.mesh(id,mode)
     return "lc_"..id..suffix..".b3d"
 end
 -- Each plaza bench has a distinct reserved approach, never a path through furniture.
-A.benches={mira={x=64,y=9,z=62},bram={x=64,y=9,z=65},
-    elin={x=84,y=9,z=63},ada={x=84,y=9,z=66}}
+A.benches={mira={x=64,y=town_y,z=62},bram={x=64,y=town_y,z=65},
+    elin={x=84,y=town_y,z=63},ada={x=84,y=town_y,z=66}}
 -- Reserved indoor chairs for all five residents.
-A.chairs={mira={x=44,y=9,z=82},bram={x=96,y=9,z=82},
-    elin={x=89,y=9,z=44},rowan={x=104,y=9,z=44},ada={x=126,y=9,z=48}}
-A.meal_tables={mira={x=43,y=9,z=82},bram={x=95,y=9,z=82},rowan={x=105,y=9,z=44},elin={x=88,y=9,z=44},ada={x=125,y=9,z=48}}
+A.chairs={mira={x=44,y=town_y,z=82},bram={x=96,y=town_y,z=82},
+    elin={x=89,y=town_y,z=44},rowan={x=104,y=town_y,z=44},ada={x=126,y=town_y,z=48}}
+A.meal_tables={mira={x=43,y=town_y,z=82},bram={x=95,y=town_y,z=82},rowan={x=105,y=town_y,z=44},elin={x=88,y=town_y,z=44},ada={x=125,y=town_y,z=48}}
 function A.seat(id,state,target,leisure,home)
     local b,kind
     if state=="Relaxing" and target.x==leisure.x and target.z==leisure.z then

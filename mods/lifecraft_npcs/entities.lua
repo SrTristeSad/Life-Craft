@@ -4,6 +4,8 @@ local A=N.activities
 local L=lifecraft_life
 local P=dofile(core.get_modpath("lifecraft_npcs").."/route_rules.lua")
 local M=lifecraft_world.layout
+local town_floor=M.plot_floor("town")
+local town_y=town_floor+1
 local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
 local static_open=P.static_grid(M,S,lifecraft_world.visual)
 local entity="lifecraft_npcs:villager"
@@ -37,13 +39,13 @@ local function passable(pos)
 end
 local function planned_open(x,z)
     if not static_open(x,z) then return false end
-    local q={x=x,y=9,z=z}
+    local q={x=x,y=town_y,z=z}
     if lifecraft_world.door_can_pass and lifecraft_world.door_can_pass(q) then return true end
     local live=passable(q)
     return live~=false -- plan through unloaded cells; movement requires loaded cells
 end
 function N.plan_route(start,target)
-    return P.path(start,target,planned_open,M.road)
+    return P.path(start,target,planned_open,M.road,town_floor)
 end
 local function destination(id)
     return R.destination(id,L.minute(),L.day(),L.weather_rules.kind(L.day()))
@@ -254,7 +256,7 @@ core.register_entity(entity,{
         if not self.route and self.repath==0 then
             self.repath=2
             local start=vector.round(pos)
-            if start.y==9 and passable(start)==true then
+            if start.y==town_y and passable(start)==true then
                 self.route=N.plan_route(start,target)
                 self.index=2
             end

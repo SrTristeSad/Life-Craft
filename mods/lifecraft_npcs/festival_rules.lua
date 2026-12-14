@@ -1,11 +1,14 @@
 -- Four seasonal knowledge challenges. All questions refer to Life Craft's
 -- established game rules. Progress is bounded to the most recent festival.
 local F={}
+local M=dofile((core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world").."/layout.lua")
+local floor_override=...
+local town_y=(floor_override or M.plot_floor("town"))+1
 F.slots={
-    {x=75,y=9,z=62,kind="stall"},
-    {x=81,y=9,z=62,kind="stall"},
-    {x=75,y=9,z=68,kind="banner"},
-    {x=81,y=9,z=68,kind="banner"},
+    {x=75,y=town_y,z=62,kind="stall"},
+    {x=81,y=town_y,z=62,kind="stall"},
+    {x=75,y=town_y,z=68,kind="banner"},
+    {x=81,y=town_y,z=68,kind="banner"},
 }
 F.prize={0,25,50,100}
 F.games={

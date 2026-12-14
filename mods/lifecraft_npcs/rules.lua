@@ -1,7 +1,10 @@
 local N={}
+local M=dofile((core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world").."/layout.lua")
+local floor_override=...
+local town_y=(floor_override or M.plot_floor("town"))+1
 local C=dofile((core and core.get_modpath("lifecraft_npcs") or "mods/lifecraft_npcs").."/calendar_rules.lua")
 N.calendar=C
-local function at(x,z) return {x=x,y=9,z=z} end
+local function at(x,z) return {x=x,y=town_y,z=z} end
 N.villagers={
     mira={name="Mira",job="Shopkeeper",shirt={88,143,95},hair={104,61,37},skin={233,183,140},
         home=at(42,85),work=at(31,49),leisure=at(65,60),

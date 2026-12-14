@@ -1,4 +1,4 @@
--- Bounded four-neighbour A* on the existing flat town. No diagonal corner cutting.
+-- Bounded four-neighbour A* on the town's configured elevation. No diagonal corner cutting.
 local P={}
 P.bounds={x1=15,x2=133,z1=14,z2=86}
 local B=P.bounds
@@ -8,10 +8,11 @@ local function cell(k) return B.x1+(k-1)%width,B.z1+math.floor((k-1)/width) end
 function P.inside(x,z) return x>=B.x1 and x<=B.x2 and z>=B.z1 and z<=B.z2 end
 function P.static_grid(M,S,V)
     local blocked={}
+    local floor=M.plot_floor("town")
     for z=B.z1,B.z2 do for x=B.x1,B.x2 do
-        if M.height(x,z)~=8 then blocked[key(x,z)]=true end
+        if M.height(x,z)~=floor then blocked[key(x,z)]=true end
     end end
-    S.visit({x=B.x1,y=9,z=B.z1},{x=B.x2,y=10,z=B.z2},function(x,y,z)
+    S.visit({x=B.x1,y=floor+1,z=B.z1},{x=B.x2,y=floor+2,z=B.z2},function(x,y,z)
         blocked[key(x,z)]=true
     end)
     for _,d in ipairs(V.decor) do blocked[key(d.x,d.z)]=true end
@@ -40,8 +41,11 @@ local function pop(h)
     h[i]=last
     return first
 end
-function P.path(start,goal,open,road)
-    if not start or not goal or start.y~=9 or goal.y~=9 or
+function P.path(start,goal,open,road,floor)
+    -- Legacy callers default to the reference floor; game callers pass
+    -- the actual plot elevation. Never accept different-level endpoints.
+    local y=(floor or 8)+1
+    if not start or not goal or start.y~=y or goal.y~=y or
         not P.inside(start.x,start.z) or not P.inside(goal.x,goal.z) or not open(goal.x,goal.z) then return end
     local sk,gk=key(start.x,start.z),key(goal.x,goal.z)
     local heap,dist,parents,closed,cache={},{[sk]=0},{},{},{}
@@ -57,7 +61,7 @@ function P.path(start,goal,open,road)
                 local reversed,k={},gk
                 while k do
                     local x,z=cell(k)
-                    reversed[#reversed+1]={x=x,y=9,z=z}
+                    reversed[#reversed+1]={x=x,y=y,z=z}
                     k=parents[k]
                 end
                 local path={}
