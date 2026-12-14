@@ -278,7 +278,7 @@ function buildVillager(id,source){
   bone.verts.push(k);
   vs.push(f(...positions[k],...normals[k],...uv));
  }
- const ranges={idle:[1,20],walk:[21,40],work:[41,60],talk:[61,80],sit:[81,100]};
+ const ranges={idle:[1,20],walk:[21,40],work:[41,60],talk:[61,80],sit:[81,100],sleep:[101,120]};
  const strengths={mira:0.85,bram:1.12,elin:0.8,rowan:0.92,ada:1.0};
  function angles(name,mode,t){
   const w=Math.sin(t*2*Math.PI),c=Math.cos(t*2*Math.PI),strength=strengths[id];
@@ -377,6 +377,15 @@ function buildVillager(id,source){
    if(name.startsWith("forearm_"))x=.45;
    if(name==="head"){y=.035*w;x=.02*(1-c);}
   }
+  if(mode==="sleep"){
+   // Reclined body is rotated as a whole by the entity. Keep limbs
+   // comfortably bent to reduce the length of the sleeping silhouette.
+   if(name.startsWith("leg_"))x=1.12;
+   if(name.startsWith("shin_"))x=-1.9;
+   if(name.startsWith("arm_")){x=.17+.018*w;z=name.endsWith("_r")?-.08:.08;}
+   if(name.startsWith("forearm_"))x=.45;
+   if(name==="head")x=.012*w;
+  }
   return [x,y,z];
  }
  function quaternion([x,y,z]){
@@ -389,7 +398,7 @@ function buildVillager(id,source){
   if(name==="eye_l"||name==="eye_r"){
    const peak={mira:.63,bram:.78,elin:.53,rowan:.69,ada:.58}[id];
    const blink=mode==="idle"?Math.max(0,1-Math.abs(t-peak)/.105):0;
-   return [1,1-.91*blink,1];
+   return [1,mode==="sleep"?.09:1-.91*blink,1];
   }
   if(name==="mouth"){
    const amplitude={mira:2.4,bram:1.7,elin:1.8,rowan:2.8,ada:2.1}[id];
@@ -424,11 +433,11 @@ function buildVillager(id,source){
  }
  // Face loops must return to the neutral scale on both boundary frames.
  for(const name of ["eye_l","eye_r","mouth"])for(const mode of Object.keys(ranges)){
-  if([0,1].some(t=>faceScale(name,mode,t).some(v=>Math.abs(v-1)>1e-8)))throw Error("Facial loop boundary");
+  if([0,1].some(t=>faceScale(name,mode,t).some((v,i)=>Math.abs(v-(mode==="sleep"&&name!=="mouth"&&i===1?.09:1))>1e-8)))throw Error("Facial loop boundary");
  }
  const children=Object.keys(bones).filter(k=>!bones[k].parent).map(boneNode);
  if(Object.values(bones).some(b=>!b.verts.length))throw Error("Unweighted bone");
- const model=chunk("BB3D",i(1),chunk("TEXS",cstr("blank.png"),i(1,2),f(0,0,1,1,0)),chunk("BRUS",i(1),cstr("palette"),f(1,1,1,1,0),i(1,0,0)),chunk("NODE",transform("root",[0,0,0]),chunk("MESH",i(0),chunk("VRTS",i(1,1,2),...vs),chunk("TRIS",i(0),...ts)),chunk("ANIM",i(0,100),f(30)),...children));
+ const model=chunk("BB3D",i(1),chunk("TEXS",cstr("blank.png"),i(1,2),f(0,0,1,1,0)),chunk("BRUS",i(1),cstr("palette"),f(1,1,1,1,0),i(1,0,0)),chunk("NODE",transform("root",[0,0,0]),chunk("MESH",i(0),chunk("VRTS",i(1,1,2),...vs),chunk("TRIS",i(0),...ts)),chunk("ANIM",i(0,120),f(30)),...children));
  return {model,vertices:vs.length,bones:Object.keys(bones).length};
 }
 
@@ -445,5 +454,5 @@ for(const id of ["mira","bram","elin","rowan","ada"]){
   if(process.argv.includes("--check")){if(!Buffer.from(data).equals(readFileSync(path)))throw Error("Asset differs: "+path);}
   else writeFileSync(path,data);
  }
- console.log(id+": "+a.vertices+" vertices, "+a.bones+" bones, 100 frames");
+ console.log(id+": "+a.vertices+" vertices, "+a.bones+" bones, 120 frames");
 }

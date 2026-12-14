@@ -1,6 +1,6 @@
 local A={}
-A.frames={idle={x=1,y=20},walk={x=21,y=40},work={x=41,y=60},talk={x=61,y=80},sit={x=81,y=100}}
-A.speed={idle=12,walk=30,work=24,talk=20,sit=12}
+A.frames={idle={x=1,y=20},walk={x=21,y=40},work={x=41,y=60},talk={x=61,y=80},sit={x=81,y=100},sleep={x=101,y=120}}
+A.speed={idle=12,walk=30,work=24,talk=20,sit=12,sleep=10}
 A.social_duration=5
 A.social_radius=6.5
 -- Separate work mesh only while the occupational animation plays.
@@ -29,6 +29,17 @@ end
 function A.seat_position(b,kind)
     -- Chair surface is 0.06 node units lower than the public bench.
     return {x=b.x,y=b.y+(kind=="dining_chair" and -.04 or .02),z=b.z-.08}
+end
+-- Home is an existing free cell beside the personal bed.
+-- Only the nighttime schedule can select a bed.
+function A.sleep(state,target,home,bed)
+    if state~="At home" or not bed or target.x~=home.x or target.z~=home.z then return end
+    if home.x~=bed.x or home.z~=bed.z-1 or home.y~=bed.y then return end
+    return bed,home,bed.node
+end
+function A.sleep_position(b)
+    -- Head towards the positive-Z pillow; keep the back above the mattress.
+    return {x=b.x,y=b.y+.24,z=b.z-.68}
 end
 function A.animation(status)
     if status=="Walking" then return "walk" end

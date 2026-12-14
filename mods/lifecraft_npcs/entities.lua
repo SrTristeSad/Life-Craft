@@ -126,6 +126,11 @@ core.register_entity(entity,{
         local target,state=destination(self.id)
         local v=R.villagers[self.id]
         local bench,approach,kind=A.seat(self.id,state,target,v.leisure,v.home)
+        local furniture_mode="sit"
+        if not bench then
+            bench,approach,kind=A.sleep(state,target,v.home,S.residences[self.id])
+            if bench then furniture_mode="sleep" end
+        end
         local function usable()
             if not bench or passable(approach)~=true then return false end
             local n=core.get_node_or_nil(bench)
@@ -136,7 +141,7 @@ core.register_entity(entity,{
         local partner,other
         if N.encounter_partner then partner,other=N.encounter_partner(self.id) end
         local want_seat=not in_talk and not partner and usable()
-        if self.seated and (not want_seat or not same(self.seated,bench)) then
+        if self.seated and (not want_seat or not same(self.seated,bench) or self.furniture_mode~=furniture_mode) then
             local b=self.seated
             local exit={x=b.x,y=b.y,z=b.z-1}
             -- Do not restore collisions inside furniture; find a clear exit.
@@ -148,9 +153,11 @@ core.register_entity(entity,{
             end
             if not static_open(exit.x,exit.z) or passable(exit)~=true then return end
             self.object:set_pos(exit)
+            self.object:set_rotation({x=0,y=0,z=0})
             self.object:set_properties({physical=true})
             self.object:set_acceleration({x=0,y=-9.81,z=0})
             self.seated=nil
+            self.furniture_mode=nil
             self.route=nil
             self.repath=0
             self.last_pos=nil
@@ -189,19 +196,25 @@ core.register_entity(entity,{
             return
         end
         if self.seated then
-            mark(state,"sit")
+            mark(state,furniture_mode)
             return
         end
         if want_seat and vector.distance(pos,approach)<0.4 then
             self.object:set_velocity({x=0,y=0,z=0})
             self.object:set_acceleration({x=0,y=0,z=0})
             self.object:set_properties({physical=false})
-            self.object:set_pos(A.seat_position(bench,kind))
-            self.object:set_yaw(core.dir_to_yaw({x=0,y=0,z=-1}))
+            if furniture_mode=="sleep" then
+                self.object:set_pos(A.sleep_position(bench))
+                self.object:set_rotation({x=math.pi/2,y=0,z=0})
+            else
+                self.object:set_pos(A.seat_position(bench,kind))
+                self.object:set_yaw(core.dir_to_yaw({x=0,y=0,z=-1}))
+            end
             self.seated=bench
+            self.furniture_mode=furniture_mode
             self.route=nil
             self.last_pos=nil
-            mark(state,"sit")
+            mark(state,furniture_mode)
             return
         end
         if vector.distance(pos,target)<0.4 then

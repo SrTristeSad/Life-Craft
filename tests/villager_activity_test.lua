@@ -2,7 +2,7 @@ local A=dofile("mods/lifecraft_npcs/activity_rules.lua")
 local R=dofile("mods/lifecraft_npcs/rules.lua")
 local frames={}
 for _,v in pairs(A.frames) do for i=v.x,v.y do assert(not frames[i]); frames[i]=true end end
-for i=1,100 do assert(frames[i]) end
+for i=1,120 do assert(frames[i]) end
 assert(A.animation("Walking")=="walk" and A.animation("Working")=="work")
 assert(A.animation("Chatting with Mira")=="talk" and A.animation("Talking")=="talk")
 assert(A.animation("Waiting for terrain")=="idle")
@@ -56,7 +56,7 @@ print("Five distinct cozy meshes, palette continuity and thirteen-joint rigs pas
 
 for _,id in ipairs(R.order) do
  local normal="lc_"..id..".b3d"
- for _,mode in ipairs({"idle","walk","talk","sit"}) do assert(A.mesh(id,mode)==normal) end
+ for _,mode in ipairs({"idle","walk","talk","sit","sleep"}) do assert(A.mesh(id,mode)==normal) end
  do
   assert(A.mesh(id,"work")=="lc_"..id.."_work.b3d")
   local f=assert(io.open("mods/lifecraft_npcs/models/"..A.mesh(id,"work"),"rb"))
@@ -91,14 +91,15 @@ for _,id in ipairs(R.order) do
    assert(data:sub(p,p+3)=="BONE")
    p=p+8+u32(data,p+4)
    assert(data:sub(p,p+3)=="KEYS" and u32(data,p+8)==2)
-   assert(u32(data,p+4)==4+100*16)
+   assert(u32(data,p+4)==4+120*16)
    local changed=false
-   for frame=1,100 do
+   for frame=1,120 do
     local k=p+12+(frame-1)*16
     assert(u32(data,k)==frame)
     local y=u32(data,k+8)
     if name=="mouth" and frame>=61 and frame<=80 then changed=changed or y>1065353216
     elseif name~="mouth" and frame<=20 then changed=changed or y<1065353216
+    elseif name~="mouth" and frame>=101 then assert(y>0 and y<1065353216)
     else assert(y==1065353216) end
    end
    assert(changed,id.." facial animation is static")

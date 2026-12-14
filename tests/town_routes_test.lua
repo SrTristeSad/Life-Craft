@@ -94,3 +94,17 @@ assert(chairs==4)
 local ada=R.villagers.ada
 assert(not A.seat("ada","Resting indoors",ada.home,ada.leisure,ada.home))
 print("Four residential chairs with reachable approaches and daytime-only seating")
+
+-- Existing home destinations double as clear bedside approaches.
+for _,id in ipairs(R.order) do
+ local v=R.villagers[id]
+ local b,approach,kind=A.sleep("At home",v.home,v.home,S.residences[id])
+ assert(b and approach==v.home and kind==b.node)
+ assert(open(approach.x,approach.z) and not open(b.x,b.z))
+ assert(P.path(v.work,approach,open,M.road))
+ assert(not A.sleep("Resting indoors",v.home,v.home,b))
+ assert(not A.sleep("Working",v.work,v.home,b))
+ local p=A.sleep_position(b)
+ assert(p.x==b.x and p.y>b.y and p.z<b.z)
+end
+print("Five personal beds have safe approach cells and nighttime-only use")
