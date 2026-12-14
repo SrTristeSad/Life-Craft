@@ -110,3 +110,20 @@ for _,id in ipairs(R.order) do
  assert(p.x==b.x and p.y>b.y and p.z<b.z)
 end
 print("Five personal beds have safe approach cells and nighttime-only use")
+
+local meals=0
+for id,p in pairs(A.meal_tables) do
+ local v=R.villagers[id]
+ local b,approach,kind=A.seat(id,"Eating breakfast",v.home,v.leisure,v.home)
+ assert(b==A.chairs[id] and kind=="dining_chair")
+ assert(math.abs(b.x-p.x)+math.abs(b.z-p.z)==1)
+ local found=false
+ for _,d in ipairs(S.interiors) do
+  if d.x==p.x and d.y==p.y and d.z==p.z and d.node=="dining_table" then found=true end
+ end
+ assert(found and open(approach.x,approach.z))
+ assert(P.path(v.home,approach,open,M.road))
+ meals=meals+1
+end
+assert(meals==3)
+print("Three breakfast locations have tables, chairs and safe approaches")

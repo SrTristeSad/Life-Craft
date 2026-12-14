@@ -1,11 +1,11 @@
 local A={}
-A.frames={idle={x=1,y=20},walk={x=21,y=40},work={x=41,y=60},talk={x=61,y=80},sit={x=81,y=100},sleep={x=101,y=120}}
-A.speed={idle=12,walk=30,work=24,talk=20,sit=12,sleep=10}
+A.frames={idle={x=1,y=20},walk={x=21,y=40},work={x=41,y=60},talk={x=61,y=80},sit={x=81,y=100},sleep={x=101,y=120},eat={x=121,y=140}}
+A.speed={idle=12,walk=30,work=24,talk=20,sit=12,sleep=10,eat=12}
 A.social_duration=5
 A.social_radius=6.5
 -- Separate work mesh only while the occupational animation plays.
 function A.mesh(id,mode)
-    local suffix=mode=="work" and "_work" or ""
+    local suffix=mode=="work" and "_work" or (mode=="eat" and A.meal_tables[id] and "_meal" or "")
     return "lc_"..id..suffix..".b3d"
 end
 -- Each plaza bench has a distinct reserved approach, never a path through furniture.
@@ -15,11 +15,12 @@ A.benches={mira={x=64,y=9,z=62},bram={x=64,y=9,z=65},
 -- her workshop residence, so she keeps her normal standing routine.
 A.chairs={mira={x=44,y=9,z=82},bram={x=96,y=9,z=82},
     elin={x=89,y=9,z=44},rowan={x=104,y=9,z=44}}
+A.meal_tables={mira={x=43,y=9,z=82},bram={x=95,y=9,z=82},rowan={x=105,y=9,z=44}}
 function A.seat(id,state,target,leisure,home)
     local b,kind
     if state=="Relaxing" and target.x==leisure.x and target.z==leisure.z then
         b,kind=A.benches[id],"town_bench"
-    elseif home and (state=="Staying indoors" or state=="Resting indoors")
+    elseif home and (state=="Staying indoors" or state=="Resting indoors" or (state=="Eating breakfast" and A.meal_tables[id]))
         and target.x==home.x and target.z==home.z then
         b,kind=A.chairs[id],"dining_chair"
     end

@@ -53,6 +53,10 @@ function N.destination(id,minute,day,weather)
         if (day%2==0) or id=="rowan" then return places.alternate,"Relaxing",places.alt_name end
         return v.leisure,"Relaxing",places.leisure
     end
+    -- A short meal before the morning walk; no changes to working hours.
+    if minute>=390 and minute<420 and (id=="mira" or id=="bram" or id=="rowan") then
+        return v.home,"Eating breakfast",places.home
+    end
     if minute>=420 and minute<start-45 then
         if sheltered then return v.home,"Staying indoors",places.home end
         if day%2==0 then return places.alternate,"Morning walk",places.alt_name end

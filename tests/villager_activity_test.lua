@@ -2,7 +2,7 @@ local A=dofile("mods/lifecraft_npcs/activity_rules.lua")
 local R=dofile("mods/lifecraft_npcs/rules.lua")
 local frames={}
 for _,v in pairs(A.frames) do for i=v.x,v.y do assert(not frames[i]); frames[i]=true end end
-for i=1,120 do assert(frames[i]) end
+for i=1,140 do assert(frames[i]) end
 assert(A.animation("Walking")=="walk" and A.animation("Working")=="work")
 assert(A.animation("Chatting with Mira")=="talk" and A.animation("Talking")=="talk")
 assert(A.animation("Waiting for terrain")=="idle")
@@ -91,15 +91,16 @@ for _,id in ipairs(R.order) do
    assert(data:sub(p,p+3)=="BONE")
    p=p+8+u32(data,p+4)
    assert(data:sub(p,p+3)=="KEYS" and u32(data,p+8)==2)
-   assert(u32(data,p+4)==4+120*16)
+   assert(u32(data,p+4)==4+140*16)
    local changed=false
-   for frame=1,120 do
+   for frame=1,140 do
     local k=p+12+(frame-1)*16
     assert(u32(data,k)==frame)
     local y=u32(data,k+8)
     if name=="mouth" and frame>=61 and frame<=80 then changed=changed or y>1065353216
     elseif name~="mouth" and frame<=20 then changed=changed or y<1065353216
-    elseif name~="mouth" and frame>=101 then assert(y>0 and y<1065353216)
+    elseif name~="mouth" and frame>=101 and frame<=120 then assert(y>0 and y<1065353216)
+    elseif name=="mouth" and frame>=121 then assert(y>=1065353216)
     else assert(y==1065353216) end
    end
    assert(changed,id.." facial animation is static")
@@ -107,3 +108,22 @@ for _,id in ipairs(R.order) do
  end
 end
 print("Facial scale tracks verified on all ten animated models")
+
+for _,id in ipairs(R.order) do
+ local v=R.villagers[id]
+ local _,state=R.destination(id,400,1,"sun")
+ if A.meal_tables[id] then
+  assert(state=="Eating breakfast")
+  assert(A.mesh(id,"eat")=="lc_"..id.."_meal.b3d")
+  local f=assert(io.open("mods/lifecraft_npcs/models/"..A.mesh(id,"eat"),"rb"))
+  local data=f:read("*a");f:close()
+  local b=assert(io.open("mods/lifecraft_npcs/models/"..A.mesh(id,"idle"),"rb"))
+  local plain=b:read("*a");b:close()
+  assert(data:sub(1,4)=="BB3D" and #data>#plain)
+ else
+  assert(state~="Eating breakfast" and A.mesh(id,"eat")==A.mesh(id,"idle"))
+ end
+ local _,working=R.destination(id,720,1,"sun")
+ assert(working=="Working")
+end
+print("Breakfast schedule and meal models verified")

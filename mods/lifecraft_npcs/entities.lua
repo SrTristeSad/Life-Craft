@@ -126,7 +126,7 @@ core.register_entity(entity,{
         local target,state=destination(self.id)
         local v=R.villagers[self.id]
         local bench,approach,kind=A.seat(self.id,state,target,v.leisure,v.home)
-        local furniture_mode="sit"
+        local furniture_mode=state=="Eating breakfast" and "eat" or "sit"
         if not bench then
             bench,approach,kind=A.sleep(state,target,v.home,S.residences[self.id])
             if bench then furniture_mode="sleep" end
@@ -136,6 +136,11 @@ core.register_entity(entity,{
             local n=core.get_node_or_nil(bench)
             local above=core.get_node_or_nil({x=bench.x,y=bench.y+1,z=bench.z})
             if not n or n.name~="lifecraft_world:"..kind or not above or above.name~="air" then return false end
+            if furniture_mode=="eat" then
+                local table_pos=A.meal_tables[self.id]
+                local table_node=table_pos and core.get_node_or_nil(table_pos)
+                if not table_node or table_node.name~="lifecraft_world:dining_table" then return false end
+            end
             if furniture_mode=="sleep" then
                 local foot=core.get_node_or_nil({x=bench.x,y=bench.y,z=bench.z-1})
                 local clear=core.get_node_or_nil({x=bench.x,y=bench.y+1,z=bench.z-1})
@@ -170,7 +175,8 @@ core.register_entity(entity,{
             self.last_pos=nil
             pos=exit
         end
-        if want_seat then target=approach end
+        if want_seat then target=approach
+        elseif state=="Eating breakfast" then state="Staying indoors" end
         if not same(self.target,target) then
             self.target=target
             self.route=nil

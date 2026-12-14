@@ -186,7 +186,11 @@ function sculpt(id,work=false){
     tri(v[0],v[1],v[2]);tri(v[0],v[2],v[3]);
    }
   }
-  if(id==="bram"){
+  if(work==="meal"){
+   // Small rounded bread roll held in the right hand.
+   ell(bone,x,1.07,-.66,.31,.28,.42,4,12,6);
+   ell(bone,x,1.27,-.66,.24,.13,.31,7,10,4);
+  }else if(id==="bram"){
    // Grip crosses the hand; steel head is perpendicular to the shaft.
    solidBox(x-.13,.94,-2.2,x+.13,1.22,.16,4);
    solidBox(x-.64,.72,-2.52,x+.64,1.43,-1.92,7);
@@ -278,7 +282,7 @@ function buildVillager(id,source){
   bone.verts.push(k);
   vs.push(f(...positions[k],...normals[k],...uv));
  }
- const ranges={idle:[1,20],walk:[21,40],work:[41,60],talk:[61,80],sit:[81,100],sleep:[101,120]};
+ const ranges={idle:[1,20],walk:[21,40],work:[41,60],talk:[61,80],sit:[81,100],sleep:[101,120],eat:[121,140]};
  const strengths={mira:0.85,bram:1.12,elin:0.8,rowan:0.92,ada:1.0};
  function angles(name,mode,t){
   const w=Math.sin(t*2*Math.PI),c=Math.cos(t*2*Math.PI),strength=strengths[id];
@@ -386,6 +390,16 @@ function buildVillager(id,source){
    if(name.startsWith("forearm_"))x=.45;
    if(name==="head")x=.012*w;
   }
+  if(mode==="eat"){
+   const bite=Math.pow((1-c)/2,1.4);
+   if(name.startsWith("leg_"))x=Math.PI/2;
+   if(name.startsWith("shin_"))x=-Math.PI/2;
+   if(name==="arm_r"){x=.36+.78*bite;z=-.12-.34*bite;}
+   if(name==="forearm_r")x=.45+.85*bite;
+   if(name==="arm_l"){x=.24;z=.08;}
+   if(name==="forearm_l")x=.50;
+   if(name==="head"){x=.07+.12*bite;y=.035*w;}
+  }
   return [x,y,z];
  }
  function quaternion([x,y,z]){
@@ -402,7 +416,7 @@ function buildVillager(id,source){
   }
   if(name==="mouth"){
    const amplitude={mira:2.4,bram:1.7,elin:1.8,rowan:2.8,ada:2.1}[id];
-   const open=mode==="talk"?Math.pow(Math.sin(2*Math.PI*t),2):0;
+   const open=mode==="talk"?Math.pow(Math.sin(2*Math.PI*t),2):mode==="eat"?.40*Math.pow(Math.sin(Math.PI*t),4):0;
    return [1-.08*open,1+amplitude*open,1];
   }
   return null;
@@ -437,7 +451,7 @@ function buildVillager(id,source){
  }
  const children=Object.keys(bones).filter(k=>!bones[k].parent).map(boneNode);
  if(Object.values(bones).some(b=>!b.verts.length))throw Error("Unweighted bone");
- const model=chunk("BB3D",i(1),chunk("TEXS",cstr("blank.png"),i(1,2),f(0,0,1,1,0)),chunk("BRUS",i(1),cstr("palette"),f(1,1,1,1,0),i(1,0,0)),chunk("NODE",transform("root",[0,0,0]),chunk("MESH",i(0),chunk("VRTS",i(1,1,2),...vs),chunk("TRIS",i(0),...ts)),chunk("ANIM",i(0,120),f(30)),...children));
+ const model=chunk("BB3D",i(1),chunk("TEXS",cstr("blank.png"),i(1,2),f(0,0,1,1,0)),chunk("BRUS",i(1),cstr("palette"),f(1,1,1,1,0),i(1,0,0)),chunk("NODE",transform("root",[0,0,0]),chunk("MESH",i(0),chunk("VRTS",i(1,1,2),...vs),chunk("TRIS",i(0),...ts)),chunk("ANIM",i(0,140),f(30)),...children));
  return {model,vertices:vs.length,bones:Object.keys(bones).length};
 }
 
@@ -450,9 +464,14 @@ for(const id of ["mira","bram","elin","rowan","ada"]){
   assets.push([base+"_work.b3d",animated.model]);
   console.log(id+": work mesh "+animated.vertices+" vertices");
  }
+ if(["mira","bram","rowan"].includes(id)){
+  const meal=sculpt(id,"meal"),animated=buildVillager(id,meal.obj);
+  if(animated.bones!==a.bones||animated.vertices<=a.vertices)throw Error("Invalid meal mesh");
+  assets.push([base+"_meal.b3d",animated.model]);
+ }
  for(const [path,data] of assets){
   if(process.argv.includes("--check")){if(!Buffer.from(data).equals(readFileSync(path)))throw Error("Asset differs: "+path);}
   else writeFileSync(path,data);
  }
- console.log(id+": "+a.vertices+" vertices, "+a.bones+" bones, 120 frames");
+ console.log(id+": "+a.vertices+" vertices, "+a.bones+" bones, 140 frames");
 }
