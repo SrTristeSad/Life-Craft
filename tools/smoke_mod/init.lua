@@ -3,6 +3,8 @@ local L=lifecraft_life
 local W="lifecraft_world:"
 local P="lifecraft_life:"
 local M=lifecraft_world.layout
+local Surface=dofile(core.get_modpath("lifecraft_world").."/terrain_surface.lua")
+local town_floor=M.plot_floor("town")
 local Mine=lifecraft_world.mine
 local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
 local E=dofile(core.get_modpath("lifecraft_life").."/economy_rules.lua")
@@ -32,6 +34,7 @@ local function item(key)
     check(core.registered_items[P..key]~=nil,"unregistered item "..key)
 end
 local function registry()
+    check(M.revision==9 and town_floor==12 and M.plot_floor("farm")==8,"new world and reopened world must use revision 9")
     for key,d in pairs(E.prices) do
         item(key)
         if d.seed then item(key.."_seed") end
@@ -219,12 +222,12 @@ local commercial_probes={}
 for _,id in ipairs({"general_store","blacksmith","inn","clinic","carpentry","museum","community_center","home_west","home_east"}) do
     local h=S.plot(id)
     local cx=h.x+math.floor(h.w/2)
-    local q={x=cx,y=12,z=h.z}
+    local q={x=cx,y=S.house_floor(h)+4,z=h.z}
     local base=S.house_node(h,q.x,q.y,q.z)
     local target=S.architecture(h,q.x,q.y,q.z,base)
     commercial_probes[#commercial_probes+1]={pos=q,base=base,target=target}
     add(q,W..target)
-    local roof={x=cx,y=13+math.min(cx-h.x,h.x+h.w-1-cx),z=h.z+2}
+    local roof={x=cx,y=S.house_floor(h)+5+math.min(cx-h.x,h.x+h.w-1-cx),z=h.z+2}
     local name=S.architecture(h,roof.x,roof.y,roof.z,h.roof)
     commercial_probes[#commercial_probes+1]={pos=roof,base=h.roof,target=name}
     add(roof,W..name)
@@ -236,7 +239,7 @@ end
 for _,s in pairs(S.stations) do add({x=s.x,y=s.y,z=s.z},W..s.node) end
 for _,d in ipairs(S.interiors) do add({x=d.x,y=d.y,z=d.z},W..d.node) end
 for _,d in ipairs(lifecraft_world.visual.decor) do
-    if d.node=="town_lantern" then add({x=d.x,y=9,z=d.z},W..d.node) end
+    if d.node=="town_lantern" then add(lifecraft_world.visual.decor_pos(M,d),W..d.node) end
 end
 add(Mine.entrance,W.."mine_entrance")
 for _,level in ipairs({1,5,10,15}) do
@@ -269,8 +272,10 @@ for _,material in ipairs({"grass","stone"}) do
     add(found.pos,W..found.base)
 end
 if M.revision>=2 then
-    add({x=-60,y=8,z=28},W.."road")
-    add({x=24,y=8,z=32},W.."road")
+    for _,q in ipairs({{x=-60,z=28},{x=24,z=32},{x=70,z=36},{x=6,z=28},{x=9,z=28},{x=12,z=28}}) do
+        q.y=M.height(q.x,q.z)
+        add(q,W..Surface.surface(M,q.x,q.z))
+    end
 end
 local N=lifecraft_npcs
 for _,site in ipairs(lifecraft_world.caches) do
@@ -491,7 +496,7 @@ local function finish()
     end
     core.log("action","LIFECRAFT_SMOKE professional interiors and safe migration passed")
     -- Explicit schedule transitions on real nodes. No mocked engine light.
-    local fixtures={{pos={x=66,y=9,z=58},name="town_lantern"},{pos={x=37,y=9,z=81},name="residence_lamp"}}
+    local fixtures={{pos={x=66,y=town_floor+1,z=58},name="town_lantern"},{pos={x=37,y=town_floor+1,z=81},name="residence_lamp"}}
     for _,d in ipairs(fixtures) do
         -- All probes may have taken longer than the mapblock eviction period.
         core.load_area(d.pos,d.pos)

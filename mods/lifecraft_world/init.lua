@@ -1,14 +1,12 @@
 local path=core.get_modpath(core.get_current_modname())
--- Preserve the procedural layout of existing saves. map_meta.txt is
--- present in previously generated worlds; fresh worlds use the new layout.
--- Persist the choice in world mod storage and share it with mapgen threads.
+-- map_meta.txt is also created before mods load in a fresh Luanti world.
+-- Do not mistake its presence for an already generated map.
 local storage=core.get_mod_storage()
-local revision=storage:get_int("layout_revision")
-if revision~=1 and revision~=2 and revision~=3 and revision~=4 and revision~=5 and revision~=6 and revision~=7 and revision~=8 then
-    local previous=io.open(core.get_worldpath().."/map_meta.txt","r")
-    if previous then previous:close(); revision=1 else revision=8 end
-    storage:set_int("layout_revision",revision)
-end
+local Revision=dofile(path.."/layout_revision.lua")
+local stored=storage:get_int("layout_revision")
+local legacy=core.settings:get_bool("lifecraft_legacy_unversioned_world",false)
+local revision=Revision.choose(stored,legacy)
+if not Revision.valid(stored) then storage:set_int("layout_revision",revision) end
 core.ipc_set("lifecraft_world:layout_revision",revision)
 local M=dofile(path.."/layout.lua")
 core.log("action","Life Craft terrain layout revision "..M.revision)
