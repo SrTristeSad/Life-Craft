@@ -150,3 +150,25 @@ for model in pairs(lintels) do
 end
 assert(lintel_count==9)
 print("Nine doorway cornices preserve openings and stable prefab IDs")
+
+for _,model in ipairs({"town_section_019","town_section_021","town_section_024","town_section_026","town_civic_section_022","town_civic_section_025","town_civic_section_033","town_civic_section_214","town_civic_section_215"}) do
+ local f=assert(io.open("mods/lifecraft_world/models/lc_"..model..".obj","r"))
+ local marker,ended,faces=false,false,0
+ local points={}
+ for line in f:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if x then points[#points+1]={tonumber(x),tonumber(y),tonumber(z)}
+  elseif line=="# Canopy support v1" then marker=true
+  elseif line=="# End canopy support" then ended=true
+  elseif marker and not ended and line:match("^f ") then
+   faces=faces+1
+   for idx in line:gmatch("(%d+)/%d+/%d+") do
+    local p=assert(points[tonumber(idx)])
+    assert(math.abs(p[1])<=.5 and p[2]>=-.48 and p[2]<=0 and p[3]>=-1.08 and p[3]<=-.42)
+   end
+  end
+ end
+ f:close()
+ assert(marker and ended and faces==36,model)
+end
+print("Nine reinforced canopy meshes preserve existing entrance clearance")
