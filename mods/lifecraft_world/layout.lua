@@ -21,7 +21,18 @@ function M.plot_at(x,z)
     end
 end
 function M.plot_floor(name)
-    return M.plots[name] and M.plots[name].floor
+    local plot=M.plots[name]
+    if not plot then return end
+    return plot.floor+(name=="town" and M.revision>=9 and 4 or 0)
+end
+-- Four one-node rises on a twelve-node approach to the town plateau.
+-- The same elevation offset applies across the full width of a road
+-- and to the surrounding fields, rather than raising a thin road alone.
+function M.town_rise(x,z)
+    if M.revision<9 then return 0 end
+    local p=M.plots.town
+    local distance=math.max(0,p.x1-x,x-p.x2,p.z1-z,z-p.z2)
+    return math.max(0,4-math.floor(distance/3))
 end
 function M.hash(x,z)
     local n = (x * 73856093 + z * 19349663) % 2147483647
@@ -73,7 +84,7 @@ function M.height(x,z)
     if zone == "lake" then return math.floor(5 - (1-M.lake_distance(x,z))*8) end
     if zone == "lake_shore" then return 6 end
     if zone == "road" then
-        return math.floor(clamp((z-coast)/4, 1, 8))
+        return math.floor(clamp((z-coast)/4, 1, 8))+M.town_rise(x,z)
     end
     -- Smooth hills; flatten near important plots and transport corridors.
     local hills = 8 + 3 * math.sin(x/22) + 3 * math.cos(z/26)
@@ -141,7 +152,7 @@ function M.height(x,z)
         local crest=math.floor(14-distance*0.65)
         ground=math.max(ground,crest)
     end
-    return ground
+    return ground+M.town_rise(x,z)
 end
 function M.tree(x,z)
     local zone = M.zone(x,z)

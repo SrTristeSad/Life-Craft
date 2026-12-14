@@ -162,3 +162,20 @@ for _,id in ipairs(ER.order) do
 end
 for _,slot in ipairs(EF.slots) do assert(slot.y==13 and elevated_open(slot.x,slot.z)) end
 print("Elevated town NPC navigation: "..count.." routes, five beds and meals, four festival fixtures")
+
+-- Verify the real revision-9 height function with the translated buildings
+-- (rather than the earlier synthetic flat-height mock).
+local previous=M.revision
+M.revision=9
+local actual_open=P.static_grid(M,elevated,V)
+for _,id in ipairs(ER.order) do
+ local v=ER.villagers[id]
+ for _,q in ipairs({v.home,v.work,v.leisure,ER.places[id].alternate,ER.festival_spots[id]}) do
+  assert(M.height(q.x,q.z)+1==q.y and actual_open(q.x,q.z))
+  assert(P.path(v.home,q,actual_open,M.road,12),id.." revision 9 route")
+ end
+end
+local transport=dofile("mods/lifecraft_life/transport_rules.lua")
+assert(transport.position(M,"town").y==13 and transport.position(M,"farm").y==9)
+M.revision=previous
+print("Revision 9 actual height profile matches elevated NPC routes and transport")

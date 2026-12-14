@@ -145,3 +145,40 @@ assert(not M.plot_at(-24,59) and M.plot_floor("unknown")==nil)
 -- Roads retain their own classification inside the occupied plot.
 assert(M.plot_at(70,36)=="town" and M.zone(70,36)=="road")
 print("Central plot elevation references preserve existing terrain and routes")
+
+-- Revision 9 is intentionally previewed here before it becomes the
+-- default for newly generated worlds. Earlier revisions remain unchanged.
+local saved=M.revision
+M.revision=9
+assert(M.plot_floor("farm")==8 and M.plot_floor("town")==12)
+for z=14,86 do for x=15,133 do
+ assert(M.height(x,z)==12,"uneven raised town")
+end end
+for x=-118,24 do
+ assert(M.road(x,28))
+ for z=27,29 do assert(M.height(x,z)==M.height(x,28),"cross-road height mismatch") end
+ if x<24 then
+  local delta=M.height(x+1,28)-M.height(x,28)
+  assert(delta>=0 and delta<=1,"farm road climb")
+ end
+end
+assert(M.height(-118,28)==8 and M.height(24,28)==12)
+-- The southern approach must have the same smooth climb and crossfall.
+for z=0,36 do
+ assert(M.road(70,z))
+ for x=68,72 do assert(M.height(x,z)==M.height(70,z)) end
+ if z<36 then
+  local delta=M.height(70,z+1)-M.height(70,z)
+  assert(delta>=0 and delta<=1,"south road climb")
+ end
+end
+assert(M.height(70,0)==8 and M.height(70,36)==12)
+assert(M.height(125,122)==8 and M.height(-100,26)==8)
+assert(M.height(0,184)==8 and M.height(184,0)==8)
+for x=3,15 do
+ assert(M.height(x,28)==8+M.town_rise(x,28))
+ assert(M.town_rise(x,28)>=0 and M.town_rise(x,28)<=4)
+end
+M.revision=saved
+assert(M.height(70,36)==8 and M.plot_floor("town")==8)
+print("Revision 9 preview: four-block town plateau, full-width stepped road approaches, fixed regional stops")
