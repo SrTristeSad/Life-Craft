@@ -123,11 +123,25 @@ for z=32,87 do for x=-44,-4 do
   raised=raised+1
  end
  if x==-44 or x==-4 or z==32 or z==87 then assert(h==baseline[x..":"..z]) end
- if x<-4 then assert(math.abs(h-M.height(x+1,z))<=1,"ridge east-west step") end
- if z<87 then assert(math.abs(h-M.height(x,z+1))<=1,"ridge north-south step") end
+ -- Old terrain can already have a larger step; the ridge may smooth it
+ -- but must never make it worse.
+ if x<-4 then
+  local oldstep=math.abs(baseline[x..":"..z]-baseline[(x+1)..":"..z])
+  assert(math.abs(h-M.height(x+1,z))<=math.max(1,oldstep),"ridge east-west step")
+ end
+ if z<87 then
+  local oldstep=math.abs(baseline[x..":"..z]-baseline[x..":"..(z+1)])
+  assert(math.abs(h-M.height(x,z+1))<=math.max(1,oldstep),"ridge north-south step")
+ end
 end end
 assert(raised>300 and M.height(-24,59)>=14)
 for x=-118,24 do assert(M.height(x,28)==8) end
 assert(M.height(-100,32)==8 and M.height(75,60)==8)
 M.revision=old_revision
-print("Revision 8 inter-regional ridge: "..raised.." raised columns, one-block steps, fixed routes preserved")
+print("Revision 8 inter-regional ridge: "..raised.." raised columns, no new abrupt steps, fixed routes preserved")
+assert(M.plot_at(-100,32)=="farm" and M.plot_floor("farm")==8)
+assert(M.plot_at(75,60)=="town" and M.plot_floor("town")==8)
+assert(not M.plot_at(-24,59) and M.plot_floor("unknown")==nil)
+-- Roads retain their own classification inside the occupied plot.
+assert(M.plot_at(70,36)=="town" and M.zone(70,36)=="road")
+print("Central plot elevation references preserve existing terrain and routes")

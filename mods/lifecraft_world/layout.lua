@@ -8,6 +8,21 @@ local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 local function inside(x,z,x1,z1,x2,z2)
     return x >= x1 and x <= x2 and z >= z1 and z <= z2
 end
+-- Central reference for the occupied plots. Keep all legacy elevations
+-- unchanged until their structures and gameplay coordinates are migrated.
+M.plots={
+    farm={x1=-151,z1=14,x2=-46,z2=87,floor=8},
+    town={x1=15,z1=14,x2=133,z2=86,floor=8},
+}
+function M.plot_at(x,z)
+    for _,name in ipairs({"farm","town"}) do
+        local p=M.plots[name]
+        if inside(x,z,p.x1,p.z1,p.x2,p.z2) then return name end
+    end
+end
+function M.plot_floor(name)
+    return M.plots[name] and M.plots[name].floor
+end
 function M.hash(x,z)
     local n = (x * 73856093 + z * 19349663) % 2147483647
     return ((n % 65521) * 48271) % 2147483647 / 2147483647
@@ -42,8 +57,8 @@ function M.zone(x,z)
     if M.road(x,z) then return "road" end
     if M.lake_distance(x,z) <= 1 then return "lake" end
     if M.lake_distance(x,z) <= 1.15 then return "lake_shore" end
-    if inside(x,z,-151,14,-46,87) then return "farm" end
-    if inside(x,z,15,14,133,86) then return "town" end
+    local plot=M.plot_at(x,z)
+    if plot then return plot end
     if x >= 105 and z >= 120 then return "mountain" end
     if z >= 98 or (x <= -157 and z >= -65) then return "forest" end
     return "field"
@@ -54,7 +69,7 @@ function M.height(x,z)
     if zone == "boundary" then return 8 end
     if zone == "sea" then return math.max(-20, math.floor((z-coast)/4)) end
     if zone == "beach" then return math.floor((z-coast)/3) end
-    if zone == "farm" or zone == "town" then return 8 end
+    if M.plots[zone] then return M.plot_floor(zone) end
     if zone == "lake" then return math.floor(5 - (1-M.lake_distance(x,z))*8) end
     if zone == "lake_shore" then return 6 end
     if zone == "road" then
@@ -109,18 +124,6 @@ function M.height(x,z)
             h=base+(regional-base)*weight
         end
     end
-    if M.revision>=8 and zone=="field" and x>=-44 and x<=-4 and z>=32 and z<=87 then
-        -- A low, broad ridge in the vacant corridor between the two plots.
-        -- Every edge falls back into the original terrain before reaching
-        -- a road, building foundation, or fixed gameplay destination.
-        local function ease(t)
-            t=clamp(t,0,1)
-            return t*t*(3-2*t)
-        end
-        local envelope=ease(math.min(x+44,-4-x)/13)*ease(math.min(z-32,87-z)/13)
-        local crest=8+6*envelope
-        h=math.max(h,crest)
-    end
     if zone == "mountain" then
         local rise = clamp(math.min(x-105,z-120)/32,0,1)
         h = h + 23*rise*blend
@@ -129,7 +132,16 @@ function M.height(x,z)
     h=6+(h-6)*lakeblend
     local shoreblend = clamp((z-coast-15)/18,0,1)
     h = (z-coast)/4 * (1-shoreblend) + h*shoreblend
-    return math.floor(clamp(h,2,40)+0.5)
+    local ground=math.floor(clamp(h,2,40)+0.5)
+    if M.revision>=8 and zone=="field" and x>=-44 and x<=-4 and z>=32 and z<=87 then
+        -- A broad plateau surrounded by one-node terraces. Apply it after
+        -- the original height rounding: max of the old ground and a
+        -- one-step ridge cannot introduce a steeper neighboring step.
+        local distance=math.max(0,math.abs(x+24)-4,math.abs(z-59)-7)
+        local crest=math.floor(14-distance*0.65)
+        ground=math.max(ground,crest)
+    end
+    return ground
 end
 function M.tree(x,z)
     local zone = M.zone(x,z)
