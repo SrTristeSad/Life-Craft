@@ -27,3 +27,23 @@ assert(not N.gift(r,"mira","axe",9))
 r.points=2490
 assert(N.talk(r,9) and N.hearts(r)==10)
 print("NPC schedule and friendship checks passed")
+
+local V=dofile("mods/lifecraft_npcs/visual_rules.lua")
+local leather,sole,metal={},{},{}
+for _,id in ipairs(N.order) do
+ local npc=N.villagers[id]
+ local palette=V.palette(id,npc)
+ assert(#palette==16 and palette[1]==npc.skin and palette[2]==npc.shirt and palette[4]==npc.hair)
+ for _,slot in ipairs({5,8,14}) do
+  local set=slot==5 and leather or slot==8 and metal or sole
+  local key=table.concat(palette[slot],",")
+  assert(not set[key],id.." duplicate material finish")
+  set[key]=true
+ end
+ for x=0,127 do for y=0,7 do
+  local r,g,b,a=V.pixel(palette,x,y)
+  local c=palette[math.floor(x/8)+1]
+  assert(r==c[1] and g==c[2] and b==c[3] and a==255)
+ end end
+end
+print("Five profession-specific clothing and material finishes preserve original character identities")

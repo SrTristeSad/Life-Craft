@@ -14,8 +14,7 @@ local function palette(id,v)
     local colors=V.palette(id,v)
     local data={}
     for y=0,7 do for x=0,127 do
-        local c=colors[math.floor(x/8)+1]
-        data[#data+1]=string.char(c[1],c[2],c[3],255)
+        data[#data+1]=string.char(V.pixel(colors,x,y))
     end end
     return "[png:"..core.encode_base64(core.encode_png(128,8,table.concat(data)))
 end
