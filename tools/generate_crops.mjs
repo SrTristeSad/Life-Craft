@@ -50,7 +50,7 @@ function cropMesh(id,stage){
   stem([0,-.5,0],[0,.91,0],.105,10);
   for(let i=0;i<4;i++){let a=i*Math.PI/2+.35;stem([0,.16,0],[.24*Math.cos(a),.69,.24*Math.sin(a)],.06,10)}
   for(const [x,y,z,rx,ry,rz,c] of [[0,.78,0,.38,.37,.38,3],[-.23,.64,.04,.21,.29,.28,2],[.23,.72,-.06,.21,.32,.26,4],[.05,.69,.22,.24,.28,.21,3],[-.02,.74,-.22,.27,.27,.21,3],[0,1.09,0,.27,.30,.27,4]])ell([x,y,z],[rx,ry,rz],c,6,true);
-  if(id==="apple_tree_ripe")for(let i=0;i<6;i++){let a=i*2*Math.PI/6+.3;ell([.32*Math.cos(a),.51+(i%2)*.18,.32*Math.sin(a)],[.075,.083,.075],5,6,true)}
+  if(id==="apple_tree_ripe")for(let i=0;i<6;i++){let a=i*2*Math.PI/6+.3,p=[.32*Math.cos(a),.51+(i%2)*.18,.32*Math.sin(a)];ell(p,[.075,.083,.075],5,6,true);stem(add(p,[0,.065,0]),add(p,[0,.13,0]),.009,10);}
  }else{
   const k=[.28,.52,.78,1][stage-1],y=-.5;
   if(stage===1){
@@ -60,6 +60,7 @@ function cropMesh(id,stage){
    ell([0,y+r*.74,0],[r,r*.74,r],stage===4?5:7,8,true);
    radial([0,y+r*1.32,0],.30*k,.28*k,.105*k,5,.4);
    radial([0,y+r*1.35,0],.37*k,.12*k,.075*k,3,1.2);
+   if(stage===4)for(let i=0;i<5;i++){let a=i*2*Math.PI/5+.4;stem([0,y+r*1.32,0],[.17*Math.cos(a),y+r*1.32+.18,.17*Math.sin(a)],.009,1);}
   }else if(id==="potato"){
    for(let i=0;i<3;i++){let a=i*2*Math.PI/3,p=[.095*k*Math.cos(a),y+.42*k,.095*k*Math.sin(a)];stem([0,y,0],p,.018);radial(p,.06*k,.20*k,.073*k,4,a)}
    if(stage>=3)for(let i=0;i<3;i++){let a=i*2*Math.PI/3;blossom(.14*Math.cos(a),y+.44*k,.14*Math.sin(a),.055)}
@@ -67,9 +68,10 @@ function cropMesh(id,stage){
   }else if(id==="tomato"){
    stem([0,y,0],[0,y+.77*k,0],.022);
    for(let j=0;j<3;j++)radial([0,y+(.19+j*.19)*k,0],.10*k,.25*k,.07*k,3,j*2.4);
-   if(stage>=3)for(let i=0;i<(stage===4?4:2);i++){let a=i*2.4,p=[.18*Math.cos(a),y+(.28+(i%2)*.22)*k,.18*Math.sin(a)];stem([0,p[1]+.08,0],p,.009);ell(p,[.102,.091,.102],stage===4?5:7,7,true);radial(add(p,[0,.075,0]),.025,.085,.018,4)}
+   if(stage>=3)for(let i=0;i<(stage===4?5:2);i++){let a=i*2.4,p=[.18*Math.cos(a),y+(.28+(i%2)*.22)*k,.18*Math.sin(a)];stem([0,p[1]+.08,0],p,.009);ell(p,[.102,.091,.102],stage===4?5:7,7,true);radial(add(p,[0,.075,0]),.025,.085,.018,4)}
   }else if(id==="pumpkin"){
    radial([0,y+.035,0],.15*k,.34*k,.115*k,5,.5);stem([0,y,0],[.12,y+.12*k,.11],.02);
+   if(stage===4){stem([.12,y+.12,.11],[.30,y+.045,.22],.012);leaf([.30,y+.045,.22],[.43,y+.15,.29],.065,4);}
    if(stage>=3){let r=stage===4?.285:.115;ell([.03,y+r*.76,0],[r,r*.76,r],stage===4?5:7,10,true);
     for(let i=0;i<8;i++){let a=i*Math.PI/4;ell([.03+.68*r*Math.cos(a),y+r*.76,.68*r*Math.sin(a)],[r*.40,r*.73,r*.40],stage===4?6:7,5)}
     stem([.03,y+1.43*r,0],[.06,y+1.70*r,0],.035,10);
