@@ -54,7 +54,7 @@ function N.destination(id,minute,day,weather)
         return v.leisure,"Relaxing",places.leisure
     end
     -- A short meal before the morning walk; no changes to working hours.
-    if minute>=390 and minute<420 and (id=="mira" or id=="bram" or id=="rowan") then
+    if minute>=390 and minute<420 then
         return v.home,"Eating breakfast",places.home
     end
     if minute>=420 and minute<start-45 then

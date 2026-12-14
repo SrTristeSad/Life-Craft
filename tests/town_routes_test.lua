@@ -90,10 +90,8 @@ for id,b in pairs(A.chairs) do
  assert(math.abs(p.y-(b.y-.04))<1e-6 and p.z<b.z)
  chairs=chairs+1
 end
-assert(chairs==4)
-local ada=R.villagers.ada
-assert(not A.seat("ada","Resting indoors",ada.home,ada.leisure,ada.home))
-print("Four residential chairs with reachable approaches and daytime-only seating")
+assert(chairs==5)
+print("Five residential chairs with reachable approaches and daytime-only seating")
 
 -- Existing home destinations double as clear bedside approaches.
 for _,id in ipairs(R.order) do
@@ -125,5 +123,5 @@ for id,p in pairs(A.meal_tables) do
  assert(P.path(v.home,approach,open,M.road))
  meals=meals+1
 end
-assert(meals==3)
-print("Three breakfast locations have tables, chairs and safe approaches")
+assert(meals==5)
+print("Five breakfast locations have tables, chairs and safe approaches")

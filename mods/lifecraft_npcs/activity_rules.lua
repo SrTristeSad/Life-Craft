@@ -11,11 +11,10 @@ end
 -- Each plaza bench has a distinct reserved approach, never a path through furniture.
 A.benches={mira={x=64,y=9,z=62},bram={x=64,y=9,z=65},
     elin={x=84,y=9,z=63},ada={x=84,y=9,z=66}}
--- Existing residential and public indoor chairs. Ada has no chair in
--- her workshop residence, so she keeps her normal standing routine.
+-- Reserved indoor chairs for all five residents.
 A.chairs={mira={x=44,y=9,z=82},bram={x=96,y=9,z=82},
-    elin={x=89,y=9,z=44},rowan={x=104,y=9,z=44}}
-A.meal_tables={mira={x=43,y=9,z=82},bram={x=95,y=9,z=82},rowan={x=105,y=9,z=44}}
+    elin={x=89,y=9,z=44},rowan={x=104,y=9,z=44},ada={x=126,y=9,z=48}}
+A.meal_tables={mira={x=43,y=9,z=82},bram={x=95,y=9,z=82},rowan={x=105,y=9,z=44},elin={x=88,y=9,z=44},ada={x=125,y=9,z=48}}
 function A.seat(id,state,target,leisure,home)
     local b,kind
     if state=="Relaxing" and target.x==leisure.x and target.z==leisure.z then

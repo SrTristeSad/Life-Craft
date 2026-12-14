@@ -464,7 +464,7 @@ for(const id of ["mira","bram","elin","rowan","ada"]){
   assets.push([base+"_work.b3d",animated.model]);
   console.log(id+": work mesh "+animated.vertices+" vertices");
  }
- if(["mira","bram","rowan"].includes(id)){
+ {
   const meal=sculpt(id,"meal"),animated=buildVillager(id,meal.obj);
   if(animated.bones!==a.bones||animated.vertices<=a.vertices)throw Error("Invalid meal mesh");
   assets.push([base+"_meal.b3d",animated.model]);

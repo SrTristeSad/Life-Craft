@@ -28,7 +28,7 @@ for _,d in ipairs(S.interiors) do
     types[d.node]=true
     houses[d.house]=true
 end
-assert(#S.interiors==54)
+assert(#S.interiors==57)
 local count=0; for _ in pairs(types) do count=count+1 end; assert(count==24)
 count=0; for _ in pairs(houses) do count=count+1 end; assert(count==7)
 for _,id in ipairs(R.order) do

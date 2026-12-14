@@ -74,7 +74,7 @@ local function u32(data,p)
  return a+b*256+c*65536+d*16777216
 end
 for _,id in ipairs(R.order) do
- for _,suffix in ipairs({"","_work"}) do
+ for _,suffix in ipairs({"","_work","_meal"}) do
   local f=assert(io.open("mods/lifecraft_npcs/models/lc_"..id..suffix..".b3d","rb"))
   local data=f:read("*a");f:close()
   for _,name in ipairs({"eye_l","eye_r","mouth"}) do
@@ -107,11 +107,12 @@ for _,id in ipairs(R.order) do
   end
  end
 end
-print("Facial scale tracks verified on all ten animated models")
+print("Facial scale tracks verified on all fifteen animated models")
 
 for _,id in ipairs(R.order) do
  local v=R.villagers[id]
  local _,state=R.destination(id,400,1,"sun")
+ assert(A.meal_tables[id],id.." missing meal table")
  if A.meal_tables[id] then
   assert(state=="Eating breakfast")
   assert(A.mesh(id,"eat")=="lc_"..id.."_meal.b3d")
