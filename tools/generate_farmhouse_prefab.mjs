@@ -105,6 +105,8 @@ function makeFarmhouse(){
    for(let j=0;j<4;j++){
     const z1=-.5+j*.25,z2=z1+.25;
     m.prism(a,b,z1,z2,ta-.16,tb-.16,ta,tb,[9,9,9,9,12,j%2===0?7:8]);
+    // Raised tile lip below the original roof plane, continuous at slope seams.
+    m.prism(a,b,z1,z1+.045,ta-.19,tb-.19,ta-.04,tb-.04,9);
    }
    // Fill the triangular gable under the slope at the actual wall plane.
    if(dx>=0&&dx<W&&(dz===0||dz===D-1)){
@@ -114,7 +116,7 @@ function makeFarmhouse(){
    // Fascia on the outer roof edge, keeping both eaves at the same pitch.
    if(dz===-1||dz===D){
     const z1=dz===-1?-.5:.40,z2=dz===-1?-.40:.5;
-    m.prism(a,b,z1,z2,ta-.20,tb-.20,ta-.105,tb-.105,3);
+    m.prism(a,b,z1,z2,ta-.20,tb-.20,ta-.065,tb-.065,3);
    }
   }
   add(dx,y,dz,"roof_red",m);
