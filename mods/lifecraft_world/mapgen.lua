@@ -12,7 +12,7 @@ local G=dofile(core.get_modpath("lifecraft_world").."/vegetation_layout.lua")
 local cover_at=G.make(M,D,sites,landmarks)
 local Q=dofile(core.get_modpath("lifecraft_world").."/slope_rules.lua")
 local slope_at=Q.make(M,S,T,D,G,cover_at,sites,landmarks,Mine)
-local data={}
+local data,param2={},{}
 local ids
 local function get_ids()
     local t={air=core.get_content_id("air")}
@@ -47,6 +47,7 @@ core.register_on_generated(function(vm,minp,maxp)
     local a,b=vm:get_emerged_area()
     local area=VoxelArea:new{MinEdge=a,MaxEdge=b}
     vm:get_data(data)
+    vm:get_param2_data(param2)
     for z=minp.z,maxp.z do
         for x=minp.x,maxp.x do
             local zone=M.zone(x,z)
@@ -65,15 +66,16 @@ core.register_on_generated(function(vm,minp,maxp)
                 elseif y==h then id=surface
                 elseif (zone=="sea" and y<=M.sea) or (zone=="lake" and y<=6) then id=ids.water end
                 data[i]=id
+                param2[i]=0
                 i=i+area.ystride
             end
         end
     end
     -- Recreate trees from coordinate hash, including those crossing chunk borders.
-    local function put(x,y,z,id,only_air)
+    local function put(x,y,z,id,only_air,rotation)
         if x<minp.x or x>maxp.x or y<minp.y or y>maxp.y or z<minp.z or z>maxp.z then return end
         local i=area:index(x,y,z)
-        if not only_air or data[i]==ids.air then data[i]=id end
+        if not only_air or data[i]==ids.air then data[i]=id; param2[i]=rotation or 0 end
     end
     if minp.y<=32 and maxp.y>=3 then
         for z=minp.z-2,maxp.z+2 do
@@ -108,7 +110,7 @@ core.register_on_generated(function(vm,minp,maxp)
     if minp.y<=42 and maxp.y>=2 then
         for z=minp.z,maxp.z do for x=minp.x,maxp.x do
             local kind=cover_at(x,z)
-            if kind then put(x,M.height(x,z)+1,z,ids[G.name(kind,1)],true) end
+            if kind then put(x,M.height(x,z)+1,z,ids[G.name(kind,1)],true,G.rotation(M,x,z)) end
         end end
     end
     if minp.x<=Mine.x2 and maxp.x>=Mine.x1 and minp.z<=Mine.z2 and maxp.z>=Mine.entrance.z then
@@ -122,6 +124,7 @@ core.register_on_generated(function(vm,minp,maxp)
         end
     end
     vm:set_data(data)
+    vm:set_param2_data(param2)
     vm:calc_lighting()
     vm:update_liquids()
 end)

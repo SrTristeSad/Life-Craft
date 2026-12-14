@@ -21,6 +21,10 @@ function G.reserved_forage(M,x,z)
     return x==gx*8+1+math.floor(M.hash(gx+35,gz-56)*6)
         and z==gz*8+1+math.floor(M.hash(gx-71,gz+13)*6)
 end
+-- Vary orientation without altering the original placement grid.
+function G.rotation(M,x,z)
+ return math.floor(M.hash(x+731,z-419)*4)%4
+end
 function G.make(M,D,sites,landmarks)
     local excluded={}
     local function protect(x,z,r)

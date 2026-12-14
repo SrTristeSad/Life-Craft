@@ -53,3 +53,56 @@ for _,id in ipairs({"grass_tuft","meadow_flower","fern","shrub","reed","dune_gra
     end
     file:close(); assert(vertices>0 and faces>0,id.." geometry")
 end
+
+local P=dofile("mods/lifecraft_world/vegetation_visual_rules.lua")
+local rotations={}
+for z=M.min,M.max do for x=M.min,M.max do
+ if at(x,z) then
+  local r=G.rotation(M,x,z)
+  assert(r>=0 and r<=3 and r%1==0 and r==G.rotation(M,x,z))
+  rotations[r]=(rotations[r] or 0)+1
+ end
+end end
+for i=0,3 do assert(rotations[i] and rotations[i]>100) end
+for _,kind in ipairs(G.kinds) do
+ local prior
+ for season=1,4 do
+  local colors=P.colors(kind,season)
+  assert(#colors==8)
+  local values={}
+  for _,color in ipairs(colors) do
+   assert(#color==3)
+   for _,c in ipairs(color) do assert(c>=0 and c<=255 and c%1==0);values[#values+1]=c end
+  end
+  local key=table.concat(values,",")
+  assert(prior~=key);prior=key
+ end
+ local file=assert(io.open("mods/lifecraft_world/models/lc_outdoor_"..kind..".obj","r"))
+ local vertices,faces,materials={},0,{}
+ local bottom,top=100,-100
+ for line in file:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if x then
+   x,y,z=tonumber(x),tonumber(y),tonumber(z)
+   assert(math.abs(x)<=.49 and math.abs(z)<=.49 and y>=-.501 and y<=P.top[kind]+1e-6)
+   vertices[#vertices+1]={x,y,z};bottom=math.min(bottom,y);top=math.max(top,y)
+  elseif line:sub(1,2)=="f " then
+   local indices={}
+   for a,b in line:gmatch("(%d+)/(%d+)") do
+    a,b=tonumber(a),tonumber(b);assert(vertices[a] and b>=1 and b<=8)
+    indices[#indices+1]=a;materials[b]=true
+   end
+   assert(#indices==3)
+   local a,b,c=vertices[indices[1]],vertices[indices[2]],vertices[indices[3]]
+   local u={b[1]-a[1],b[2]-a[2],b[3]-a[3]}
+   local v={c[1]-a[1],c[2]-a[2],c[3]-a[3]}
+   local x,y,z=u[2]*v[3]-u[3]*v[2],u[3]*v[1]-u[1]*v[3],u[1]*v[2]-u[2]*v[1]
+   assert(x*x+y*y+z*z>1e-18,"Degenerate face")
+   faces=faces+1
+  end
+ end
+ file:close()
+ assert(faces>100 and bottom<-.48 and top-bottom>.10 and materials[2] and materials[3])
+ if kind=="meadow_flower" then assert(materials[5] and materials[6] and materials[7]) end
+end
+print("Sculpted ground cover, habitat palettes, model bounds and deterministic orientations passed")

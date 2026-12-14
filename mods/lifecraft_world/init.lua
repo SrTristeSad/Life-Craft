@@ -240,6 +240,21 @@ function lifecraft_world.refresh_vegetation(pos,season)
     core.swap_node(pos,{name="lifecraft_world:"..target,param2=n.param2})
     return true
 end
+-- Rotate intact original cover, never restore removed plants.
+function lifecraft_world.upgrade_cover_rotation(pos)
+ local n=core.get_node_or_nil(pos)
+ if not n or core.is_protected(pos,"") then return false end
+ local short=n.name:match("^lifecraft_world:(.+)$")
+ local kind=short and G.parse(short)
+ if not kind or lifecraft_world.vegetation.at(pos.x,pos.z)~=kind
+     or pos.y~=M.height(pos.x,pos.z)+1 then return false end
+ local rotation=G.rotation(M,pos.x,pos.z)
+ if n.param2==rotation then return false end
+ core.swap_node(pos,{name=n.name,param1=n.param1,param2=rotation})
+ return true
+end
+core.register_lbm({name="lifecraft_world:sculpted_cover_v1",label="Rotate intact decorative vegetation",
+ nodenames={"group:lc_wild_vegetation"},run_at_every_load=false,action=lifecraft_world.upgrade_cover_rotation})
 local function refresh_vegetation(pos)
     if lifecraft_life and lifecraft_life.season then lifecraft_world.refresh_vegetation(pos,lifecraft_life.season()) end
 end

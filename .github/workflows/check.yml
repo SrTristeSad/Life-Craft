@@ -33,3 +33,6 @@ jobs:
 
       - name: Verify generated crop assets
         run: node tools/generate_crops.mjs --check
+
+      - name: Verify generated outdoor assets
+        run: node tools/generate_outdoors.mjs --check
