@@ -3,6 +3,8 @@
 local S={}
 local prefab=dofile((core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world").."/farmhouse_prefab_layout.lua")
 S.farmhouse_prefab=prefab
+local town=dofile((core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world").."/town_prefab_layout.lua")
+S.town_prefab=town
 S.starter_bed={x=-122,y=9,z=40,node="farmhouse_bed"}
 S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"},carpenter={x=125,y=9,z=53,node="carpenter_counter"},restaurant={x=110,y=9,z=50,node="restaurant_counter"},noticeboard={x=78,y=9,z=62,node="noticeboard"},community={x=55,y=9,z=65,node="community_counter"},museum={x=26,y=9,z=64,node="museum_counter"}}
 S.houses={
@@ -120,8 +122,8 @@ for _,wall in ipairs({"planks","plaster","stone_brick"}) do
     end
 end
 for _,name in ipairs(prefab.names) do S.architecture_names[#S.architecture_names+1]=name end
-function S.architecture(h,x,y,z,node)
-    if h.id=="farmhouse" and node then return prefab.variant(x-h.x,y,z-h.z,node) end
+for _,name in ipairs(town.names) do S.architecture_names[#S.architecture_names+1]=name end
+function S.legacy_architecture(h,x,y,z,node)
     if not node or h.x<0 or h.purchased then return node end
     local dx,dz=x-h.x,z-h.z
     if node==h.roof then
@@ -138,6 +140,24 @@ function S.architecture(h,x,y,z,node)
         if y==11 and math.abs(dx-center)<=1 then return node.."_lintel" end
     end
     return node
+end
+function S.architecture(h,x,y,z,node)
+    if not node then return nil end
+    if h.id=="farmhouse" then return prefab.variant(x-h.x,y,z-h.z,node) end
+    if town.cells[h.id] then return town.variant(h.id,x-h.x,y,z-h.z,node) end
+    return S.legacy_architecture(h,x,y,z,node)
+end
+-- Only original or exact previous-generation visual nodes are eligible.
+function S.town_upgrade_at(x,y,z,current)
+    for _,h in ipairs(S.houses) do
+        if town.cells[h.id] and x>=h.x-1 and x<=h.x+h.w and z>=h.z-1 and z<=h.z+h.d then
+            local base=S.house_node(h,x,y,z)
+            if base and (current==base or current==S.legacy_architecture(h,x,y,z,base)) then
+                local target=S.architecture(h,x,y,z,base)
+                if target~=current and town.defs[target] then return target end
+            end
+        end
+    end
 end
 function S.architecture_at(x,y,z,node)
     for _,h in ipairs(S.houses) do

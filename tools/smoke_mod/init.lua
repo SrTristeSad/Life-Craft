@@ -200,6 +200,20 @@ for _,d in ipairs(FR.starter) do
     add({x=d.x,y=d.y-1,z=d.z},W.."planks")
     add({x=d.x,y=d.y,z=d.z},reopening and expected or "air")
 end
+local commercial_probes={}
+for _,id in ipairs({"general_store","blacksmith","inn"}) do
+    local h=S.plot(id)
+    local cx=h.x+math.floor(h.w/2)
+    local q={x=cx,y=12,z=h.z}
+    local base=S.house_node(h,q.x,q.y,q.z)
+    local target=S.architecture(h,q.x,q.y,q.z,base)
+    commercial_probes[#commercial_probes+1]={pos=q,base=base,target=target}
+    add(q,W..target)
+    local roof={x=cx,y=13+math.min(cx-h.x,h.x+h.w-1-cx),z=h.z+2}
+    local name=S.architecture(h,roof.x,roof.y,roof.z,h.roof)
+    commercial_probes[#commercial_probes+1]={pos=roof,base=h.roof,target=name}
+    add(roof,W..name)
+end
 for _,d in ipairs(S.doors) do
     add({x=d.x,y=d.y,z=d.z},W.."door_closed_lower")
     add({x=d.x,y=d.y+1,z=d.z},W.."door_closed_upper")
@@ -1008,6 +1022,8 @@ local function finish()
     -- without requiring a graphical client or connected player.
     local corner_name=W..S.architecture_at(-124,9,32,"trunk")
     local roof_name=W..S.architecture_at(-118,19,37,"roof_red")
+    core.load_area(farmhouse_probe,farmhouse_probe)
+    core.load_area(farmhouse_roof,farmhouse_roof)
     node(farmhouse_probe,corner_name)
     node(farmhouse_roof,roof_name)
     check(core.registered_nodes[corner_name].drawtype=="mesh" and core.registered_nodes[corner_name].walkable,"prefab wall collision")
@@ -1017,6 +1033,16 @@ local function finish()
     check(lifecraft_world.upgrade_farmhouse_cell(farmhouse_probe),"upgrade original wall node")
     node(farmhouse_probe,corner_name)
     check(not lifecraft_world.upgrade_farmhouse_cell(farmhouse_probe),"prefab upgrade idempotent")
+    for _,d in ipairs(commercial_probes) do
+        core.load_area(d.pos,d.pos)
+        node(d.pos,W..d.target)
+        local def=core.registered_nodes[W..d.target]
+        check(def.drawtype=="mesh" and def.walkable,"commercial mesh collision")
+        core.swap_node(d.pos,{name=W..S.town_prefab.defs[d.target].old})
+        check(lifecraft_world.upgrade_town_prefab_cell(d.pos),"migrate legacy commercial node")
+        node(d.pos,W..d.target)
+        check(not lifecraft_world.upgrade_town_prefab_cell(d.pos),"commercial migration idempotent")
+    end
     player_pos={x=-118,y=9,z=37}
     core.load_area({x=-123,y=8,z=34},{x=-113,y=10,z=41})
     local blocked=FR.starter[#FR.starter]

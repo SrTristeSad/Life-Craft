@@ -2,6 +2,7 @@ local path=core.get_modpath(core.get_current_modname())
 local M=dofile(path.."/layout.lua")
 dofile(path.."/nodes.lua")
 dofile(path.."/farmhouse_prefab_nodes.lua")
+dofile(path.."/town_prefab_nodes.lua")
 local Mine=dofile(path.."/mine_layout.lua")
 lifecraft_world={layout=M,mine=Mine,visual=dofile(path.."/visual_layout.lua")}
 core.set_mapgen_setting("mg_name","singlenode",true)
@@ -251,4 +252,30 @@ core.register_lbm({
     name="lifecraft_world:farmhouse_prefab_v1",label="Upgrade original farmhouse architecture",
     nodenames={"lifecraft_world:planks","lifecraft_world:trunk","lifecraft_world:roof_red"},
     run_at_every_load=false,action=lifecraft_world.upgrade_farmhouse_cell,
+})
+
+-- Upgrade loaded commercial facades without changing air, furniture, doors,
+-- windows, protected cells, or player-built nodes.
+function lifecraft_world.upgrade_town_prefab_cell(pos)
+    local n=core.get_node_or_nil(pos)
+    if not n or core.is_protected(pos,"") then return false end
+    local base=n.name:match("^lifecraft_world:(.+)$")
+    local target=base and S.town_upgrade_at(pos.x,pos.y,pos.z,base)
+    if not target then return false end
+    core.swap_node(pos,{name="lifecraft_world:"..target,param2=n.param2})
+    return true
+end
+local town_migration_nodes={"lifecraft_world:trunk"}
+local town_migration_seen={trunk=true}
+for _,d in pairs(S.town_prefab.defs) do
+    for _,name in ipairs({d.base,d.old}) do
+        if not town_migration_seen[name] then
+            town_migration_seen[name]=true
+            town_migration_nodes[#town_migration_nodes+1]="lifecraft_world:"..name
+        end
+    end
+end
+core.register_lbm({
+    name="lifecraft_world:commercial_prefabs_v1",label="Upgrade intact commercial architecture",
+    nodenames=town_migration_nodes,run_at_every_load=false,action=lifecraft_world.upgrade_town_prefab_cell,
 })
