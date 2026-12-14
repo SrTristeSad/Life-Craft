@@ -37,7 +37,7 @@ local function apply(p)
  p:set_animation(P.frames.idle,P.speed,0,true)
  active[p:get_player_name()]={state="idle",mode="normal"}
  local mode=p:get_meta():get_string("lc_camera")
- camera(p,mode~="" and mode or "free")
+ camera(p,P.cameras[mode] and mode or P.default_camera)
 end
 core.register_on_joinplayer(apply)
 core.register_on_respawnplayer(apply)

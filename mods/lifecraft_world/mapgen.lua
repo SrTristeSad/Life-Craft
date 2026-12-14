@@ -18,9 +18,12 @@ local function get_ids()
         t[name]=core.get_content_id("lifecraft_world:"..name)
     end
     for _,kind in ipairs({"oak","maple","pine"}) do
-        local name=V.leaf(kind,1)
-        t[name]=core.get_content_id("lifecraft_world:"..name)
+        for _,anchor in ipairs({false,true}) do
+            local name=V.leaf(kind,1,anchor)
+            t[name]=core.get_content_id("lifecraft_world:"..name)
+        end
     end
+    for _,name in ipairs(V.trunks) do t[name]=core.get_content_id("lifecraft_world:"..name) end
     for _,d in ipairs(V.decor) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
     for _,name in ipairs(T.variants) do t[name]=core.get_content_id("lifecraft_world:"..name) end
     t.door_closed_lower=core.get_content_id("lifecraft_world:door_closed_lower")
@@ -71,10 +74,10 @@ core.register_on_generated(function(vm,minp,maxp)
                 local height=M.tree(x,z)
                 if height then
                     local base=M.height(x,z)
-                    for dy=1,height do put(x,base+dy,z,ids.trunk,true) end
+                    for dy=1,height do put(x,base+dy,z,ids[V.trunk(dy,height)],true) end
                     local kind=V.species(M,x,z)
                     V.crown(kind,function(dx,dy,dz)
-                        put(x+dx,base+height+dy,z+dz,ids[V.leaf(kind,1)],true)
+                        put(x+dx,base+height+dy,z+dz,ids[V.leaf(kind,1,V.anchor(dx,dy,dz))],true)
                     end)
                 end
             end

@@ -279,3 +279,15 @@ core.register_lbm({
     name="lifecraft_world:town_prefabs_v2",label="Upgrade intact town architecture",
     nodenames=town_migration_nodes,run_at_every_load=false,action=lifecraft_world.upgrade_town_prefab_cell,
 })
+
+-- Migrate only a matching natural trunk, never a structural timber.
+core.register_lbm({
+    name="lifecraft_world:organic_trunk_v1",label="Upgrade natural tree trunks",
+    nodenames={"lifecraft_world:trunk"},run_at_every_load=false,
+    action=function(pos,node)
+        local target=lifecraft_world.visual.trunk_at(M,pos.x,pos.y,pos.z)
+        if target and not core.is_protected(pos,"") then
+            core.swap_node(pos,{name="lifecraft_world:"..target,param2=node.param2})
+        end
+    end,
+})

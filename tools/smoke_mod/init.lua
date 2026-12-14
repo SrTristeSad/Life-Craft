@@ -70,6 +70,20 @@ local function registry()
             and not d.walkable and type(d.on_rightclick)=="function","fruit tree visual and behavior "..key)
     end
     check(core.registered_nodes[P.."withered"].drawtype=="mesh" and not core.registered_nodes[P.."withered"].diggable,"withered crop mesh")
+    for _,name in ipairs({"axe","pickaxe","hoe","watering_can","scythe","fishing_rod","copper_rod","iron_rod","rusty_sword","copper_sword","iron_sword","gold_sword"}) do
+        local d=core.registered_items[P..name]
+        check(d and d.inventory_image and d.inventory_image:sub(1,5)=="[png:" and d.wield_scale.x<1,"rendered tool icon "..name)
+    end
+    for _,name in ipairs({"tree_trunk_base","tree_trunk_middle","tree_trunk_top"}) do
+        local d=core.registered_nodes[W..name]
+        check(d and d.drawtype=="mesh" and d.walkable and d.groups.tree==1,"natural tree trunk "..name)
+    end
+    for _,kind in ipairs({"oak","maple","pine"}) do
+        local crown=core.registered_nodes[W.."crown_"..kind.."_1"]
+        local fill=core.registered_nodes[W.."leaves_"..kind.."_1"]
+        check(crown and crown.drawtype=="mesh" and not crown.walkable and crown.groups.leaves==1,"whole tree canopy "..kind)
+        check(fill and fill.drawtype=="airlike" and not fill.walkable and fill.groups.leaves==1,"nonobstructive crown marker "..kind)
+    end
     core.log("action","LIFECRAFT_SMOKE registry passed")
 end
 local function farm_cycle()

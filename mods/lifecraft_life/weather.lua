@@ -4,9 +4,9 @@ local prefix="lifecraft_world:"
 local V=lifecraft_world.visual
 local M=lifecraft_world.layout
 local function update_leaf(pos,node)
-    local kind=node.name:match("^lifecraft_world:leaves_([a-z]+)_%d$")
-    if not kind then kind=V.owner(M,pos.x,pos.y,pos.z) end
-    local target=prefix..V.leaf(kind,L.season())
+    local kind,anchor=V.crown_at(M,pos.x,pos.y,pos.z)
+    if not kind or core.is_protected(pos,"") then return end
+    local target=prefix..V.leaf(kind,L.season(),anchor)
     if node.name~=target then core.swap_node(pos,{name=target,param2=node.param2}) end
 end
 core.register_abm({label="Seasonal foliage",nodenames={"group:leaves"},interval=15,chance=3,catch_up=false,action=update_leaf})

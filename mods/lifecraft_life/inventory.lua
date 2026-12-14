@@ -13,6 +13,23 @@ function L.organize_backpack(p)
     inv:set_list("main",list)
     return true
 end
+-- Retain native selection/number-key controls; replace only slot artwork.
+local function hotbar_art(slots,selected)
+    local data={}
+    for y=0,63 do for x=0,slots*64-1 do
+        local xx=x%64
+        local edge=math.min(xx,63-xx,y,63-y)
+        local c
+        if edge<2 then c={0,0,0,0}
+        elseif edge<5 then c=selected and {238,202,120,255} or {116,93,63,235}
+        elseif selected then c={0,0,0,0}
+        else c={59,54,43,218} end
+        data[#data+1]=string.char(c[1],c[2],c[3],c[4])
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(slots*64,64,table.concat(data)))
+end
+local hotbar_image=hotbar_art(I.hotbar,false)
+local hotbar_selected=hotbar_art(1,true)
 function L.refresh_inventory(p)
     local inv=p:get_inventory()
     local meta=p:get_meta()
@@ -20,6 +37,8 @@ function L.refresh_inventory(p)
     if inv:get_size("main")<size then inv:set_size("main",size) end
     meta:set_int("lc_backpack_size",size)
     p:hud_set_hotbar_itemcount(I.hotbar)
+    p:hud_set_hotbar_image(hotbar_image)
+    p:hud_set_hotbar_selected_image(hotbar_selected)
     local rows=I.rows(size)
     local width=math.min(8,size-I.hotbar)
     local form={"formspec_version[4]size[10.8,"..(4.1+rows*1.25).."]",

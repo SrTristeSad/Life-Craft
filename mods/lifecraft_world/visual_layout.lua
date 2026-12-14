@@ -4,8 +4,45 @@ function V.species(M,x,z)
     local n=M.hash(x+173,z-91)
     return n<0.25 and "oak" or n<0.65 and "maple" or "pine"
 end
-function V.leaf(kind,season)
+function V.leaf(kind,season,anchor)
+    if anchor then return "crown_"..kind.."_"..season end
     return "leaves_"..kind.."_"..season
+end
+V.trunks={"tree_trunk_base","tree_trunk_middle","tree_trunk_top"}
+function V.trunk(dy,height)
+    return V.trunks[dy==1 and 1 or dy==height and 3 or 2]
+end
+function V.is_trunk(name)
+    return name=="lifecraft_world:trunk" or name=="lifecraft_world:tree_trunk_base"
+        or name=="lifecraft_world:tree_trunk_middle" or name=="lifecraft_world:tree_trunk_top"
+end
+function V.anchor(dx,dy,dz) return dx==0 and dy==1 and dz==0 end
+function V.trunk_at(M,x,y,z)
+    local h=M.tree(x,z)
+    if not h then return end
+    local dy=y-M.height(x,z)
+    if dy>=1 and dy<=h then return V.trunk(dy,h) end
+end
+function V.crown_at(M,x,y,z)
+    -- Existing leaf cells (including old saves) identify their original tree.
+    -- Only the central anchor renders the whole crown.
+    for dz=-2,2 do for dx=-2,2 do
+        local tx,tz=x+dx,z+dz
+        local h=M.tree(tx,tz)
+        if h then
+            local dy=y-M.height(tx,tz)-h
+            if dy>=-3 and dy<=2 then
+                local kind=V.species(M,tx,tz)
+                local hit=false
+                local function visit(a,b,c)
+                    if a==-dx and b==dy and c==-dz then hit=true end
+                end
+                V.crown(kind,visit)
+                if not hit then V.crown(kind,visit,true) end
+                if hit then return kind,V.anchor(-dx,dy,-dz) end
+            end
+        end
+    end end
 end
 function V.crown(kind,visit,legacy)
     local min=legacy and -1 or kind=="pine" and -3 or -1

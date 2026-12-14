@@ -37,3 +37,34 @@ for _,id in ipairs(N.order) do
  assert(data:find("o "..id,1,true) and data:find("\nf ",1,true))
 end
 print("Visual canopy, landmark placement and villager meshes passed")
+
+for _,name in ipairs(V.trunks) do assert(V.is_trunk("lifecraft_world:"..name)) end
+assert(V.is_trunk("lifecraft_world:trunk") and not V.is_trunk("lifecraft_world:planks"))
+assert(V.trunk(1,4)==V.trunks[1] and V.trunk(2,4)==V.trunks[2] and V.trunk(4,4)==V.trunks[3])
+local examined={}
+for z=M.min,M.max do for x=M.min,M.max do
+ local h=M.tree(x,z)
+ if h then
+  local kind=V.species(M,x,z)
+  if not examined[kind] then
+   local y=M.height(x,z)
+   assert(V.trunk_at(M,x,y+1,z)==V.trunks[1])
+   assert(V.trunk_at(M,x,y+h,z)==V.trunks[3])
+   assert(not V.trunk_at(M,x,y,z))
+   local anchors=0
+   V.crown(kind,function(dx,dy,dz)
+    local k,a=V.crown_at(M,x+dx,y+h+dy,z+dz)
+    assert(k==kind)
+    if a then anchors=anchors+1 end
+   end)
+   assert(anchors==1)
+   examined[kind]=true
+  end
+ end
+end end
+assert(examined.oak and examined.maple and examined.pine)
+for _,key in ipairs({"trunk_base","trunk_middle","trunk_top","oak","maple","pine","loose_rock"}) do
+ local file=assert(io.open("mods/lifecraft_world/models/lc_nature_"..key..".obj","r"))
+ local s=file:read("*a");file:close();assert(s:find("\nf ",1,true))
+end
+print("Natural trunk migration and one canopy anchor per tree passed")

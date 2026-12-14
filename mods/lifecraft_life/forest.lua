@@ -107,7 +107,7 @@ end
 local function source(meta)
  local q=anchor(meta)
  local n=core.get_node_or_nil(q)
- if not n or n.name~=W.."trunk" then return end
+ if not n or not lifecraft_world.visual.is_trunk(n.name) then return end
  return F.sap(F.tree_type(M,q.x,q.z))
 end
 local function status(pos)
@@ -124,7 +124,7 @@ core.register_node(P.."tree_tapper",{
  on_place=function(stack,p,pointed)
   if not pointed or pointed.type~="node" then return stack end
   local a,q=pointed.under,pointed.above
-  if not allowed(p,q,5) or core.is_protected(a,p:get_player_name()) or core.get_node(a).name~=W.."trunk" then return stack end
+  if not allowed(p,q,5) or core.is_protected(a,p:get_player_name()) or not lifecraft_world.visual.is_trunk(core.get_node(a).name) then return stack end
   if a.y~=M.height(a.x,a.z)+1 or q.y~=a.y or math.abs(a.x-q.x)+math.abs(a.z-q.z)~=1 then return stack end
   local key,days=F.sap(F.tree_type(M,a.x,a.z))
   if not key or L.tree_has_tapper(a.x,a.y,a.z) or core.get_node(q).name~="air" then return stack end

@@ -451,23 +451,43 @@ end
 local function rgb(hex)
     return {tonumber(hex:sub(2,3),16),tonumber(hex:sub(4,5),16),tonumber(hex:sub(6,7),16)}
 end
+-- One visible whole-tree canopy; surrounding leaf cells retain the leaf
+-- group for harvesting/renewal, but do not obstruct a player's view or movement.
+local bark_colors={{118,83,53},{145,105,66}}
 for kind,seasons in pairs(tree_palettes) do
     for season,pair in ipairs(seasons) do
         local a,b=rgb(pair[1]),rgb(pair[2])
-        local dark={math.floor(a[1]*.87),math.floor(a[2]*.87),math.floor(a[3]*.87)}
-        core.override_item("lifecraft_world:leaves_"..kind.."_"..season,{
-            drawtype="mesh",mesh="lc_outdoor_"..kind..".obj",tiles={mesh_palette({dark,a,b})},
-            visual_scale=1,collision_box={type="regular"},selection_box={type="regular"},
+        local dark={math.floor(a[1]*.83),math.floor(a[2]*.83),math.floor(a[3]*.83)}
+        local filler="lifecraft_world:leaves_"..kind.."_"..season
+        core.override_item(filler,{
+            drawtype="airlike",walkable=false,pointable=false,buildable_to=false,
+            sunlight_propagates=true,
+        })
+        core.register_node("lifecraft_world:crown_"..kind.."_"..season,{
+            description=kind.." canopy",drawtype="mesh",mesh="lc_nature_"..kind..".obj",
+            visual_scale=1,tiles={{name=mesh_palette({dark,a,b,bark_colors[1],bark_colors[2]}),backface_culling=false}},
+            paramtype="light",sunlight_propagates=true,walkable=false,pointable=false,
+            diggable=false,groups={leaves=1,snappy=3,not_in_creative_inventory=1},
         })
     end
 end
-for _,name in ipairs({"leaves","leaves_summer","leaves_autumn","leaves_winter"}) do
-    local season=name=="leaves_summer" and 2 or name=="leaves_autumn" and 3 or name=="leaves_winter" and 4 or 1
-    local pair=tree_palettes.oak[season]
-    local a,b=rgb(pair[1]),rgb(pair[2])
-    core.override_item("lifecraft_world:"..name,{drawtype="mesh",mesh="lc_outdoor_oak.obj",tiles={mesh_palette({a,a,b})},
-        visual_scale=1,collision_box={type="regular"},selection_box={type="regular"}})
+-- Structural timbers retain their previous cube appearance; natural trees
+-- use separate tapered sections, preserving the natural trunk group.
+for _,part in ipairs({"base","middle","top"}) do
+    local box=part=="base" and {-.39,-.5,-.39,.39,.5,.39} or {-.25,-.5,-.25,.25,.5,.25}
+    core.register_node("lifecraft_world:tree_trunk_"..part,{
+        description="Tree trunk",drawtype="mesh",mesh="lc_nature_trunk_"..part..".obj",
+        tiles={{name=mesh_palette({bark_colors[1],bark_colors[1],bark_colors[1],bark_colors[1],bark_colors[2]}),backface_culling=false}},
+        paramtype="light",walkable=true,collision_box={type="fixed",fixed=box},
+        selection_box={type="fixed",fixed=box},diggable=false,
+        groups={choppy=2,tree=1,not_in_creative_inventory=1},
+    })
 end
+core.override_item("lifecraft_world:loose_rock",{
+    drawtype="mesh",mesh="lc_nature_loose_rock.obj",
+    tiles={{name=mesh_palette({{105,111,116},{137,143,147},{162,167,168}}),backface_culling=false}},
+    visual_scale=1,
+})
 local prop_palettes={
     town_lantern={"lantern",{{62,69,71},{100,110,111},{249,216,140}}},
     town_lantern_off={"lantern",{{62,69,71},{100,110,111},{105,101,88}}},
@@ -494,45 +514,32 @@ core.override_item("lifecraft_world:road",{tiles={gravel_texture()}})
 
 -- Original seamless surface textures and animated water. Water source/flow
 -- names, collision, drowning, and liquid behavior remain unchanged.
-local function natural_texture(kind)
-    local palettes={
-        grass={"#79A75A","#719C51","#83B161","#8CB866","#67924A"},
-        dirt={"#986C49","#906442","#A47854","#A77D59","#865B3E"},
-        sand={"#E6CF99","#DFC78F","#EBD6A2","#E2C991","#D0B784"},
-        sand_wet={"#C6B182","#C0AA7C","#D1BD8B","#D6C18F","#AC9872"},
-        sand_pebbles={"#DDC795","#D8BF8D","#E7D3A3","#B6AD94","#8F8D80"},
-        stone={"#858984","#7C827D","#92958F","#9A9E97","#737A74"},
-    }
-    local colors=palettes[kind]
+-- Low-contrast continuous periodic surface noise: no 2x2 pixel patches.
+local function smooth_surface(base,amplitude,edge)
     local data={}
-    for y=0,31 do for x=0,31 do
-        local gx,gy=math.floor(x/2),math.floor(y/2)
-        local h=(gx*73+gy*151+gx*gy*13)%47
-        local fine=(x*17+y*19+x*y*3)%23
-        local i=h<7 and 2 or h<13 and 3 or 1
-        if fine==0 then i=4 elseif fine==1 then i=5 end
-        if kind=="sand_pebbles" and h<5 then
-            i=(x%2==0 or y%2==0) and 4 or 5
+    local tau=math.pi*2
+    for y=0,63 do for x=0,63 do
+        local u,v=x/64*tau,y/64*tau
+        local noise=.43*math.sin(2*u+v)+.25*math.cos(u-3*v)+.19*math.sin(5*u+3*v)+.13*math.cos(9*u-7*v)
+        local c=base
+        if edge then
+            local f=10+2.4*math.sin(u*2)+1.2*math.cos(u*5)
+            local a=math.max(0,math.min(1,(f-y+1)/3))
+            c={}
+            for i=1,3 do c[i]=base[i]*(1-a)+edge[i]*a end
         end
-        data[#data+1]=rgba(colors[i])
+        local rgb={}
+        for i=1,3 do rgb[i]=math.floor(math.max(0,math.min(255,c[i]+noise*amplitude))+.5) end
+        data[#data+1]=string.char(rgb[1],rgb[2],rgb[3],255)
     end end
-    return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
+    return "[png:"..core.encode_base64(core.encode_png(64,64,table.concat(data)))
 end
+local palettes={grass={117,163,81},dirt={151,111,76},sand={227,205,153},
+    sand_wet={194,175,130},sand_pebbles={216,195,145},stone={133,138,132}}
+local function natural_texture(kind) return smooth_surface(palettes[kind],kind=="grass" and 8 or 10) end
 local grass_top=natural_texture("grass")
 local soil_top=natural_texture("dirt")
-local function grass_edge()
-    local data={}
-    for y=0,31 do for x=0,31 do
-        local fringe=6+((x*7+math.floor(x/3)*5)%5)
-        local speck=(x*11+y*17+x*y)%29
-        local color
-        if y<fringe then color=speck<3 and "#67924A" or "#79A75A"
-        else color=speck<3 and "#865B3E" or speck>25 and "#A47854" or "#986C49" end
-        data[#data+1]=rgba(color)
-    end end
-    return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
-end
-core.override_item("lifecraft_world:grass",{tiles={grass_top,soil_top,grass_edge()}})
+core.override_item("lifecraft_world:grass",{tiles={grass_top,soil_top,smooth_surface(palettes.dirt,9,palettes.grass)}})
 core.override_item("lifecraft_world:dirt",{tiles={soil_top}})
 core.override_item("lifecraft_world:stone",{tiles={natural_texture("stone")}})
 core.override_item("lifecraft_world:sand",{tiles={natural_texture("sand")}})

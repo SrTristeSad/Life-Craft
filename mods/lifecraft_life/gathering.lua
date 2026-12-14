@@ -2,6 +2,7 @@ local L=lifecraft_life
 local M=lifecraft_world.layout
 local W="lifecraft_world:"
 local P="lifecraft_life:"
+local V=lifecraft_world.visual
 local function icon(rows)
     local colors={b={128,82,43,255},s={171,185,189,255},g={78,143,65,255},f={215,191,98,255}}
     local data={}
@@ -59,7 +60,7 @@ function L.gather_herb(p,pos)
     collect(p,pos,"wild_herb","herb",1,"foraging",7,0)
 end
 local function chop_tree(p,pos)
-    if not valid(p,pos) or core.get_node(pos).name~=W.."trunk" then return end
+    if not valid(p,pos) or not V.is_trunk(core.get_node(pos).name) then return end
     local h=M.tree(pos.x,pos.z)
     if not h then return end -- not a procedural tree
     local y=M.height(pos.x,pos.z)
@@ -71,7 +72,7 @@ local function chop_tree(p,pos)
         local q={x=pos.x,y=y+dy,z=pos.z}
         local n=core.get_node_or_nil(q)
         if not n or n.name=="ignore" or core.is_protected(q,p:get_player_name()) then return end
-        if n.name==W.."trunk" then nodes[#nodes+1]=q; trunks=trunks+1 end
+        if V.is_trunk(n.name) then nodes[#nodes+1]=q; trunks=trunks+1 end
     end
     if trunks==0 then return end
     local V=lifecraft_world.visual
@@ -105,7 +106,7 @@ local function action(tool,stack,p,pointed)
     if not valid(p,pos) then return stack end
     local name=core.get_node(pos).name
     if tool=="axe" then
-        if name==W.."trunk" then chop_tree(p,pos)
+        if V.is_trunk(name) then chop_tree(p,pos)
         elseif name==W.."fallen_branch" then collect(p,pos,"fallen_branch","wood",2,"foraging",3,2) end
     elseif tool=="pickaxe" then
         if core.get_item_group(name,"lc_mine_ore")>0 and lifecraft_mines then
