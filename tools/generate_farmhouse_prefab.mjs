@@ -60,7 +60,7 @@ function makeFarmhouse(){
   for(const [side,index,length,windows,sign] of sides){
    const P=(a,b,c,d,depth,color)=>m.panel(side,a,b,c,d,depth,color);
    // Wrap continuous sill, waist and cornice around all elevations.
-   if(y===9){P(-.5,-.5,.5,-.40,.48,5);P(-.5,-.08,.5,.04,.49,6);}
+   if(y===9){P(-.5,-.5,.5,-.40,.50,5);P(-.5,-.08,.5,.04,.50,6);}
    if(y===11)P(-.5,-.5,.5,-.34,.49,3);
    if(y===12)P(-.5,.30,.5,.5,.5,3);
    if(y<=12&&corner){
