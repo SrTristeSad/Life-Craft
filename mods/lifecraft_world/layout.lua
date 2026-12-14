@@ -2,8 +2,8 @@
 -- Pure functions shared by the mapgen thread, gameplay and tests.
 local M = {min = -192, max = 191, sea = 0, spawn = {x = -118, y = 9, z = 24}}
 -- Persist a layout revision per world; the server publishes it to all
--- mapgen threads before loading this module. Standalone tests use revision 3.
-M.revision=core and core.ipc_get and core.ipc_get("lifecraft_world:layout_revision") or 3
+-- mapgen threads before loading this module. Standalone tests use revision 4.
+M.revision=core and core.ipc_get and core.ipc_get("lifecraft_world:layout_revision") or 4
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 local function inside(x,z,x1,z1,x2,z2)
     return x >= x1 and x <= x2 and z >= z1 and z <= z2

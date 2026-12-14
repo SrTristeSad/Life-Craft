@@ -25,6 +25,12 @@ end
 function G.rotation(M,x,z)
  return math.floor(M.hash(x+731,z-419)*4)%4
 end
+function G.habitat(M,x,z)
+    -- Smooth coordinate-based patches, without random state or chunk seams.
+    local a=math.sin(x/13+math.cos(z/21))
+    local b=math.cos(z/17+math.sin(x/25))
+    return (a+b+2)/4
+end
 function G.make(M,D,sites,landmarks)
     local excluded={}
     local function protect(x,z,r)
@@ -44,6 +50,13 @@ function G.make(M,D,sites,landmarks)
         if x~=gx*3+math.floor(M.hash(gx+225,gz-17)*3)
             or z~=gz*3+math.floor(M.hash(gx-112,gz+94)*3) then return nil end
         local limit=zone=="forest" and .72 or zone=="field" and .58 or .46
+        -- Broad habitat patches make meadows and forest floors less uniform.
+        -- Keep the candidate grid and exclusions identical in legacy layouts.
+        if (M.revision or 1)>=4 then
+            local patch=G.habitat(M,x,z)
+            if zone=="field" then limit=.36+.60*patch
+            elseif zone=="forest" then limit=.62+.34*patch end
+        end
         if M.hash(gx+811,gz-191)>limit or G.reserved_forage(M,x,z) or D.at(M,x,z) then return nil end
         for dx=-2,2 do for dz=-2,2 do
             if M.tree(x+dx,z+dz) then return nil end
@@ -52,6 +65,14 @@ function G.make(M,D,sites,landmarks)
         if zone=="lake_shore" then return "reed" end
         if zone=="beach" then return M.height(x,z)>=2 and "dune_grass" or nil end
         if zone=="forest" then return roll<.50 and "fern" or roll<.78 and "shrub" or "grass_tuft" end
+        if (M.revision or 1)>=4 then
+            local patch=G.habitat(M,x,z)
+            if patch>.65 then
+                return roll<.30 and "grass_tuft" or roll<.92 and "meadow_flower" or "shrub"
+            elseif patch<.35 then
+                return roll<.70 and "grass_tuft" or roll<.83 and "meadow_flower" or "shrub"
+            end
+        end
         return roll<.47 and "grass_tuft" or roll<.82 and "meadow_flower" or "shrub"
     end
 end

@@ -56,7 +56,7 @@ assert(T.surface(M,-66,126)=="sand")
 assert(T.surface(M,-100,32)=="grass")
 print("Shoreline surface variants preserve region, base terrain and farm compatibility")
 
-assert(M.revision==3)
+assert(M.revision==4)
 for x=-118,24 do assert(M.road(x,28) and M.height(x,28)==8,"direct farm road") end
 for z=28,36 do assert(M.road(24,z) and M.height(24,z)==8,"town entrance connection") end
 -- Fixed plots remain at their original height. Natural fields can rise

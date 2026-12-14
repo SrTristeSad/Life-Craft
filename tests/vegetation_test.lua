@@ -106,3 +106,31 @@ for _,kind in ipairs(G.kinds) do
  if kind=="meadow_flower" then assert(materials[5] and materials[6] and materials[7]) end
 end
 print("Sculpted ground cover, habitat palettes, model bounds and deterministic orientations passed")
+
+-- Revision 4 introduces coherent vegetation patches while keeping all exclusions.
+local dense,sparse=0,0
+local old=M.revision
+M.revision=3
+local legacy=G.make(M,D,caches,landmarks)
+local snapshot={}
+for z=-80,90 do for x=-145,145 do
+ if legacy(x,z) then snapshot[x..":"..z]=legacy(x,z) end
+end end
+M.revision=4
+local patched=G.make(M,D,caches,landmarks)
+local changed=0
+for z=M.min,M.max do for x=M.min,M.max do
+ local p=G.habitat(M,x,z)
+ assert(p>=0 and p<=1 and p==G.habitat(M,x,z))
+ assert(math.abs(p-G.habitat(M,x+1,z))<.1)
+ local k=patched(x,z)
+ if k then
+  assert(not M.road(x,z) and not D.at(M,x,z) and not F.spot(M,x,z))
+  assert(M.zone(x,z)~="farm" and M.zone(x,z)~="town")
+  if p>.65 then dense=dense+1 elseif p<.35 then sparse=sparse+1 end
+ end
+ if z>=-80 and z<=90 and x>=-145 and x<=145 and k~=snapshot[x..":"..z] then changed=changed+1 end
+end end
+assert(dense>0 and sparse>0 and changed>0)
+M.revision=old
+print("Habitat patches and protected travel routes passed")
