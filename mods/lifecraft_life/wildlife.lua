@@ -32,7 +32,8 @@ local function clear(kind,q)
     local floor={x=q.x,y=q.y-1,z=q.z}
     local head={x=q.x,y=q.y+1,z=q.z}
     local a,b,c=core.get_node_or_nil(q),core.get_node_or_nil(floor),core.get_node_or_nil(head)
-    if not a or not b or not c or b.name~="lifecraft_world:grass" or c.name~="air" then return false end
+    if not a or not b or not c or c.name~="air" then return false end
+    if b.name~="lifecraft_world:grass" and core.get_item_group(b.name,"lc_slope_grass")==0 then return false end
     if a.name~="air" and core.get_item_group(a.name,"lc_wild_vegetation")==0 then return false end
     return not core.is_protected(q,"") and not core.is_protected(floor,"")
 end

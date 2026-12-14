@@ -1,6 +1,7 @@
 local path=core.get_modpath(core.get_current_modname())
 local M=dofile(path.."/layout.lua")
 dofile(path.."/nodes.lua")
+dofile(path.."/slope_nodes.lua")
 dofile(path.."/farmhouse_prefab_nodes.lua")
 dofile(path.."/town_prefab_nodes.lua")
 local Mine=dofile(path.."/mine_layout.lua")
@@ -186,6 +187,49 @@ end
 -- New blocks receive decorative cover; cleared vegetation does not respawn.
 local G=dofile(path.."/vegetation_layout.lua")
 lifecraft_world.vegetation={rules=G,at=G.make(M,D,lifecraft_world.caches,lifecraft_world.landmarks)}
+local Q=dofile(path.."/slope_rules.lua")
+lifecraft_world.slope_rules=Q
+lifecraft_world.slope_at=Q.make(M,S,T,D,G,lifecraft_world.vegetation.at,
+    lifecraft_world.caches,lifecraft_world.landmarks,Mine)
+-- Only retrofit an intact, empty and unprotected natural surface.
+-- The surrounding loaded columns must still match the original height map.
+function lifecraft_world.upgrade_slope_cell(pos)
+    if pos.y<2 or pos.y>40 then return false end
+    local n=core.get_node_or_nil(pos)
+    if not n then return false end
+    local base=n.name:match("^lifecraft_world:(.+)$")
+    if base~="grass" and base~="stone" then return false end
+    local h=M.height(pos.x,pos.z)
+    if pos.y~=h or T.surface(M,pos.x,pos.z,h)~=base then return false end
+    local target=lifecraft_world.slope_at(pos.x,pos.z,h,base)
+    if not target then return false end
+    local above={x=pos.x,y=pos.y+1,z=pos.z}
+    local air=core.get_node_or_nil(above)
+    if not air or air.name~="air" or core.is_protected(pos,"") or core.is_protected(above,"") then return false end
+    for dz=-1,1 do for dx=-1,1 do
+        if dx~=0 or dz~=0 then
+            local x,z=pos.x+dx,pos.z+dz
+            local y=M.height(x,z)
+            local q={x=x,y=y,z=z}
+            local floor=core.get_node_or_nil(q)
+            local head=core.get_node_or_nil({x=x,y=y+1,z=z})
+            local short=floor and floor.name:match("^lifecraft_world:(.+)$")
+            if not short or Q.base(short)~=T.surface(M,x,z,y) or not head
+                or head.name=="ignore" or core.is_protected(q,"") then return false end
+        end
+    end end
+    for _,obj in ipairs(core.get_objects_inside_radius(above,1.2)) do
+        local props=obj:get_properties()
+        if obj:is_player() or props and props.physical then return false end
+    end
+    core.swap_node(pos,{name="lifecraft_world:"..target,param2=n.param2})
+    return true
+end
+core.register_lbm({
+    name="lifecraft_world:natural_slopes_v1",label="Smooth intact natural hillsides",
+    nodenames={"lifecraft_world:grass","lifecraft_world:stone"},run_at_every_load=false,
+    action=lifecraft_world.upgrade_slope_cell,
+})
 function lifecraft_world.refresh_vegetation(pos,season)
     local n=core.get_node_or_nil(pos)
     if not n then return false end

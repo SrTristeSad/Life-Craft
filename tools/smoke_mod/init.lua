@@ -246,6 +246,27 @@ for _,level in ipairs({1,5,10,15}) do
 end
 local lake={x=-66,y=6,z=126}
 add(lake,W.."water")
+local slope_probes={}
+for _,material in ipairs({"grass","stone"}) do
+    local found
+    local x1,x2,z1,z2=-45,-8,15,85
+    if material=="stone" then x1,x2,z1,z2=145,179,151,183 end
+    for z=z1,z2 do
+        for x=x1,x2 do
+            local h=M.height(x,z)
+            local name=lifecraft_world.slope_at(x,z,h)
+            if name and name:match("^slope_"..material.."_") then
+                found={pos={x=x,y=h,z=z},name=name,base=material}
+                break
+            end
+        end
+        if found then break end
+    end
+    assert(found,"No "..material.." hillside regression position")
+    slope_probes[#slope_probes+1]=found
+    add(found.pos,W..found.name)
+    add({x=found.pos.x,y=found.pos.y+1,z=found.pos.z},"air")
+end
 local N=lifecraft_npcs
 for _,site in ipairs(lifecraft_world.caches) do
     for _,d in ipairs(site.fixtures) do add(d,W..d.node) end
@@ -339,7 +360,7 @@ for _,s in ipairs(L.wildlife.sites) do
         wildlife_sites[s.kind]=s
         local cover=lifecraft_world.vegetation.at(s.pos.x,s.pos.z)
         add(s.pos,cover and W..lifecraft_world.vegetation.rules.name(cover,1) or "air")
-        add({x=s.pos.x,y=s.pos.y-1,z=s.pos.z},W.."grass")
+        add({x=s.pos.x,y=s.pos.y-1,z=s.pos.z},W..(lifecraft_world.slope_at(s.pos.x,s.pos.z,s.pos.y-1) or "grass"))
         add({x=s.pos.x,y=s.pos.y+1,z=s.pos.z},"air")
     end
 end
@@ -380,6 +401,26 @@ for _,id in ipairs(N.rules.order) do
 end
 local index=1
 local function finish()
+    for _,d in ipairs(slope_probes) do
+        local p=d.pos
+        core.load_area({x=p.x-1,y=p.y-2,z=p.z-1},{x=p.x+1,y=p.y+2,z=p.z+1})
+        node(p,W..d.name)
+        local def=core.registered_nodes[W..d.name]
+        check(def.drawtype=="mesh" and def.walkable and def.groups.lc_natural_slope==1,"terrain slope mesh and collision")
+        check(def.collision_box.type=="fixed" and #def.collision_box.fixed<=16,"bounded slope collision")
+        core.swap_node(p,{name=W..d.base})
+        check(lifecraft_world.upgrade_slope_cell(p),"migrate original intact hillside")
+        node(p,W..d.name)
+        check(not lifecraft_world.upgrade_slope_cell(p),"idempotent slope migration")
+        core.swap_node(p,{name=W..d.base})
+        local above={x=p.x,y=p.y+1,z=p.z}
+        core.set_node(above,{name=W.."planks"})
+        check(not lifecraft_world.upgrade_slope_cell(p),"do not change occupied ground")
+        node(p,W..d.base)
+        core.remove_node(above)
+        check(lifecraft_world.upgrade_slope_cell(p),"empty slope may migrate")
+    end
+    core.log("action","LIFECRAFT_SMOKE natural hillside geometry and migration passed")
     for _,id in ipairs(N.rules.order) do
         local v=N.rules.villagers[id]
         core.load_area(v.home,v.home)

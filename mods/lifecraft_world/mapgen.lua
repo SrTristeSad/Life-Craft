@@ -10,6 +10,8 @@ local B=dofile(core.get_modpath("lifecraft_world").."/landmark_layout.lua")
 local landmarks=B.layout(M)
 local G=dofile(core.get_modpath("lifecraft_world").."/vegetation_layout.lua")
 local cover_at=G.make(M,D,sites,landmarks)
+local Q=dofile(core.get_modpath("lifecraft_world").."/slope_rules.lua")
+local slope_at=Q.make(M,S,T,D,G,cover_at,sites,landmarks,Mine)
 local data={}
 local ids
 local function get_ids()
@@ -26,6 +28,10 @@ local function get_ids()
     for _,name in ipairs(V.trunks) do t[name]=core.get_content_id("lifecraft_world:"..name) end
     for _,d in ipairs(V.decor) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
     for _,name in ipairs(T.variants) do t[name]=core.get_content_id("lifecraft_world:"..name) end
+    for _,material in ipairs(Q.materials) do for mask=1,14 do
+        local name=Q.name(material,mask)
+        t[name]=core.get_content_id("lifecraft_world:"..name)
+    end end
     t.door_closed_lower=core.get_content_id("lifecraft_world:door_closed_lower")
     t.door_closed_upper=core.get_content_id("lifecraft_world:door_closed_upper")
     for _,name in ipairs(S.architecture_names) do t[name]=core.get_content_id("lifecraft_world:"..name) end
@@ -46,7 +52,8 @@ core.register_on_generated(function(vm,minp,maxp)
             local zone=M.zone(x,z)
             local h=M.height(x,z)
             local surface_name=T.surface(M,x,z,h,zone)
-            local surface=ids[surface_name]
+            local slope=h>=minp.y and h<=maxp.y and slope_at(x,z,h,surface_name)
+            local surface=ids[slope or surface_name]
             local sandy=T.base(surface_name)=="sand"
             local i=area:index(x,minp.y,z)
             for y=minp.y,maxp.y do
