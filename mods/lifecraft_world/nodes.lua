@@ -491,3 +491,80 @@ local function gravel_texture()
     return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
 end
 core.override_item("lifecraft_world:road",{tiles={gravel_texture()}})
+
+-- Original seamless surface textures and animated water. Water source/flow
+-- names, collision, drowning, and liquid behavior remain unchanged.
+local function natural_texture(kind)
+    local palettes={
+        grass={"#79A75A","#719C51","#83B161","#8CB866","#67924A"},
+        dirt={"#986C49","#906442","#A47854","#A77D59","#865B3E"},
+        sand={"#E6CF99","#DFC78F","#EBD6A2","#E2C991","#D0B784"},
+        sand_wet={"#C6B182","#C0AA7C","#D1BD8B","#D6C18F","#AC9872"},
+        sand_pebbles={"#DDC795","#D8BF8D","#E7D3A3","#B6AD94","#8F8D80"},
+        stone={"#858984","#7C827D","#92958F","#9A9E97","#737A74"},
+    }
+    local colors=palettes[kind]
+    local data={}
+    for y=0,31 do for x=0,31 do
+        local gx,gy=math.floor(x/2),math.floor(y/2)
+        local h=(gx*73+gy*151+gx*gy*13)%47
+        local fine=(x*17+y*19+x*y*3)%23
+        local i=h<7 and 2 or h<13 and 3 or 1
+        if fine==0 then i=4 elseif fine==1 then i=5 end
+        if kind=="sand_pebbles" and h<5 then
+            i=(x%2==0 or y%2==0) and 4 or 5
+        end
+        data[#data+1]=rgba(colors[i])
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
+end
+local grass_top=natural_texture("grass")
+local soil_top=natural_texture("dirt")
+local function grass_edge()
+    local data={}
+    for y=0,31 do for x=0,31 do
+        local fringe=6+((x*7+math.floor(x/3)*5)%5)
+        local speck=(x*11+y*17+x*y)%29
+        local color
+        if y<fringe then color=speck<3 and "#67924A" or "#79A75A"
+        else color=speck<3 and "#865B3E" or speck>25 and "#A47854" or "#986C49" end
+        data[#data+1]=rgba(color)
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
+end
+core.override_item("lifecraft_world:grass",{tiles={grass_top,soil_top,grass_edge()}})
+core.override_item("lifecraft_world:dirt",{tiles={soil_top}})
+core.override_item("lifecraft_world:stone",{tiles={natural_texture("stone")}})
+core.override_item("lifecraft_world:sand",{tiles={natural_texture("sand")}})
+for _,variant in ipairs({"sand_wet","sand_pebbles"}) do
+    core.register_node("lifecraft_world:"..variant,{
+        description=variant=="sand_wet" and "Wet sand" or "Pebbly sand",
+        tiles={natural_texture(variant)},groups={crumbly=2,not_in_creative_inventory=1},
+        drop="lifecraft_world:sand",
+    })
+end
+local function water_animation()
+    local data={}
+    for frame=0,7 do
+        local phase=frame*math.pi/4
+        for y=0,31 do for x=0,31 do
+            local a=2*math.pi*x/32
+            local b=2*math.pi*y/32
+            local wave=math.sin(a*2+b+phase)*.55+math.sin(b*2-a-phase)*.35
+            local gleam=math.sin(a+b*2+phase)*.5+math.sin(a*3-b-phase)*.5
+            local color
+            if wave>.67 then color="#82C0D2B5"
+            elseif gleam>.86 then color="#A0D0DBB8"
+            elseif wave<-.52 then color="#498AAEB5"
+            else color="#5A9EBDB5" end
+            data[#data+1]=rgba(color)
+        end end
+    end
+    return "[png:"..core.encode_base64(core.encode_png(32,256,table.concat(data)))
+end
+local wave_texture=water_animation()
+local function water_tile(cull)
+    return {name=wave_texture,backface_culling=cull,animation={type="vertical_frames",aspect_w=32,aspect_h=32,length=3.2}}
+end
+core.override_item("lifecraft_world:water",{tiles={water_tile(false)},special_tiles={water_tile(false)}})
+core.override_item("lifecraft_world:water_flowing",{tiles={water_tile(false)},special_tiles={water_tile(false),water_tile(true)}})

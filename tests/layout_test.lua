@@ -36,3 +36,22 @@ assert(M.height(170,180)>20)
 assert(M.zone(70,36)=="road")
 assert(M.zone(-100,28)=="road")
 print("Region layout checks passed; trees: "..trees)
+
+local T=dofile("mods/lifecraft_world/terrain_surface.lua")
+local surfaces={}
+for z=M.min,M.max do for x=M.min,M.max do
+    local zone,h=M.zone(x,z),M.height(x,z)
+    local name=T.surface(M,x,z,h,zone)
+    surfaces[name]=(surfaces[name] or 0)+1
+    if zone=="sea" or zone=="beach" or zone=="lake" or zone=="lake_shore" then
+        assert(T.base(name)=="sand")
+    elseif zone=="farm" or zone=="town" then assert(name=="grass")
+    elseif zone=="road" then assert(name=="road") end
+    if name=="sand_wet" or name=="sand_pebbles" then assert(zone=="beach" or zone=="lake_shore") end
+end end
+assert(surfaces.sand_wet>0 and surfaces.sand_pebbles>0)
+assert(T.surface(M,40,M.coast(40))=="sand_wet")
+assert(T.surface(M,40,M.coast(40)+14)=="sand")
+assert(T.surface(M,-66,126)=="sand")
+assert(T.surface(M,-100,32)=="grass")
+print("Shoreline surface variants preserve region, base terrain and farm compatibility")

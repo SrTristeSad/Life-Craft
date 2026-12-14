@@ -1,5 +1,6 @@
 local M=dofile(core.get_modpath("lifecraft_world").."/layout.lua")
 local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
+local T=dofile(core.get_modpath("lifecraft_world").."/terrain_surface.lua")
 local D=dofile(core.get_modpath("lifecraft_world").."/resources.lua")
 local Mine=dofile(core.get_modpath("lifecraft_world").."/mine_layout.lua")
 local V=dofile(core.get_modpath("lifecraft_world").."/visual_layout.lua")
@@ -21,6 +22,7 @@ local function get_ids()
         t[name]=core.get_content_id("lifecraft_world:"..name)
     end
     for _,d in ipairs(V.decor) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
+    for _,name in ipairs(T.variants) do t[name]=core.get_content_id("lifecraft_world:"..name) end
     for _,name in ipairs(S.architecture_names) do t[name]=core.get_content_id("lifecraft_world:"..name) end
     for _,d in ipairs(S.interiors) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
     for _,kind in ipairs(G.kinds) do
@@ -38,17 +40,16 @@ core.register_on_generated(function(vm,minp,maxp)
         for x=minp.x,maxp.x do
             local zone=M.zone(x,z)
             local h=M.height(x,z)
-            local surface=ids.grass
-            if zone=="sea" or zone=="beach" or zone=="lake" or zone=="lake_shore" then surface=ids.sand
-            elseif zone=="road" then surface=ids.road
-            elseif zone=="mountain" and h>=19 then surface=ids.stone end
+            local surface_name=T.surface(M,x,z,h,zone)
+            local surface=ids[surface_name]
+            local sandy=T.base(surface_name)=="sand"
             local i=area:index(x,minp.y,z)
             for y=minp.y,maxp.y do
                 local id=ids.air
                 if zone=="boundary" then id=ids.boundary
                 elseif y < -40 then id=ids.boundary
                 elseif y < h-3 then id=ids.stone
-                elseif y < h then id=(surface==ids.sand and ids.sand or ids.dirt)
+                elseif y < h then id=(sandy and ids.sand or ids.dirt)
                 elseif y==h then id=surface
                 elseif (zone=="sea" and y<=M.sea) or (zone=="lake" and y<=6) then id=ids.water end
                 data[i]=id

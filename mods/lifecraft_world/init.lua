@@ -99,6 +99,7 @@ end)
 
 -- Upgrade generated buildings without replacing occupied nodes, floor or saves.
 local S=dofile(path.."/structures.lua")
+local T=dofile(path.."/terrain_surface.lua")
 local fixtures={}
 local function fixture_key(x,y,z) return x..":"..y..":"..z end
 for _,d in ipairs(S.interiors) do fixtures[fixture_key(d.x,d.y,d.z)]=d end
@@ -145,7 +146,7 @@ function lifecraft_world.install_cache_fixture(pos)
     local floor={x=d.x,y=d.y-1,z=d.z}
     local head={x=d.x,y=d.y+1,z=d.z}
     local a,b,c=core.get_node_or_nil(pos),core.get_node_or_nil(floor),core.get_node_or_nil(head)
-    if not a or a.name~="air" or not b or b.name~="lifecraft_world:"..K.floor(M,d)
+    if not a or a.name~="air" or not b or T.base(b.name:sub(#"lifecraft_world:"+1))~=K.floor(M,d)
         or not c or c.name~="air" then return false end
     if core.is_protected(pos,"") or core.is_protected(floor,"") or core.is_protected(head,"")
         or #core.get_objects_inside_radius(pos,1.5)>0 then return false end
@@ -211,5 +212,21 @@ core.register_lbm({
         local short=node.name:sub(#"lifecraft_world:"+1)
         local target=S.architecture_at(pos.x,pos.y,pos.z,short)
         if target~=short then core.swap_node(pos,{name="lifecraft_world:"..target,param2=node.param2}) end
+    end,
+})
+
+-- Existing coast/lake terrain is upgraded only where original sand remains
+-- at the declared surface. No new blocks are placed; protected nodes stay intact.
+core.register_lbm({
+    name="lifecraft_world:shore_surface_v1",label="Update original shoreline surface",
+    nodenames={"lifecraft_world:sand"},run_at_every_load=false,
+    action=function(pos,node)
+        local zone=M.zone(pos.x,pos.z)
+        if zone~="beach" and zone~="lake_shore" then return end
+        if pos.y~=M.height(pos.x,pos.z) or core.is_protected(pos,"") then return end
+        local target=T.surface(M,pos.x,pos.z,pos.y,zone)
+        if T.base(target)=="sand" and target~="sand" then
+            core.swap_node(pos,{name="lifecraft_world:"..target,param2=node.param2})
+        end
     end,
 })

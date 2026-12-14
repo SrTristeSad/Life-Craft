@@ -1,0 +1,28 @@
+-- Visual surface classification; terrain height, region and water IDs are unchanged.
+local T={}
+T.variants={"sand_wet","sand_pebbles"}
+function T.base(name)
+    if name=="sand_wet" or name=="sand_pebbles" then return "sand" end
+    return name
+end
+function T.surface(M,x,z,h,zone)
+    zone=zone or M.zone(x,z)
+    h=h or M.height(x,z)
+    if zone=="sea" or zone=="lake" then return "sand" end
+    if zone=="beach" then
+        local distance=z-M.coast(x)
+        if distance<=3 then return "sand_wet" end
+        if distance<=8 and M.hash(x+153,z-279)<.38 then return "sand_pebbles" end
+        return "sand"
+    end
+    if zone=="lake_shore" then
+        local d=M.lake_distance(x,z)
+        if d<=1.055 then return "sand_wet" end
+        if d<=1.11 and M.hash(x-157,z+201)<.55 then return "sand_pebbles" end
+        return "sand"
+    end
+    if zone=="road" then return "road" end
+    if zone=="mountain" and h>=19 then return "stone" end
+    return "grass"
+end
+return T
