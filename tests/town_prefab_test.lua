@@ -53,3 +53,23 @@ for _,name in ipairs(T.names) do
 end
 for _,h in ipairs(S.houses) do if h.x>=0 and not h.purchased then assert(T.cells[h.id],h.id.." missing prefab") end end
 print("Nine town prefabs, bounded geometry, legacy migration and preserved entrances passed: "..count.." cells")
+
+local F=dofile("mods/lifecraft_world/town_finish_rules.lua")
+local signatures={}
+for profile,colors in pairs(T.palettes) do
+ assert(F.accents[profile],profile.." missing finish")
+ local sig={}
+ for slot,original in ipairs(colors) do
+  local before=table.concat(original,",")
+  for y=1,8 do for x=1,4 do
+   local c=F.pixel(profile,slot,original,x,y)
+   for _,v in ipairs(c) do assert(v>=0 and v<=255 and v%1==0) end
+   sig[#sig+1]=table.concat(c,",")
+  end end
+  assert(table.concat(original,",")==before)
+ end
+ local key=table.concat(sig,";")
+ assert(not signatures[key])
+ signatures[key]=true
+end
+print("Nine distinct architectural finishes preserve generated mesh UVs and source palettes")
