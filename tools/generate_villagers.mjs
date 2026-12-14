@@ -247,18 +247,48 @@ function buildVillager(id,source){
    if(name==="torso"){y=.035*w;z=-.025*w;}
   }
   if(mode==="work"){
-   if(name==="arm_r"){
-    if(id==="bram")x=-0.85+0.85*c;
-    else if(id==="ada"){x=-0.5+0.35*c;y=0.23*w;}
-    else if(id==="rowan"){x=-0.6+0.23*c;z=0.24*w;}
-    else if(id==="mira"){x=-0.38+0.24*c;z=-0.12;}
-    else{x=-0.28+0.12*c;y=0.12*w;}
+   // Individual task loops: joint rotations only, no root motion.
+   const pulse=(1-c)/2,second=Math.sin(4*Math.PI*t);
+   const strike=pulse*pulse;
+   if(id==="bram"){
+    // Lift, hammer and return. Left hand steadies the work.
+    if(name==="arm_r"){x=1.52-1.28*strike;z=-.10;}
+    if(name==="forearm_r")x=.38+.52*(1-strike);
+    if(name==="arm_l"){x=.42;z=.12;}
+    if(name==="forearm_l")x=.62;
+    if(name==="head")x=.12+.12*strike;
+    if(name==="torso"){x=.05*strike;y=.055*w;}
+   }else if(id==="ada"){
+    // Repeated sawing movement, with the other arm bracing.
+    if(name==="arm_r"){x=.64+.30*w;y=.13;z=-.12;}
+    if(name==="forearm_r")x=.65-.30*w;
+    if(name==="arm_l"){x=.48;z=.13;}
+    if(name==="forearm_l")x=.68+.06*c;
+    if(name==="head"){x=.17;y=.035*w;}
+    if(name==="torso"){x=.055+.025*c;y=.04*w;}
+   }else if(id==="rowan"){
+    // Wipe the counter with a broad lateral sweep.
+    if(name==="arm_r"){x=.62+.09*c;y=.30*w;z=-.19+.13*w;}
+    if(name==="forearm_r")x=.48+.14*c;
+    if(name==="arm_l"){x=.24;z=.08;}
+    if(name==="forearm_l")x=.35;
+    if(name==="head"){x=.10;y=.11*w;}
+    if(name==="torso")y=.045*w;
+   }else if(id==="mira"){
+    // Sort and inspect stock with alternating reaching hands.
+    if(name==="arm_r"){x=.37+.28*pulse;z=-.13;}
+    if(name==="arm_l"){x=.37+.28*(1-pulse);z=.13;}
+    if(name==="forearm_r")x=.40+.35*(1-pulse);
+    if(name==="forearm_l")x=.40+.35*pulse;
+    if(name==="head"){x=.12+.06*second;y=.08*w;}
+   }else{
+    // Deliberate mixing/inspection gesture at the clinic workstation.
+    if(name==="arm_r"){x=.44+.10*c;y=.12*w;z=-.10;}
+    if(name==="forearm_r")x=.73+.13*w;
+    if(name==="arm_l"){x=.45;z=.10;}
+    if(name==="forearm_l")x=.60;
+    if(name==="head"){x=.17+.04*c;y=.04*w;}
    }
-   if(name==="arm_l")x=id==="bram"?-0.18:-0.27+0.1*w;
-   if(name==="head")x=0.08+0.04*w;
-   if(name.startsWith("arm_"))x=-x;
-   if(name==="forearm_r")x=.27+.28*(1+c)/2;
-   if(name==="forearm_l")x=.4+.08*w;
   }
   if(mode==="talk"){
    if(name==="arm_r"){x=-0.25-0.25*(1+c)/2;z=-0.16*w;}
@@ -276,8 +306,8 @@ function buildVillager(id,source){
  function boneNode(name){
   const b=bones[name],keys=[];
   for(const [mode,[start,end]] of Object.entries(ranges)){
-   // Sample every walk frame; keep the original keys for other actions.
-   const frames=mode==="walk"?Array.from({length:end-start+1},(_,i)=>start+i):[start,start+4,start+8,start+12,start+16,end];
+   // Sample every walk and work frame; retain other action keys.
+   const frames=(mode==="walk"||mode==="work")?Array.from({length:end-start+1},(_,i)=>start+i):[start,start+4,start+8,start+12,start+16,end];
    for(const frame of frames){
     const q=quaternion(angles(name,mode,(frame-start)/(end-start)));
     keys.push(concat(i(frame),f(...q)));
@@ -286,12 +316,12 @@ function buildVillager(id,source){
   return chunk("NODE",transform(name,b.pivot),chunk("BONE",...b.verts.map(v=>concat(i(v),f(1)))),chunk("KEYS",i(4),...keys),...Object.keys(bones).filter(k=>bones[k].parent===name).map(boneNode));
  }
  // Validate loop closure and finite unit quaternions before exporting.
- for(const name of Object.keys(bones)){
-  const start=quaternion(angles(name,"walk",0)),end=quaternion(angles(name,"walk",1));
-  if(start.some((v,i)=>Math.abs(v-end[i])>1e-8))throw Error("Non-looping walk: "+name);
+ for(const mode of ["walk","work"])for(const name of Object.keys(bones)){
+  const start=quaternion(angles(name,mode,0)),end=quaternion(angles(name,mode,1));
+  if(start.some((v,i)=>Math.abs(v-end[i])>1e-8))throw Error("Non-looping "+mode+": "+name);
   for(let k=0;k<20;k++){
-   const q=quaternion(angles(name,"walk",k/19));
-   if(q.some(v=>!Number.isFinite(v))||Math.abs(Math.hypot(...q)-1)>1e-8)throw Error("Invalid walk pose");
+   const q=quaternion(angles(name,mode,k/19));
+   if(q.some(v=>!Number.isFinite(v))||Math.abs(Math.hypot(...q)-1)>1e-8)throw Error("Invalid "+mode+" pose");
   }
  }
  const children=Object.keys(bones).filter(k=>!bones[k].parent).map(boneNode);
