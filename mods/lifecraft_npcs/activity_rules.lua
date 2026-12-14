@@ -34,12 +34,12 @@ end
 -- Only the nighttime schedule can select a bed.
 function A.sleep(state,target,home,bed)
     if state~="At home" or not bed or target.x~=home.x or target.z~=home.z then return end
-    if home.x~=bed.x or home.z~=bed.z-1 or home.y~=bed.y then return end
+    if math.abs(home.x-bed.x)~=1 or home.z~=bed.z or home.y~=bed.y then return end
     return bed,home,bed.node
 end
 function A.sleep_position(b)
     -- Head towards the positive-Z pillow; keep the back above the mattress.
-    return {x=b.x,y=b.y+.24,z=b.z-.68}
+    return {x=b.x,y=b.y+.24,z=b.z-.94}
 end
 function A.animation(status)
     if status=="Walking" then return "walk" end

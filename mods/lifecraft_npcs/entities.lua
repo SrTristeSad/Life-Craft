@@ -135,7 +135,13 @@ core.register_entity(entity,{
             if not bench or passable(approach)~=true then return false end
             local n=core.get_node_or_nil(bench)
             local above=core.get_node_or_nil({x=bench.x,y=bench.y+1,z=bench.z})
-            return n and n.name=="lifecraft_world:"..kind and above and above.name=="air"
+            if not n or n.name~="lifecraft_world:"..kind or not above or above.name~="air" then return false end
+            if furniture_mode=="sleep" then
+                local foot=core.get_node_or_nil({x=bench.x,y=bench.y,z=bench.z-1})
+                local clear=core.get_node_or_nil({x=bench.x,y=bench.y+1,z=bench.z-1})
+                return foot and foot.name=="lifecraft_world:"..kind.."_foot" and clear and clear.name=="air"
+            end
+            return true
         end
         local in_talk=talking(self,pos)
         local partner,other
@@ -143,7 +149,7 @@ core.register_entity(entity,{
         local want_seat=not in_talk and not partner and usable()
         if self.seated and (not want_seat or not same(self.seated,bench) or self.furniture_mode~=furniture_mode) then
             local b=self.seated
-            local exit={x=b.x,y=b.y,z=b.z-1}
+            local exit=self.furniture_exit or {x=b.x,y=b.y,z=b.z-1}
             -- Do not restore collisions inside furniture; find a clear exit.
             if not static_open(exit.x,exit.z) or passable(exit)~=true then
                 for _,d in ipairs({{1,0},{-1,0},{0,1}}) do
@@ -158,6 +164,7 @@ core.register_entity(entity,{
             self.object:set_acceleration({x=0,y=-9.81,z=0})
             self.seated=nil
             self.furniture_mode=nil
+            self.furniture_exit=nil
             self.route=nil
             self.repath=0
             self.last_pos=nil
@@ -212,6 +219,7 @@ core.register_entity(entity,{
             end
             self.seated=bench
             self.furniture_mode=furniture_mode
+            self.furniture_exit=approach
             self.route=nil
             self.last_pos=nil
             mark(state,furniture_mode)

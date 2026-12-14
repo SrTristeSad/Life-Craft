@@ -7,7 +7,16 @@ function model(key){
  function table(){box(-4.5,1.1,-4.2,4.5,2.5,4.2,1);for(const x of [-4,2.6])for(const z of [-3.6,2.2])box(x,-5,z,x+1.4,1.1,z+1.4,2);}
  function shelving(frame=1){for(const x of [-4.6,3.7])box(x,-5,-3.4,x+.9,8.8,3.4,frame);for(const y of [-4.5,.3,5.4,8.2])box(-4.6,y,-3.4,4.6,y+1.1,3.4,frame);box(-3.7,-3.4,2.8,3.7,8.2,3.4,2);}
  function jar(x,y,z,c){lathe(x,z,[[y,.8],[y+.3,1],[y+1.7,1],[y+2,.65]],c);lathe(x,z,[[y+2,.7],[y+2.3,.7]],5);}
- function bed(c){for(const x of [-4.3,3.3])for(const z of [-4.5,3.5])box(x,-5,z,x+1,-3,z+1,2);box(-4.3,-3.8,-4.6,4.3,-3,4.6,1);box(-4.2,-3,-4.5,4.2,-.8,3.6,4);box(-4.2,-.8,-4.5,4.2,-.3,.9,c);box(-3.1,-.8,1.3,3.1,.4,3.5,4);box(-4.3,-3,3.6,4.3,4.2,4.6,2);box(-3.9,3.2,3.5,3.9,3.6,3.6,1);}
+ function bed(c,foot=false){
+  // Two separate node-sized sections: contiguous frame, mattress and blanket.
+  const z1=foot?-4.6:-5,z2=foot?5:3.6;
+  for(const x of [-4.3,3.3]){const z=foot?-4.5:3.5;box(x,-5,z,x+1,-3,z+1,2);}
+  box(-4.3,-3.8,z1,4.3,-3,foot?5:4.6,1);
+  box(-4.2,-3,z1,4.2,-.8,z2,4);
+  box(-4.2,-.8,z1,4.2,-.3,foot?5:.9,c);
+  if(!foot){box(-3.1,-.8,1.3,3.1,.4,3.5,4);box(-4.3,-3,3.6,4.3,4.2,4.6,2);box(-3.9,3.2,3.5,3.9,3.6,3.6,1);}
+  else box(-4.3,-3,-4.6,4.3,.1,-4.1,2);
+ }
  if(["shop_shelf","pantry_shelf","residence_bookcase"].includes(key)){shelving();for(const y of [-3.4,1.4,6.5]){if(key==="residence_bookcase"){for(let i=0;i<5;i++){let x=-3.2+i*1.3;box(x,y,-2.4,x+1.05,Math.min(y+2.5,8.15),1.6,[3,6,7,10,11][i]);box(x+.15,y+.3,-2.45,x+.9,y+.5,-2.4,4);}}else if(y<6){jar(-2,y,0,key==="pantry_shelf"?10:7);jar(1.3,y,.3, key==="pantry_shelf"?3:4);}else{box(-2.8,y,-2.1,2.8,8.1,2.1,key==="pantry_shelf"?10:7);}}}
  else if(key==="medicine_cabinet"){box(-4.6,-5,-3.2,4.6,.6,3.2,4);for(const x of [-4.6,3.4])box(x,.6,-3.2,x+1.2,8.6,3.2,7);for(const y of [3.9,8.2])box(-4.6,y,-3.2,4.6,y+.9,3.2,4);for(const y of [.6,4.8]){jar(-2,y,0,6);jar(1.1,y,.5,8);}box(-.3,-2,-3.3,.3,-1.3,-3.2,5);}
  else if(key==="supply_crate"||key==="residence_trunk"){let trunk=key==="residence_trunk";box(-4.3,-5,-3.6,4.3,trunk?-.8:1.7,3.6,1);for(const x of [-3.2,2.3])box(x,-5,-3.9,x+.9,trunk?1.1:2.1,3.9,2);box(-4.5,trunk?-.8:1.7,-3.8,4.5,trunk?1:2.5,3.8,2);if(trunk)box(-1,-1.4,-4.2,1,.2,-3.8,5);else for(const y of [-4.3,.2])box(-4.7,y,-3.9,4.7,y+.7,3.9,2);}
@@ -20,9 +29,9 @@ function model(key){
  else if(key==="inn_hearth"){box(-4.6,-5,-4.3,4.6,1.2,4.3,8);box(-4.8,1.2,-4.6,4.8,2.3,4.6,9);lathe(-1.6,-1,[[2.3,1.4],[3.3,1.4]],8);lathe(2.2,-.3,[[2.3,1.2],[4.3,1.2]],9);box(-3.2,-3,-4.8,3.2,-.4,-4.3,3);box(2,2.3,2.3,4,8.6,4.3,8);}
  else if(key==="lumber_stack"){for(let j=0;j<4;j++){let y=-5+j*1.35;for(let i=0;i<3;i++){let z=-3.8+i*2.5;box(-4.7+(j%2)*.4,y,z,4.7-(j%2)*.4,y+1.1,z+2.2,j%2?2:1);}}}
  else if(key==="interior_lamp"||key==="residence_lamp"||key==="residence_lamp_off"){let tall=key==="interior_lamp";let top=tall?9.1:6.6;lathe(0,0,[[-5,2.2],[-3.7,2.2]],5);lathe(0,0,[[-3.7,.55],[top-4,.55]],8);lathe(0,0,[[top-4,2.1],[top-3,2.1]],5);lathe(0,0,[[top-3,1.6],[top-1.1,1.6]],key.endsWith("_off")?8:12);lathe(0,0,[[top-1.1,2.2],[top,.8]],5);}
- else if(key==="residence_bed_green"||key==="residence_bed_blue")bed(key.endsWith("green")?7:6);
+ else if(key.startsWith("residence_bed_"))bed(key.includes("green")?7:6,key.endsWith("_foot"));
  else if(key==="residence_wardrobe"){box(-4.3,-5,-3.5,4.3,8.7,3.5,2);box(-4.7,8.7,-3.9,4.7,9.8,3.9,1);for(const x of [-3.9,.2]){box(x,-3.7,-3.9,x+3.7,7.7,-3.5,1);box(x+.3,-3.3,-3.95,x+3.4,7.3,-3.9,2);}for(const x of [-1.3,.6])box(x,.8,-4.3,x+.7,2.2,-3.9,5);}
  else throw Error(key);
  return lines.join("\n")+"\n";
 }
-for(const key of ["shop_shelf","pantry_shelf","medicine_cabinet","supply_crate","smith_anvil","smith_forge","smith_rack","clinic_cot","clinic_desk","dining_table","dining_chair","inn_hearth","carpenter_bench","carpenter_rack","lumber_stack","interior_lamp","residence_bed_green","residence_bed_blue","residence_wardrobe","residence_bookcase","residence_trunk","residence_lamp","residence_lamp_off"])writeFileSync('mods/lifecraft_world/models/lc_interior_'+key+'.obj',model(key));
+for(const key of ["shop_shelf","pantry_shelf","medicine_cabinet","supply_crate","smith_anvil","smith_forge","smith_rack","clinic_cot","clinic_desk","dining_table","dining_chair","inn_hearth","carpenter_bench","carpenter_rack","lumber_stack","interior_lamp","residence_bed_green","residence_bed_blue","residence_bed_green_foot","residence_bed_blue_foot","residence_wardrobe","residence_bookcase","residence_trunk","residence_lamp","residence_lamp_off"])writeFileSync('mods/lifecraft_world/models/lc_interior_'+key+'.obj',model(key));

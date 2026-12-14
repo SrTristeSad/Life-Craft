@@ -101,6 +101,8 @@ for _,id in ipairs(R.order) do
  local b,approach,kind=A.sleep("At home",v.home,v.home,S.residences[id])
  assert(b and approach==v.home and kind==b.node)
  assert(open(approach.x,approach.z) and not open(b.x,b.z))
+ assert(approach.z==b.z and math.abs(approach.x-b.x)==1)
+ assert(not open(b.x,b.z-1))
  assert(P.path(v.work,approach,open,M.road))
  assert(not A.sleep("Resting indoors",v.home,v.home,b))
  assert(not A.sleep("Working",v.work,v.home,b))

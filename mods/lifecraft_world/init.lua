@@ -106,7 +106,11 @@ core.register_globalstep(function(dt)
                 and head and head.name=="air" and not core.is_protected(pos,"")
                 and not core.is_protected(below,"") and not core.is_protected(above,"")
                 and #core.get_objects_inside_radius(pos,1.5)==0 then
-                core.set_node(pos,{name="lifecraft_world:"..d.node})
+                if d.node:match("^residence_bed_.*_foot$") then
+        local head_node=core.get_node_or_nil({x=d.x,y=d.y,z=d.z+1})
+        if not head_node or head_node.name~="lifecraft_world:"..d.node:gsub("_foot$","") then return false end
+    end
+    core.set_node(pos,{name="lifecraft_world:"..d.node})
                 if lifecraft_life and lifecraft_life.minute and lifecraft_world.refresh_light then
                     lifecraft_world.refresh_light(pos,lifecraft_life.minute())
                 end

@@ -28,13 +28,16 @@ for _,d in ipairs(S.interiors) do
     types[d.node]=true
     houses[d.house]=true
 end
-assert(#S.interiors==49)
-local count=0; for _ in pairs(types) do count=count+1 end; assert(count==22)
+assert(#S.interiors==54)
+local count=0; for _ in pairs(types) do count=count+1 end; assert(count==24)
 count=0; for _ in pairs(houses) do count=count+1 end; assert(count==7)
 for _,id in ipairs(R.order) do
     local v=R.villagers[id]
     local bed=assert(S.residences[id])
     assert(nodes[key(bed.x,bed.y,bed.z)]==bed.node)
+    assert(nodes[key(bed.x,bed.y,bed.z-1)]==bed.node.."_foot")
+    assert(not open(bed.x,bed.z-1))
+    assert(v.home.z==bed.z)
     assert(math.abs(v.home.x-bed.x)+math.abs(v.home.z-bed.z)==1)
     assert(open(v.home.x,v.home.z))
 end
@@ -83,7 +86,7 @@ for _,id in ipairs(mesh_keys) do
 end
 
 -- Town mesh coverage, including the alternate unlit residence lamp.
-local town_meshes={"shop_shelf","pantry_shelf","medicine_cabinet","supply_crate","smith_anvil","smith_forge","smith_rack","clinic_cot","clinic_desk","dining_table","dining_chair","inn_hearth","carpenter_bench","carpenter_rack","lumber_stack","interior_lamp","residence_bed_green","residence_bed_blue","residence_wardrobe","residence_bookcase","residence_trunk","residence_lamp","residence_lamp_off"}
+local town_meshes={"shop_shelf","pantry_shelf","medicine_cabinet","supply_crate","smith_anvil","smith_forge","smith_rack","clinic_cot","clinic_desk","dining_table","dining_chair","inn_hearth","carpenter_bench","carpenter_rack","lumber_stack","interior_lamp","residence_bed_green","residence_bed_blue","residence_bed_green_foot","residence_bed_blue_foot","residence_wardrobe","residence_bookcase","residence_trunk","residence_lamp","residence_lamp_off"}
 for _,id in ipairs(town_meshes) do
     local file=assert(io.open("mods/lifecraft_world/models/lc_interior_"..id..".obj","r"))
     local vertices,faces=0,0

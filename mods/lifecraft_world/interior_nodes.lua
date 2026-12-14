@@ -159,13 +159,20 @@ return function(tex,wood,dark,metal,light)
     -- Personal furniture is fixed and decorative: only the farmhouse bed
     -- and player-owned beds can advance time.
     local bed={
-        {-0.43,-0.5,-0.46,0.43,-0.30,0.46},
-        {-0.42,-0.30,-0.45,0.42,-0.08,0.36},
+        {-0.43,-0.5,-0.5,0.43,-0.30,0.46},
+        {-0.42,-0.30,-0.5,0.42,-0.03,0.36},
         {-0.43,-0.30,0.36,0.43,0.42,0.46},
         {-0.31,-0.08,0.13,0.31,0.04,0.35},
     }
     prop("residence_bed_green","Resident's green bed",{tex("#638A69","#92B097",81),wood,linen},bed)
     prop("residence_bed_blue","Resident's blue bed",{tex("#5B789A","#92A6BF",82),wood,linen},bed)
+    local bed_foot={
+        {-0.43,-0.5,-0.46,0.43,-0.30,0.5},
+        {-0.42,-0.30,-0.46,0.42,-0.03,0.5},
+        {-0.43,-0.30,-0.46,0.43,0.01,-0.41},
+    }
+    prop("residence_bed_green_foot","Resident's green bed foot",{green,wood,linen},bed_foot)
+    prop("residence_bed_blue_foot","Resident's blue bed foot",{wood,wood,linen},bed_foot)
     prop("residence_wardrobe","Resident's wardrobe",{pale,dark,wood},{
         {-0.43,-0.5,-0.35,0.43,0.87,0.35},
         {-0.47,0.87,-0.39,0.47,0.98,0.39},
