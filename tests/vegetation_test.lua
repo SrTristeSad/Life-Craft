@@ -13,7 +13,7 @@ for z=M.min,M.max do for x=M.min,M.max do
     if kind then
         counts[kind]=(counts[kind] or 0)+1
         local zone=M.zone(x,z)
-        assert(zone=="field" or zone=="forest" or zone=="lake_shore" or zone=="beach")
+        assert(zone=="field" or zone=="forest" or zone=="lake_shore" or zone=="beach" or (zone=="town" and G.garden(M,x,z)==kind))
         assert(not D.at(M,x,z) and not F.spot(M,x,z) and not M.road(x,z))
         for dz=-2,2 do for dx=-2,2 do assert(not M.tree(x+dx,z+dz)) end end
         if kind=="reed" then assert(zone=="lake_shore") end
@@ -134,3 +134,22 @@ end end
 assert(dense>0 and sparse>0 and changed>0)
 M.revision=old
 print("Habitat patches and protected travel routes passed")
+
+local S=dofile("mods/lifecraft_world/structures.lua")
+local V=dofile("mods/lifecraft_world/visual_layout.lua")
+local T=dofile("mods/lifecraft_world/terrain_surface.lua")
+local gardens=0
+for z=14,86 do for x=15,133 do
+ local k=G.garden(M,x,z)
+ if k then
+  assert(at(x,z)==k and not S.reserved(x,z) and not M.road(x,z))
+  assert(T.surface(M,x,z)=="grass")
+  for _,d in ipairs(V.decor) do assert(d.x~=x or d.z~=z) end
+  gardens=gardens+1
+ end
+end end
+assert(gardens>30)
+M.revision=6
+assert(not G.garden(M,59,72))
+M.revision=old
+print("Ornamental gardens preserve buildings and roads: "..gardens.." plants")

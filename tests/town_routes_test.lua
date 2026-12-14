@@ -42,3 +42,12 @@ for _,slot in ipairs(F.slots) do
 end
 for _,spot in pairs(R.festival_spots) do assert(open(spot.x,spot.z)) end
 print("Paved public square preserves festival and NPC destinations")
+
+local G=dofile("mods/lifecraft_world/vegetation_layout.lua")
+for _,id in ipairs(R.order) do
+ local v=R.villagers[id]
+ for _,p in ipairs({v.home,v.work,v.leisure,R.places[id].alternate,R.festival_spots[id]}) do
+  assert(not G.garden(M,p.x,p.z),"Garden overlaps NPC destination")
+ end
+end
+for _,slot in ipairs(F.slots) do assert(not G.garden(M,slot.x,slot.z)) end

@@ -31,6 +31,24 @@ function G.habitat(M,x,z)
     local b=math.cos(z/17+math.sin(x/25))
     return (a+b+2)/4
 end
+-- Small ornamental beds away from buildings, roads and festival slots.
+G.gardens={
+    {x1=58,x2=63,z1=71,z2=74},
+    {x1=79,x2=84,z1=72,z2=74},
+    {x1=95,x2=98,z1=59,z2=62},
+    {x1=105,x2=110,z1=59,z2=62},
+}
+function G.garden(M,x,z)
+    if (M.revision or 1)<7 or M.zone(x,z)~="town" then return end
+    for _,b in ipairs(G.gardens) do
+        if x>=b.x1 and x<=b.x2 and z>=b.z1 and z<=b.z2 then
+            -- Alternating flowers and low grass; keep a central walking strip.
+            if (x==61 and z==73) or z==b.z1+1 or G.reserved_forage(M,x,z) then return end
+            if (x+z)%3==0 then return "grass_tuft" end
+            return "meadow_flower"
+        end
+    end
+end
 function G.make(M,D,sites,landmarks)
     local excluded={}
     local function protect(x,z,r)
@@ -44,6 +62,10 @@ function G.make(M,D,sites,landmarks)
     end
     return function(x,z)
         local zone=M.zone(x,z)
+        if zone=="town" then
+            if not excluded[x..":"..z] then return G.garden(M,x,z) end
+            return nil
+        end
         if zone~="field" and zone~="forest" and zone~="lake_shore" and zone~="beach" then return nil end
         if excluded[x..":"..z] then return nil end
         local gx,gz=math.floor(x/3),math.floor(z/3)
