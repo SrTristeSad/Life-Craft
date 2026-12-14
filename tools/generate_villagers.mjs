@@ -279,7 +279,16 @@ function buildVillager(id,source){
  function angles(name,mode,t){
   const w=Math.sin(t*2*Math.PI),c=Math.cos(t*2*Math.PI),strength=strengths[id];
   let x=0,y=0,z=0;
-  if(mode==="idle"){if(name==="head")y=0.035*w;if(name==="arm_l"||name==="arm_r")x=0.025*w;}
+  if(mode==="idle"){
+   // Gentle breathing and individual resting posture, without foot motion.
+   const breath=(1-c)/2;
+   const pose={mira:[.08,.05,.045],bram:[.035,.09,.025],elin:[.06,.035,.035],rowan:[.09,.07,.055],ada:[.055,.06,.04]}[id];
+   const side=name.endsWith("_r")?1:-1;
+   if(name==="torso"){x=.012*breath;z=pose[2]*.30*w;}
+   if(name==="head"){x=.014*breath;y=pose[2]*w;z=-pose[2]*.24*w;}
+   if(name.startsWith("arm_")){x=pose[0]+.025*breath;z=side*pose[1];}
+   if(name.startsWith("forearm_"))x=.07+.035*breath;
+  }
   if(mode==="walk"){
    // Opposite arm/leg phases; bend the knee during forward swing,
    // not at the stationary extreme of the stride.
@@ -339,10 +348,22 @@ function buildVillager(id,source){
    }
   }
   if(mode==="talk"){
-   if(name==="arm_r"){x=-0.25-0.25*(1+c)/2;z=-0.16*w;}
-   if(name==="head"){x=0.08*w;y=0.04*c;}
-   if(name==="arm_r")x=-x;
-   if(name==="forearm_r")x=.57+.21*w;
+   // Smooth raised-hand gestures with a return to the resting pose.
+   const gesture=(1-c)/2, nod=(1-Math.cos(4*Math.PI*t))/2;
+   const style={
+    mira:{right:.42,left:.18,spread:.17,nod:.085,turn:.065},
+    bram:{right:.29,left:.035,spread:.10,nod:.12,turn:.025},
+    elin:{right:.22,left:.16,spread:.075,nod:.075,turn:.035},
+    rowan:{right:.50,left:.32,spread:.23,nod:.065,turn:.085},
+    ada:{right:.36,left:.09,spread:.13,nod:.095,turn:.05}
+   }[id];
+   const alternate=(1-Math.cos(2*Math.PI*t+Math.PI))/2;
+   if(name==="arm_r"){x=.10+style.right*gesture;z=-.045-style.spread*gesture;y=.09*w;}
+   if(name==="arm_l"){x=.08+style.left*alternate;z=.045+style.spread*.55*alternate;}
+   if(name==="forearm_r")x=.18+.55*gesture;
+   if(name==="forearm_l")x=.12+.36*style.left*alternate;
+   if(name==="head"){x=style.nod*nod;y=style.turn*w;z=.025*w;}
+   if(name==="torso"){x=.018*gesture;y=.035*w;}
   }
   return [x,y,z];
  }
@@ -354,8 +375,8 @@ function buildVillager(id,source){
  function boneNode(name){
   const b=bones[name],keys=[];
   for(const [mode,[start,end]] of Object.entries(ranges)){
-   // Sample every walk and work frame; retain other action keys.
-   const frames=(mode==="walk"||mode==="work")?Array.from({length:end-start+1},(_,i)=>start+i):[start,start+4,start+8,start+12,start+16,end];
+   // Sample every authored frame for all four actions.
+   const frames=Array.from({length:end-start+1},(_,i)=>start+i);
    for(const frame of frames){
     const q=quaternion(angles(name,mode,(frame-start)/(end-start)));
     keys.push(concat(i(frame),f(...q)));
@@ -364,7 +385,7 @@ function buildVillager(id,source){
   return chunk("NODE",transform(name,b.pivot),chunk("BONE",...b.verts.map(v=>concat(i(v),f(1)))),chunk("KEYS",i(4),...keys),...Object.keys(bones).filter(k=>bones[k].parent===name).map(boneNode));
  }
  // Validate loop closure and finite unit quaternions before exporting.
- for(const mode of ["walk","work"])for(const name of Object.keys(bones)){
+ for(const mode of Object.keys(ranges))for(const name of Object.keys(bones)){
   const start=quaternion(angles(name,mode,0)),end=quaternion(angles(name,mode,1));
   if(start.some((v,i)=>Math.abs(v-end[i])>1e-8))throw Error("Non-looping "+mode+": "+name);
   for(let k=0;k<20;k++){
