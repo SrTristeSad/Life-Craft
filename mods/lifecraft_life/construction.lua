@@ -27,7 +27,8 @@ local function plan(id)
     if id=="house_upgrade" then
         for x=-119,-117 do result[#result+1]={pos={x=x,y=8,z=43},name=W.."planks",old=W.."grass"} end
         for y=9,10 do
-            result[#result+1]={pos={x=-118,y=y,z=42},name="air",old=W.."planks"}
+            result[#result+1]={pos={x=-118,y=y,z=42},name="air",old=W.."planks",
+                old_alt=W..S.architecture_at(-118,y,42,"planks")}
         end
         for _,x in ipairs({-119,-117}) do for y=9,12 do
             result[#result+1]={pos={x=x,y=y,z=43},name=W.."planks",old="air"}
@@ -48,7 +49,7 @@ local function inspect(id,owner)
         if not node or node.name=="ignore" then return nil,"Visit the building plot first." end
         if node.name~=v.name then
             all=false
-            if node.name~=v.old or (owner and core.is_protected(v.pos,owner)) then clear=false end
+            if (node.name~=v.old and node.name~=v.old_alt) or (owner and core.is_protected(v.pos,owner)) then clear=false end
         end
     end
     if all then return "built" end

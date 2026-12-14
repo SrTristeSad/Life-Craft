@@ -51,6 +51,14 @@ function F.backpack_grid(size)
     local n=math.max(1,math.floor(tonumber(size) or 1))
     return math.min(8,n),math.ceil(n/8)
 end
+-- A furnished starter room, with the central entrance-to-rear route clear.
+F.starter={
+    {x=-122,y=9,z=35,id="cabinet",rotation=3},
+    {x=-115,y=9,z=38,id="wooden_table",rotation=0},
+    {x=-116,y=9,z=38,id="wooden_chair",rotation=3},
+    {x=-121,y=9,z=40,id="floor_lamp",rotation=0},
+    {x=-118,y=9,z=37,id="rug",rotation=0},
+}
 function F.inside(pos,extension)
     if pos.y<9 or pos.y>12 then return false end
     if pos.x>=-123 and pos.x<=-113 and pos.z>=33 and pos.z<=41 then return true end

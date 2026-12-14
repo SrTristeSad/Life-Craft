@@ -7,6 +7,7 @@ local Mine=lifecraft_world.mine
 local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
 local E=dofile(core.get_modpath("lifecraft_life").."/economy_rules.lua")
 local C=dofile(core.get_modpath("lifecraft_life").."/craft_rules.lua")
+local FR=dofile(core.get_modpath("lifecraft_life").."/furniture_rules.lua")
 local checked=0
 local storage=core.get_mod_storage()
 local reopening=storage:get_int("phase")==1
@@ -190,6 +191,15 @@ add(crop_pos,"air")
 add(ledger_pos,W.."grass")
 add({x=-118,y=8,z=36},W.."planks")
 add(S.starter_bed,W..S.starter_bed.node)
+local farmhouse_probe={x=-124,y=9,z=32}
+local farmhouse_roof={x=-118,y=19,z=37}
+add(farmhouse_probe,W..S.architecture_at(-124,9,32,"trunk"))
+add(farmhouse_roof,W..S.architecture_at(-118,19,37,"roof_red"))
+for _,d in ipairs(FR.starter) do
+    local expected=d.id=="rug" and P.."wooden_table" or d.id=="wooden_chair" and "air" or P..d.id
+    add({x=d.x,y=d.y-1,z=d.z},W.."planks")
+    add({x=d.x,y=d.y,z=d.z},reopening and expected or "air")
+end
 for _,d in ipairs(S.doors) do
     add({x=d.x,y=d.y,z=d.z},W.."door_closed_lower")
     add({x=d.x,y=d.y+1,z=d.z},W.."door_closed_upper")
@@ -994,8 +1004,44 @@ local function finish()
     nearby:set_list("storage",before)
     core.remove_node(legacy)
     bi:set_list("main",saved)
+    -- Validate the actual prefab nodes, an old-node upgrade, and furnishing
+    -- without requiring a graphical client or connected player.
+    local corner_name=W..S.architecture_at(-124,9,32,"trunk")
+    local roof_name=W..S.architecture_at(-118,19,37,"roof_red")
+    node(farmhouse_probe,corner_name)
+    node(farmhouse_roof,roof_name)
+    check(core.registered_nodes[corner_name].drawtype=="mesh" and core.registered_nodes[corner_name].walkable,"prefab wall collision")
+    check(core.registered_nodes[roof_name].drawtype=="mesh" and core.registered_nodes[roof_name].walkable,"prefab roof collision")
+    check(core.registered_nodes[W.."farmhouse_bed"].drawtype=="mesh" and type(core.registered_nodes[W.."farmhouse_bed"].on_rightclick)=="function","starter bed mesh and sleep callback")
+    core.swap_node(farmhouse_probe,{name=W.."trunk"})
+    check(lifecraft_world.upgrade_farmhouse_cell(farmhouse_probe),"upgrade original wall node")
+    node(farmhouse_probe,corner_name)
+    check(not lifecraft_world.upgrade_farmhouse_cell(farmhouse_probe),"prefab upgrade idempotent")
+    player_pos={x=-118,y=9,z=37}
+    core.load_area({x=-123,y=8,z=34},{x=-113,y=10,z=41})
+    local blocked=FR.starter[#FR.starter]
+    local blocked_pos={x=blocked.x,y=blocked.y,z=blocked.z}
+    if not reopening then
+        core.set_node(blocked_pos,{name=P.."wooden_table"})
+        core.get_meta(blocked_pos):set_string("owner","existing_furniture")
+        check(L.install_starter_furniture(builder),"install starter furnishings once")
+        for _,d in ipairs(FR.starter) do
+            local q={x=d.x,y=d.y,z=d.z}
+            if d.id~="rug" then
+                node(q,P..d.id)
+                check(core.get_meta(q):get_string("owner")==builder_name,"starter furniture owner "..d.id)
+                if d.id=="wooden_chair" then core.remove_node(q) end
+            end
+        end
+    end
+    check(not L.install_starter_furniture(builder),"starter room never restocks")
+    for _,d in ipairs(FR.starter) do
+        local q={x=d.x,y=d.y,z=d.z}
+        node(q,d.id=="rug" and P.."wooden_table" or d.id=="wooden_chair" and "air" or P..d.id)
+    end
+    check(core.get_meta(blocked_pos):get_string("owner")=="existing_furniture","preserve existing furniture")
     core.remove_detached_inventory("lifecraft_build_test")
-    core.log("action","LIFECRAFT_SMOKE furniture, outdoor storage and workbench checks passed")
+    core.log("action","LIFECRAFT_SMOKE farmhouse prefab and starter furnishings passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()

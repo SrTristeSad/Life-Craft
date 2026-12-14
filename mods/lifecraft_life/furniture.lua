@@ -350,3 +350,55 @@ core.register_node(P.."floor_lamp_off",{
     can_dig=own,on_rightclick=lamp_click,
     on_place=function(stack) return stack end,
 })
+
+-- Upgrade the starter bed's mesh without changing its existing sleep action,
+-- coordinates, collision or fixed-bed access rules. Mesh media are shared by mods.
+local starter_def=core.registered_nodes[starter_name]
+core.override_item(starter_name,{
+    drawtype="mesh",mesh="lc_furniture_bed.obj",visual_scale=.1,tiles={furniture_palette()},
+    collision_box=starter_def.node_box,selection_box=starter_def.node_box,
+})
+-- One-time furnishing, including old worlds. Existing occupied/protected
+-- cells are left untouched, and removed furniture is never respawned.
+local room_storage=core.get_mod_storage()
+local room_key="lc_starter_furniture_v1"
+function L.install_starter_furniture(p)
+    if room_storage:get_int(room_key)==1 or not p or not p:is_player() or not p:get_pos()
+        or vector.distance(p:get_pos(),{x=-118,y=9,z=37})>14 then return false end
+    local owner=p:get_player_name()
+    if owner=="" then return false end
+    local pending={}
+    for _,d in ipairs(F.starter) do
+        local pos={x=d.x,y=d.y,z=d.z}
+        local floor={x=d.x,y=d.y-1,z=d.z}
+        local head={x=d.x,y=d.y+1,z=d.z}
+        local a,b,c=core.get_node_or_nil(pos),core.get_node_or_nil(floor),core.get_node_or_nil(head)
+        if not a or not b or not c or a.name=="ignore" or b.name=="ignore" or c.name=="ignore" then return false end
+        if a.name=="air" and b.name=="lifecraft_world:planks" and c.name=="air"
+            and not core.is_protected(pos,owner) and not core.is_protected(floor,owner)
+            and not core.is_protected(head,owner) then
+            for _,obj in ipairs(core.get_objects_inside_radius(pos,.9)) do
+                local props=obj:get_properties()
+                if obj:is_player() or props and props.physical then return false end
+            end
+            pending[#pending+1]={pos=pos,id=d.id,rotation=d.rotation}
+        end
+    end
+    for _,d in ipairs(pending) do
+        core.set_node(d.pos,{name=P..d.id,param2=d.rotation})
+        core.get_meta(d.pos):set_string("owner",owner)
+        if F.storage[d.id] then ensure_cabinet(d.pos) end
+    end
+    room_storage:set_int(room_key,1)
+    return true
+end
+local room_elapsed=0
+core.register_globalstep(function(dt)
+    if room_storage:get_int(room_key)==1 then return end
+    room_elapsed=room_elapsed+dt
+    if room_elapsed<3 then return end
+    room_elapsed=0
+    for _,p in ipairs(core.get_connected_players()) do
+        if L.install_starter_furniture(p) then break end
+    end
+end)

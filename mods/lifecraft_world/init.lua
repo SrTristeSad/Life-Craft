@@ -1,6 +1,7 @@
 local path=core.get_modpath(core.get_current_modname())
 local M=dofile(path.."/layout.lua")
 dofile(path.."/nodes.lua")
+dofile(path.."/farmhouse_prefab_nodes.lua")
 local Mine=dofile(path.."/mine_layout.lua")
 lifecraft_world={layout=M,mine=Mine,visual=dofile(path.."/visual_layout.lua")}
 core.set_mapgen_setting("mg_name","singlenode",true)
@@ -230,4 +231,24 @@ core.register_lbm({
             core.swap_node(pos,{name="lifecraft_world:"..target,param2=node.param2})
         end
     end,
+})
+
+-- Retrofit only an original matching architectural node, never air, glass,
+-- furnishings, player-built pieces, or protected positions.
+function lifecraft_world.upgrade_farmhouse_cell(pos)
+    local h=S.plot("farmhouse")
+    if pos.x<h.x-1 or pos.x>h.x+h.w or pos.z<h.z-1 or pos.z>h.z+h.d then return false end
+    local node=core.get_node_or_nil(pos)
+    if not node or core.is_protected(pos,"") then return false end
+    local base=node.name:match("^lifecraft_world:(.+)$")
+    if not base or S.house_node(h,pos.x,pos.y,pos.z)~=base then return false end
+    local target=S.architecture(h,pos.x,pos.y,pos.z,base)
+    if target==base then return false end
+    core.swap_node(pos,{name="lifecraft_world:"..target,param2=node.param2})
+    return true
+end
+core.register_lbm({
+    name="lifecraft_world:farmhouse_prefab_v1",label="Upgrade original farmhouse architecture",
+    nodenames={"lifecraft_world:planks","lifecraft_world:trunk","lifecraft_world:roof_red"},
+    run_at_every_load=false,action=lifecraft_world.upgrade_farmhouse_cell,
 })

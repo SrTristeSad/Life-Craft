@@ -1,6 +1,8 @@
 -- Declarative landmarks. Footprints include walls, not roof overhang.
 -- All doors face south (toward the street), and have no blocking node yet.
 local S={}
+local prefab=dofile((core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world").."/farmhouse_prefab_layout.lua")
+S.farmhouse_prefab=prefab
 S.starter_bed={x=-122,y=9,z=40,node="farmhouse_bed"}
 S.stations={shop={x=31,y=9,z=48,node="shop_counter"},shipping={x=-111,y=9,z=32,node="shipping_box"},livestock={x=34,y=9,z=48,node="livestock_counter"},smith={x=52,y=9,z=48,node="smith_counter"},carpenter={x=125,y=9,z=53,node="carpenter_counter"},restaurant={x=110,y=9,z=50,node="restaurant_counter"},noticeboard={x=78,y=9,z=62,node="noticeboard"},community={x=55,y=9,z=65,node="community_counter"},museum={x=26,y=9,z=64,node="museum_counter"}}
 S.houses={
@@ -105,8 +107,7 @@ function S.house_node(h,x,y,z)
     end
     if y>=13 and y<roof_y and (dz==0 or dz==h.d-1) then return h.wall end
 end
--- Keep the logical building footprint unchanged; use visual variants only
--- for the fixed town. Farm construction and its old saves retain node IDs.
+-- Fixed structures retain logical geometry; the farmhouse and town use baked visual sections.
 S.architecture_names={}
 for _,color in ipairs({"roof_red","roof_dark"}) do
     for _,shape in ipairs({"rise","fall","ridge","eave"}) do
@@ -118,7 +119,9 @@ for _,wall in ipairs({"planks","plaster","stone_brick"}) do
         S.architecture_names[#S.architecture_names+1]=wall.."_"..piece
     end
 end
+for _,name in ipairs(prefab.names) do S.architecture_names[#S.architecture_names+1]=name end
 function S.architecture(h,x,y,z,node)
+    if h.id=="farmhouse" and node then return prefab.variant(x-h.x,y,z-h.z,node) end
     if not node or h.x<0 or h.purchased then return node end
     local dx,dz=x-h.x,z-h.z
     if node==h.roof then
@@ -138,7 +141,7 @@ function S.architecture(h,x,y,z,node)
 end
 function S.architecture_at(x,y,z,node)
     for _,h in ipairs(S.houses) do
-        if h.x>=0 and not h.purchased and x>=h.x-1 and x<=h.x+h.w and z>=h.z-1 and z<=h.z+h.d then
+        if (h.x>=0 or h.id=="farmhouse") and not h.purchased and x>=h.x-1 and x<=h.x+h.w and z>=h.z-1 and z<=h.z+h.d then
             if S.house_node(h,x,y,z)==node then return S.architecture(h,x,y,z,node) end
         end
     end

@@ -44,7 +44,7 @@ assert(S.architecture_at(center-1,9,town.z,town.wall)=="plaster_jamb_left")
 assert(S.architecture_at(center+1,10,town.z,town.wall)=="plaster_jamb_right")
 assert(S.architecture_at(center,11,town.z,town.wall)=="plaster_lintel")
 assert(S.architecture_at(center,9,town.z,"plaster")=="plaster")
-assert(S.architecture_at(-124,13,32,"roof_red")=="roof_red")
+assert(S.architecture_at(-124,13,32,"roof_red"):match("^farmhouse_prefab_"))
 for _,shape in ipairs({"rise","fall","ridge","eave"}) do
     local file=assert(io.open("mods/lifecraft_world/models/lc_town_roof_"..shape..".obj","r"))
     local faces=0
