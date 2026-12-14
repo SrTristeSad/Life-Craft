@@ -23,12 +23,21 @@ function organicCover(key){
  // Raised central rib with a curved, tapered, narrow leaf outline.
  function leaf(a,b,width,lift,col,side=col){
   const d=sub(b,a),len=Math.hypot(d[0],d[2]),ux=len>1e-6?-d[2]/len:1,uz=len>1e-6?d[0]/len:0,rows=[];
-  for(const [t,w] of [[0,.04],[.22,.65],[.48,1],[.74,.75],[.92,.34],[1,.015]]){
+  // One raised rib for small leaflets; a second section only for broad leaves.
+  // Shared pointed end vertices replace repeated nearly-degenerate tip rings.
+  const root=add(a),tip=add(b);
+  const profile=width<.028||key==="fern"?[[.46,1]]:[[.32,.85],[.69,.82]];
+  for(const [t,w] of profile){
    const c=a.map((x,i)=>x+d[i]*t);c[1]+=lift*Math.sin(Math.PI*t);
    const h=.009*Math.sin(Math.PI*t);
    rows.push([add([c[0]-ux*width*w,c[1],c[2]-uz*width*w]),add([c[0],c[1]+h,c[2]]),add([c[0]+ux*width*w,c[1],c[2]+uz*width*w]),add([c[0],c[1]-h,c[2]])]);
   }
-  for(let j=0;j<rows.length-1;j++)for(let k=0;k<4;k++){const q=(k+1)%4;quad(rows[j][k],rows[j][q],rows[j+1][q],rows[j+1][k],k===1?side:col);}
+  for(let k=0;k<4;k++){
+   const q=(k+1)%4,c=k===1?side:col;
+   tri(root,rows[0][q],rows[0][k],c);
+   for(let j=0;j<rows.length-1;j++)quad(rows[j][k],rows[j][q],rows[j+1][q],rows[j+1][k],c);
+   tri(rows[rows.length-1][k],rows[rows.length-1][q],tip,c);
+  }
  }
  function oval(center,radii,col,angle=0,sides=8,bands=4,shade=col){
   const [rx,ry,rz]=radii,c=Math.cos(angle),s=Math.sin(angle),rows=[];
