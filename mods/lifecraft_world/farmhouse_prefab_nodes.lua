@@ -2,8 +2,11 @@
 -- collision, interaction and dig/drop semantics.
 local F=dofile(core.get_modpath("lifecraft_world").."/farmhouse_prefab_layout.lua")
 local P="lifecraft_world:"
+-- Match the town's warmer plaster, timber and foundation finishes.
+local finish={ [1]={242,223,187},[2]={211,189,151},[3]={108,73,46},[4]={163,117,75},[5]={105,109,100},[6]={151,150,134} }
 local pixels={}
-for y=1,8 do for _,c in ipairs(F.palette) do for x=1,4 do
+for y=1,8 do for slot,original in ipairs(F.palette) do for x=1,4 do
+    local c=finish[slot] or original
     pixels[#pixels+1]=string.char(c[1],c[2],c[3],255)
 end end end
 local palette="[png:"..core.encode_base64(core.encode_png(#F.palette*4,8,table.concat(pixels)))
