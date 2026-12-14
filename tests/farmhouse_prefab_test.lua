@@ -15,19 +15,29 @@ for _ in pairs(F.cells) do count=count+1 end
 assert(n==count and n>=350)
 assert(S.architecture_at(-118,9,32,"planks")=="planks","door opening unchanged")
 assert(S.architecture_at(-118,9,42,"planks")~= "planks","upgrade connector matches prefab")
+local sill_axes={farmhouse_prefab_16={z=-1},farmhouse_prefab_54={x=1},farmhouse_prefab_56={x=-1},farmhouse_prefab_70={z=1}}
 for _,id in ipairs(F.names) do
     local file=assert(io.open("mods/lifecraft_world/models/lc_"..id..".obj","r"))
-    local faces,vertices=0,0
+    local faces,vertices,ledge=0,0,0
     for line in file:lines() do
         local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
         if x then
-            assert(math.abs(tonumber(x))<=.50001 and math.abs(tonumber(z))<=.50001
+            local px,py,pz=tonumber(x),tonumber(y),tonumber(z)
+            local sill=sill_axes[id]
+            if math.abs(px)>.50001 or math.abs(pz)>.50001 then
+                assert(sill and py>=.36 and py<=.49,id.." unexpected protrusion")
+                assert((sill.x and math.abs(px-sill.x*.62)<.00001 and math.abs(pz)<=.46) or
+                       (sill.z and math.abs(pz-sill.z*.62)<.00001 and math.abs(px)<=.46),id.." invalid sill")
+                ledge=ledge+1
+            end
+            assert(math.abs(px)<=.62001 and math.abs(pz)<=.62001
                 and tonumber(y)>=-.701 and tonumber(y)<=.50001,id.." exceeds bounded section")
             vertices=vertices+1
         elseif line:match("^f ") then faces=faces+1 end
     end
     file:close()
     assert(vertices>0 and faces>0)
+    assert(ledge==(sill_axes[id] and 4 or 0),id.." sill coverage")
 end
 local R=dofile("mods/lifecraft_life/furniture_rules.lua")
 local seen={}

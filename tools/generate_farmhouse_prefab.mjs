@@ -81,7 +81,7 @@ function makeFarmhouse(){
      }
     }
    }
-   if(y===9&&windows.includes(index))P(-.5,.36,.5,.49,.5,4);
+   if(y===9&&windows.includes(index))P(-.46,.36,.46,.49,.62,4);
    if(y===11&&windows.includes(index))P(-.5,-.5,.5,-.28,.5,3);
    // Entry architrave without altering the two-cell door opening.
    if(side==="front"&&y<=10&&Math.abs(index-center)===1){
