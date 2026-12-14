@@ -39,3 +39,6 @@ jobs:
 
       - name: Verify generated nature assets
         run: node tools/generate_organic_nature.mjs --check
+
+      - name: Verify adapted CC0 voxel props
+        run: node tools/generate_cc0_props.mjs --check

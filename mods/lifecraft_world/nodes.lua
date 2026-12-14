@@ -484,19 +484,20 @@ for _,part in ipairs({"base","middle","top"}) do
     })
 end
 core.override_item("lifecraft_world:loose_rock",{
-    drawtype="mesh",mesh="lc_nature_loose_rock.obj",
-    tiles={{name=mesh_palette({{105,111,116},{137,143,147},{162,167,168}}),backface_culling=false}},
+    drawtype="mesh",mesh="lc_cc0_rock_small.obj",
+    tiles={{name=mesh_palette({{143,139,132},{109,106,103},{178,173,164}}),backface_culling=false}},
     visual_scale=1,
 })
+-- Adapted CC0 props, retaining the existing node IDs and interactions.
 local prop_palettes={
-    town_lantern={"lantern",{{62,69,71},{100,110,111},{249,216,140}}},
-    town_lantern_off={"lantern",{{62,69,71},{100,110,111},{105,101,88}}},
-    town_bench={"bench",{{174,127,76},{106,76,51}}},
-    town_planter={"planter",{{163,119,72},{112,80,51},{127,92,58},{93,72,48},{92,143,69},{237,168,108},{232,213,124},{241,190,65}}},
+    town_lantern={"street_lamp",{{168,163,154},{255,210,122},{62,63,69},{106,108,116}}},
+    town_lantern_off={"street_lamp",{{168,163,154},{105,101,88},{62,63,69},{106,108,116}}},
+    town_bench={"bench",{{168,122,79},{196,154,104},{62,63,69}}},
+    town_planter={"planter_flowers",{{168,163,154},{189,184,174},{135,104,63},{94,158,69},{69,122,52},{216,80,74},{240,200,80},{229,143,176}}},
 }
 for name,d in pairs(prop_palettes) do
     local old=core.registered_nodes["lifecraft_world:"..name]
-    core.override_item("lifecraft_world:"..name,{drawtype="mesh",mesh="lc_outdoor_"..d[1]..".obj",tiles={mesh_palette(d[2])},
+    core.override_item("lifecraft_world:"..name,{drawtype="mesh",mesh="lc_cc0_"..d[1]..".obj",tiles={mesh_palette(d[2])},
         visual_scale=1,collision_box=old.node_box,selection_box=old.selection_box})
 end
 local function gravel_texture()
