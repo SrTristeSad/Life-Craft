@@ -57,13 +57,13 @@ print("Five distinct cozy meshes, palette continuity and ten-joint rigs passed")
 for _,id in ipairs(R.order) do
  local normal="lc_"..id..".b3d"
  for _,mode in ipairs({"idle","walk","talk"}) do assert(A.mesh(id,mode)==normal) end
- if id=="bram" or id=="ada" then
+ do
   assert(A.mesh(id,"work")=="lc_"..id.."_work.b3d")
   local f=assert(io.open("mods/lifecraft_npcs/models/"..A.mesh(id,"work"),"rb"))
   local work=f:read("*a");f:close()
   local b=assert(io.open("mods/lifecraft_npcs/models/"..normal,"rb"))
   local plain=b:read("*a");b:close()
   assert(work:sub(1,4)=="BB3D" and #work>#plain and work:find("forearm_r",1,true))
- else assert(A.mesh(id,"work")==normal) end
+ end
 end
-print("Work-only hammer and saw meshes preserve normal NPC models")
+print("Five work-only accessory meshes preserve normal NPC models")

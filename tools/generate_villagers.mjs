@@ -204,6 +204,24 @@ function sculpt(id,work=false){
      tri(v[0],v[1],v[2]);if(v.length===4)tri(v[0],v[2],v[3]);
     }
    }
+  }else if(id==="mira"){
+   // Small stock ledger: leather covers, pages and a binding.
+   solidBox(x-.53,.83,-1.18,x+.53,1.02,-.08,4);
+   solidBox(x-.47,1.02,-1.12,x+.47,1.22,-.13,6);
+   solidBox(x-.53,1.22,-1.18,x+.53,1.29,-.08,12);
+   solidBox(x-.55,.83,-1.18,x-.44,1.29,-.08,4);
+   solidBox(x-.28,1.29,-.86,x+.28,1.32,-.48,7);
+  }else if(id==="elin"){
+   // Opaque medicine vial with a rounded body, neck and cork.
+   rings(bone,[[.61,.19,.19,x,-.69],[.72,.29,.29,x,-.69],[1.21,.29,.29,x,-.69],[1.37,.14,.14,x,-.69],[1.51,.14,.14,x,-.69]],12,12);
+   rings(bone,[[.92,.297,.297,x,-.69],[1.13,.297,.297,x,-.69]],6,12);
+   rings(bone,[[1.49,.15,.15,x,-.69],[1.65,.15,.15,x,-.69]],4,10);
+  }else if(id==="rowan"){
+   // Folded cleaning cloth extending below the right hand.
+   solidBox(x-.40,.69,-.81,x+.40,1.16,.02,6);
+   solidBox(x-.43,.39,-.85,x+.43,.72,-.39,6);
+   solidBox(x-.44,.40,-.86,x+.44,.48,-.38,12);
+   solidBox(x-.42,.65,-.88,x+.42,.72,-.81,12);
   }else throw Error("Unknown work accessory: "+id);
  }
  const out=["# Original Life Craft rounded villager "+id,"o "+id];
@@ -363,7 +381,7 @@ function buildVillager(id,source){
 for(const id of ["mira","bram","elin","rowan","ada"]){
  const s=sculpt(id),a=buildVillager(id,s.obj),base="mods/lifecraft_npcs/models/lc_"+id;
  const assets=[[base+".obj",s.obj],[base+".b3d",a.model]];
- if(id==="bram"||id==="ada"){
+ {
   const work=sculpt(id,true),animated=buildVillager(id,work.obj);
   if(animated.bones!==a.bones||animated.vertices<=a.vertices)throw Error("Invalid work accessory");
   assets.push([base+"_work.b3d",animated.model]);

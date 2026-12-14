@@ -5,7 +5,7 @@ A.social_duration=5
 A.social_radius=6.5
 -- Separate work mesh only while the occupational animation plays.
 function A.mesh(id,mode)
-    local suffix=mode=="work" and (id=="bram" or id=="ada") and "_work" or ""
+    local suffix=mode=="work" and "_work" or ""
     return "lc_"..id..suffix..".b3d"
 end
 function A.animation(status)
