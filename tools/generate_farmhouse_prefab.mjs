@@ -61,13 +61,13 @@ function makeFarmhouse(){
    const P=(a,b,c,d,depth,color)=>m.panel(side,a,b,c,d,depth,color);
    // Wrap continuous sill, waist and cornice around all elevations.
    if(y===9){P(-.5,-.5,.5,-.40,.50,5);P(-.5,-.08,.5,.04,.50,6);}
-   if(y===11)P(-.5,-.5,.5,-.34,.49,3);
+   if(y===11)P(-.5,-.5,.5,-.30,.5,3);
    if(y===12)P(-.5,.30,.5,.5,.5,3);
    if(y<=12&&corner){
     const edge=(index===0?-1:1)*sign;
     if(edge<0)P(-.5,-.5,-.20,.5,.5,3);else P(.20,-.5,.5,.5,.5,3);
    } else if(y<=12&&(index===4||index===length-5)&&!windows.includes(index)){
-    P(-.095,-.5,.095,.5,.48,4);
+    P(-.13,-.5,.13,.5,.5,4);
    }
    // Recessed sage-green shutter leaves beside original transparent windows.
    if(y===10){
@@ -90,7 +90,7 @@ function makeFarmhouse(){
    }
    if(side==="front"&&y===11&&Math.abs(index-center)<=1)P(-.5,-.5,.5,-.22,.5,3);
    // Timber gable, continuous central king post.
-   if(y>=13&&(side==="front"||side==="back")&&index===center)P(-.11,-.5,.11,.5,.49,3);
+   if(y>=13&&(side==="front"||side==="back")&&index===center)P(-.15,-.5,.15,.5,.5,3);
   }
   add(dx,y,dz,base,m);
  }
