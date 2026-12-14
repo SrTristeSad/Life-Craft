@@ -2,8 +2,8 @@
 -- Pure functions shared by the mapgen thread, gameplay and tests.
 local M = {min = -192, max = 191, sea = 0, spawn = {x = -118, y = 9, z = 24}}
 -- Persist a layout revision per world; the server publishes it to all
--- mapgen threads before loading this module. Standalone tests use revision 7.
-M.revision=core and core.ipc_get and core.ipc_get("lifecraft_world:layout_revision") or 7
+-- mapgen threads before loading this module. Standalone tests use revision 8.
+M.revision=core and core.ipc_get and core.ipc_get("lifecraft_world:layout_revision") or 8
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 local function inside(x,z,x1,z1,x2,z2)
     return x >= x1 and x <= x2 and z >= z1 and z <= z2
@@ -108,6 +108,18 @@ function M.height(x,z)
             local regional=clamp(h,5,15)
             h=base+(regional-base)*weight
         end
+    end
+    if M.revision>=8 and zone=="field" and x>=-44 and x<=-4 and z>=32 and z<=87 then
+        -- A low, broad ridge in the vacant corridor between the two plots.
+        -- Every edge falls back into the original terrain before reaching
+        -- a road, building foundation, or fixed gameplay destination.
+        local function ease(t)
+            t=clamp(t,0,1)
+            return t*t*(3-2*t)
+        end
+        local envelope=ease(math.min(x+44,-4-x)/13)*ease(math.min(z-32,87-z)/13)
+        local crest=8+6*envelope
+        h=math.max(h,crest)
     end
     if zone == "mountain" then
         local rise = clamp(math.min(x-105,z-120)/32,0,1)

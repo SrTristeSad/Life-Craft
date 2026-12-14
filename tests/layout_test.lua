@@ -56,7 +56,7 @@ assert(T.surface(M,-66,126)=="sand")
 assert(T.surface(M,-100,32)=="grass")
 print("Shoreline surface variants preserve region, base terrain and farm compatibility")
 
-assert(M.revision==7)
+assert(M.revision==8)
 for x=-118,24 do assert(M.road(x,28) and M.height(x,28)==8,"direct farm road") end
 for z=28,36 do assert(M.road(24,z) and M.height(24,z)==8,"town entrance connection") end
 -- Fixed plots remain at their original height. Natural fields can rise
@@ -97,7 +97,7 @@ assert(T.base("road_rural")=="road" and T.base("road_paved")=="road")
 assert(surfaces.road_rural>0 and surfaces.road_paved>0 and surfaces.road>0)
 M.revision=4
 assert(T.surface(M,-100,28)=="road" and T.surface(M,70,36)=="road")
-M.revision=7
+M.revision=8
 print("Rural and urban road surfaces preserve legacy layout and road classification")
 
 assert(T.surface(M,78,64)=="plaza_paving")
@@ -106,4 +106,28 @@ assert(T.surface(M,70,64)=="road_paved")
 assert(surfaces.plaza_paving>0)
 M.revision=5
 assert(T.surface(M,78,64)=="grass")
+M.revision=8
+
+-- Revision 8 is localized to the unoccupied inter-regional field.
+local old_revision=M.revision
 M.revision=7
+local baseline={}
+for z=32,87 do for x=-44,-4 do baseline[x..":"..z]=M.height(x,z) end end
+M.revision=8
+local raised=0
+for z=32,87 do for x=-44,-4 do
+ local h=M.height(x,z)
+ assert(h>=baseline[x..":"..z])
+ if h>baseline[x..":"..z] then
+  assert(M.zone(x,z)=="field")
+  raised=raised+1
+ end
+ if x==-44 or x==-4 or z==32 or z==87 then assert(h==baseline[x..":"..z]) end
+ if x<-4 then assert(math.abs(h-M.height(x+1,z))<=1,"ridge east-west step") end
+ if z<87 then assert(math.abs(h-M.height(x,z+1))<=1,"ridge north-south step") end
+end end
+assert(raised>300 and M.height(-24,59)>=14)
+for x=-118,24 do assert(M.height(x,28)==8) end
+assert(M.height(-100,32)==8 and M.height(75,60)==8)
+M.revision=old_revision
+print("Revision 8 inter-regional ridge: "..raised.." raised columns, one-block steps, fixed routes preserved")

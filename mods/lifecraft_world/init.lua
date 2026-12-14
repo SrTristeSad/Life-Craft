@@ -4,9 +4,9 @@ local path=core.get_modpath(core.get_current_modname())
 -- Persist the choice in world mod storage and share it with mapgen threads.
 local storage=core.get_mod_storage()
 local revision=storage:get_int("layout_revision")
-if revision~=1 and revision~=2 and revision~=3 and revision~=4 and revision~=5 and revision~=6 and revision~=7 then
+if revision~=1 and revision~=2 and revision~=3 and revision~=4 and revision~=5 and revision~=6 and revision~=7 and revision~=8 then
     local previous=io.open(core.get_worldpath().."/map_meta.txt","r")
-    if previous then previous:close(); revision=1 else revision=7 end
+    if previous then previous:close(); revision=1 else revision=8 end
     storage:set_int("layout_revision",revision)
 end
 core.ipc_set("lifecraft_world:layout_revision",revision)
