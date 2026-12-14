@@ -1,12 +1,20 @@
 local A={}
-A.frames={idle={x=1,y=20},walk={x=21,y=40},work={x=41,y=60},talk={x=61,y=80}}
-A.speed={idle=12,walk=30,work=24,talk=20}
+A.frames={idle={x=1,y=20},walk={x=21,y=40},work={x=41,y=60},talk={x=61,y=80},sit={x=81,y=100}}
+A.speed={idle=12,walk=30,work=24,talk=20,sit=12}
 A.social_duration=5
 A.social_radius=6.5
 -- Separate work mesh only while the occupational animation plays.
 function A.mesh(id,mode)
     local suffix=mode=="work" and "_work" or ""
     return "lc_"..id..suffix..".b3d"
+end
+-- Each plaza bench has a distinct reserved approach, never a path through furniture.
+A.benches={mira={x=64,y=9,z=62},bram={x=64,y=9,z=65},
+    elin={x=84,y=9,z=63},ada={x=84,y=9,z=66}}
+function A.seat(id,state,target,leisure)
+    local b=A.benches[id]
+    if not b or state~="Relaxing" or target.x~=leisure.x or target.z~=leisure.z then return end
+    return b,{x=b.x,y=b.y,z=b.z-1}
 end
 function A.animation(status)
     if status=="Walking" then return "walk" end

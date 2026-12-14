@@ -278,7 +278,7 @@ function buildVillager(id,source){
   bone.verts.push(k);
   vs.push(f(...positions[k],...normals[k],...uv));
  }
- const ranges={idle:[1,20],walk:[21,40],work:[41,60],talk:[61,80]};
+ const ranges={idle:[1,20],walk:[21,40],work:[41,60],talk:[61,80],sit:[81,100]};
  const strengths={mira:0.85,bram:1.12,elin:0.8,rowan:0.92,ada:1.0};
  function angles(name,mode,t){
   const w=Math.sin(t*2*Math.PI),c=Math.cos(t*2*Math.PI),strength=strengths[id];
@@ -369,6 +369,14 @@ function buildVillager(id,source){
    if(name==="head"){x=style.nod*nod;y=style.turn*w;z=.025*w;}
    if(name==="torso"){x=.018*gesture;y=.035*w;}
   }
+  if(mode==="sit"){
+   // Thighs forward, shins vertical and hands relaxed near the lap.
+   if(name.startsWith("leg_"))x=Math.PI/2;
+   if(name.startsWith("shin_"))x=-Math.PI/2;
+   if(name.startsWith("arm_")){x=.30+.02*w;z=name.endsWith("_r")?-.08:.08;}
+   if(name.startsWith("forearm_"))x=.45;
+   if(name==="head"){y=.035*w;x=.02*(1-c);}
+  }
   return [x,y,z];
  }
  function quaternion([x,y,z]){
@@ -420,7 +428,7 @@ function buildVillager(id,source){
  }
  const children=Object.keys(bones).filter(k=>!bones[k].parent).map(boneNode);
  if(Object.values(bones).some(b=>!b.verts.length))throw Error("Unweighted bone");
- const model=chunk("BB3D",i(1),chunk("TEXS",cstr("blank.png"),i(1,2),f(0,0,1,1,0)),chunk("BRUS",i(1),cstr("palette"),f(1,1,1,1,0),i(1,0,0)),chunk("NODE",transform("root",[0,0,0]),chunk("MESH",i(0),chunk("VRTS",i(1,1,2),...vs),chunk("TRIS",i(0),...ts)),chunk("ANIM",i(0,80),f(30)),...children));
+ const model=chunk("BB3D",i(1),chunk("TEXS",cstr("blank.png"),i(1,2),f(0,0,1,1,0)),chunk("BRUS",i(1),cstr("palette"),f(1,1,1,1,0),i(1,0,0)),chunk("NODE",transform("root",[0,0,0]),chunk("MESH",i(0),chunk("VRTS",i(1,1,2),...vs),chunk("TRIS",i(0),...ts)),chunk("ANIM",i(0,100),f(30)),...children));
  return {model,vertices:vs.length,bones:Object.keys(bones).length};
 }
 
@@ -437,5 +445,5 @@ for(const id of ["mira","bram","elin","rowan","ada"]){
   if(process.argv.includes("--check")){if(!Buffer.from(data).equals(readFileSync(path)))throw Error("Asset differs: "+path);}
   else writeFileSync(path,data);
  }
- console.log(id+": "+a.vertices+" vertices, "+a.bones+" bones, 80 frames");
+ console.log(id+": "+a.vertices+" vertices, "+a.bones+" bones, 100 frames");
 }

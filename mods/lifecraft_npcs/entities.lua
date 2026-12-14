@@ -124,18 +124,50 @@ core.register_entity(entity,{
         local pos=self.object:get_pos()
         if not pos then return end
         local target,state=destination(self.id)
+        local bench,approach=A.seat(self.id,state,target,R.villagers[self.id].leisure)
+        local function usable()
+            if not bench or passable(approach)~=true then return false end
+            local n=core.get_node_or_nil(bench)
+            local above=core.get_node_or_nil({x=bench.x,y=bench.y+1,z=bench.z})
+            return n and n.name=="lifecraft_world:town_bench" and above and above.name=="air"
+        end
+        local in_talk=talking(self,pos)
+        local partner,other
+        if N.encounter_partner then partner,other=N.encounter_partner(self.id) end
+        local want_seat=not in_talk and not partner and usable()
+        if self.seated and (not want_seat or not same(self.seated,bench)) then
+            local b=self.seated
+            local exit={x=b.x,y=b.y,z=b.z-1}
+            -- Do not restore collisions inside furniture; find a clear exit.
+            if passable(exit)~=true then
+                for _,d in ipairs({{1,0},{-1,0},{0,1}}) do
+                    local q={x=b.x+d[1],y=b.y,z=b.z+d[2]}
+                    if static_open(q.x,q.z) and passable(q)==true then exit=q;break end
+                end
+            end
+            if passable(exit)~=true then return end
+            self.object:set_pos(exit)
+            self.object:set_properties({physical=true})
+            self.object:set_acceleration({x=0,y=-9.81,z=0})
+            self.seated=nil
+            self.route=nil
+            self.repath=0
+            self.last_pos=nil
+            pos=exit
+        end
+        if want_seat then target=approach end
         if not same(self.target,target) then
             self.target=target
             self.route=nil
             self.repath=0
             self.stuck=0
         end
-        local function mark(label)
+        local function mark(label,override)
             if self.status~=label then
                 self.status=label
                 self.object:set_properties({nametag=R.villagers[self.id].name.." | "..label})
             end
-            local mode=A.animation(label)
+            local mode=override or A.animation(label)
             if self.animation~=mode then
                 self.animation=mode
                 local mesh=A.mesh(self.id,mode)
@@ -146,15 +178,29 @@ core.register_entity(entity,{
                 self.object:set_animation(A.frames[mode],A.speed[mode],0.12,true)
             end
         end
-        if talking(self,pos) then mark("Talking"); halt(self.object); self.last_pos=nil; return end
-        local partner,other
-        if N.encounter_partner then partner,other=N.encounter_partner(self.id) end
+        if in_talk then mark("Talking"); halt(self.object); self.last_pos=nil; return end
         if partner and other then
             mark("Chatting with "..R.villagers[partner].name)
             halt(self.object)
             local direction={x=other.x-pos.x,y=0,z=other.z-pos.z}
             if direction.x~=0 or direction.z~=0 then self.object:set_yaw(core.dir_to_yaw(direction)) end
             self.last_pos=nil
+            return
+        end
+        if self.seated then
+            mark(state,"sit")
+            return
+        end
+        if want_seat and vector.distance(pos,approach)<0.4 then
+            self.object:set_velocity({x=0,y=0,z=0})
+            self.object:set_acceleration({x=0,y=0,z=0})
+            self.object:set_properties({physical=false})
+            self.object:set_pos({x=bench.x,y=bench.y+.02,z=bench.z-.08})
+            self.object:set_yaw(core.dir_to_yaw({x=0,y=0,z=-1}))
+            self.seated=bench
+            self.route=nil
+            self.last_pos=nil
+            mark(state,"sit")
             return
         end
         if vector.distance(pos,target)<0.4 then

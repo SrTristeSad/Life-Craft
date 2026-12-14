@@ -51,3 +51,20 @@ for _,id in ipairs(R.order) do
  end
 end
 for _,slot in ipairs(F.slots) do assert(not G.garden(M,slot.x,slot.z)) end
+
+local A=dofile("mods/lifecraft_npcs/activity_rules.lua")
+local reserved={}
+for id,b in pairs(A.benches) do
+ local v=R.villagers[id]
+ local seat,approach=A.seat(id,"Relaxing",v.leisure,v.leisure)
+ assert(seat==b and open(approach.x,approach.z))
+ assert(not open(b.x,b.z))
+ assert(P.path(v.leisure,approach,open,M.road))
+ local found=false
+ for _,d in ipairs(V.decor) do if d.x==b.x and d.z==b.z and d.node=="town_bench" then found=true end end
+ assert(found and not reserved[b.x..":"..b.z])
+ reserved[b.x..":"..b.z]=true
+ assert(not A.seat(id,"Working",v.work,v.leisure))
+ assert(not A.seat(id,"Relaxing",R.places[id].alternate,v.leisure))
+end
+print("Four independent plaza seats with accessible approaches")
