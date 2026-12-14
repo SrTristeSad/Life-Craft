@@ -34,4 +34,34 @@ function P.colors(kind,season)
  return c
 end
 P.top={grass_tuft=-.15,dune_grass=-.08,meadow_flower=.025,fern=-.06,shrub=.065,reed=.34}
+-- Original artist palettes in spring; season-specific tints retain material order.
+local imported={
+ grass_tuft={mesh="lc_cc0_grass_tuft_short.obj",colors={{106,165,72},{79,138,60},{147,196,99}},leaves={true,true,true}},
+ fern={mesh="lc_cc0_fern_small.obj",colors={{61,106,60},{85,141,69},{121,176,82}},leaves={true,true,true}},
+ meadow_flower={mesh="lc_cc0_flowers_daisies.obj",colors={{106,165,72},{79,138,60},{242,201,76},{239,233,220}},leaves={true,true,false,false}},
+ reed={mesh="lc_cc0_reeds.obj",colors={{79,138,60},{145,170,92},{123,80,52}},leaves={true,true,false}},
+}
+function P.mesh(kind)
+ local d=imported[kind]
+ return d and d.mesh or "lc_outdoor_"..kind..".obj"
+end
+function P.render_colors(kind,season)
+ local d=imported[kind]
+ if not d then return P.colors(kind,season) end
+ local palette={}
+ for i,c in ipairs(d.colors) do
+  local target,amount
+  if d.leaves[i] then
+   if season==2 then target,amount={56,126,46},.13
+   elseif season==3 then target,amount={180,149,72},.46
+   elseif season==4 then target,amount={174,184,168},.60 end
+  else
+   if season==3 then target,amount={175,132,80},.19
+   elseif season==4 then target,amount={191,188,172},.28 end
+  end
+  palette[i]=target and mix(c,target,amount) or {c[1],c[2],c[3]}
+ end
+ for i=#palette+1,8 do palette[i]=palette[i-1] end
+ return palette
+end
 return P

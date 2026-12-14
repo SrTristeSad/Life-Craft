@@ -153,3 +153,33 @@ M.revision=6
 assert(not G.garden(M,59,72))
 M.revision=old
 print("Ornamental gardens preserve buildings and roads: "..gardens.." plants")
+
+-- Actual imported cover models must fit the unchanged selection boxes,
+-- retain seasonal materials and stay non-blocking at existing positions.
+local imports={grass_tuft="grass_tuft_short",fern="fern_small",meadow_flower="flowers_daisies",reed="reeds"}
+for kind,name in pairs(imports) do
+ assert(P.mesh(kind)=="lc_cc0_"..name..".obj")
+ local file=assert(io.open("mods/lifecraft_world/models/"..P.mesh(kind),"r"))
+ local verts,faces=0,0
+ for line in file:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if x then
+   verts=verts+1
+   assert(math.abs(tonumber(x))<=.49 and math.abs(tonumber(z))<=.49)
+   assert(tonumber(y)>=-.501 and tonumber(y)<=P.top[kind]+.00001)
+  elseif line:match("^f ") then
+   faces=faces+1
+   for a,b in line:gmatch("(%d+)/(%d+)") do assert(tonumber(a)<=verts and tonumber(b)<=8) end
+  end
+ end
+ file:close()
+ assert(verts>0 and faces>0)
+ local first,last=P.render_colors(kind,1),P.render_colors(kind,4)
+ assert(#first==8 and #last==8)
+ assert(first[1][1]~=last[1][1] or first[1][2]~=last[1][2])
+ for season=1,4 do for _,c in ipairs(P.render_colors(kind,season)) do
+  for _,v in ipairs(c) do assert(v>=0 and v<=255 and v%1==0) end
+ end end
+end
+assert(P.mesh("shrub")=="lc_outdoor_shrub.obj" and P.mesh("dune_grass")=="lc_outdoor_dune_grass.obj")
+print("Four CC0 nature models and seasonal palettes match the original vegetation bounds")

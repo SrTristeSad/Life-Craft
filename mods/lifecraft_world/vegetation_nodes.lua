@@ -14,8 +14,8 @@ local function mesh_palette(colors)
 end
 for _,kind in ipairs(G.kinds) do for season=1,4 do
  core.register_node(prefix..G.name(kind,season),{
-  description=G.labels[kind],drawtype="mesh",mesh="lc_outdoor_"..kind..".obj",
-  tiles={{name=mesh_palette(P.colors(kind,season)),backface_culling=false}},
+  description=G.labels[kind],drawtype="mesh",mesh=P.mesh(kind),
+  tiles={{name=mesh_palette(P.render_colors(kind,season)),backface_culling=false}},
   visual_scale=1,paramtype2="facedir",paramtype="light",sunlight_propagates=true,
   walkable=false,buildable_to=true,diggable=true,pointable=true,drop="",
   groups={dig_immediate=3,lc_wild_vegetation=1,not_in_creative_inventory=1},
