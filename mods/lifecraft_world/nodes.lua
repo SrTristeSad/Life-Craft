@@ -453,7 +453,7 @@ local function rgb(hex)
 end
 -- One visible whole-tree canopy; surrounding leaf cells retain the leaf
 -- group for harvesting/renewal, but do not obstruct a player's view or movement.
-local bark_colors={{118,83,53},{145,105,66}}
+local bark_colors={{118,83,53},{145,105,66},{91,65,45}}
 for kind,seasons in pairs(tree_palettes) do
     for season,pair in ipairs(seasons) do
         local a,b=rgb(pair[1]),rgb(pair[2])
@@ -465,7 +465,7 @@ for kind,seasons in pairs(tree_palettes) do
         })
         core.register_node("lifecraft_world:crown_"..kind.."_"..season,{
             description=kind.." canopy",drawtype="mesh",mesh="lc_nature_"..kind..".obj",
-            visual_scale=1,tiles={{name=mesh_palette({dark,a,b,bark_colors[1],bark_colors[2]}),backface_culling=false}},
+            visual_scale=1,tiles={{name=mesh_palette({dark,a,b,bark_colors[1],bark_colors[2],bark_colors[3]}),backface_culling=false}},
             paramtype="light",sunlight_propagates=true,walkable=false,pointable=false,
             diggable=false,groups={leaves=1,snappy=3,not_in_creative_inventory=1},
         })
@@ -477,7 +477,7 @@ for _,part in ipairs({"base","middle","top"}) do
     local box=part=="base" and {-.39,-.5,-.39,.39,.5,.39} or {-.25,-.5,-.25,.25,.5,.25}
     core.register_node("lifecraft_world:tree_trunk_"..part,{
         description="Tree trunk",drawtype="mesh",mesh="lc_nature_trunk_"..part..".obj",
-        tiles={{name=mesh_palette({bark_colors[1],bark_colors[1],bark_colors[1],bark_colors[1],bark_colors[2]}),backface_culling=false}},
+        tiles={{name=mesh_palette({bark_colors[1],bark_colors[1],bark_colors[1],bark_colors[1],bark_colors[2],bark_colors[3]}),backface_culling=false}},
         paramtype="light",walkable=true,collision_box={type="fixed",fixed=box},
         selection_box={type="fixed",fixed=box},diggable=false,
         groups={choppy=2,tree=1,not_in_creative_inventory=1},

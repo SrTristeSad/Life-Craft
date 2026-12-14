@@ -103,3 +103,33 @@ for _,d in ipairs(V.decor) do
  assert(original.x==elevated.x and original.z==elevated.z)
 end
 print("All urban decorations share the configured town elevation")
+
+-- The visible trunk geometry must share precisely matching seam rings.
+local function trunk_section(key)
+ local f=assert(io.open("mods/lifecraft_world/models/lc_nature_trunk_"..key..".obj","r"))
+ local bottom,top,colors,vertices={},{},{},0
+ for line in f:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if x then
+   vertices=vertices+1
+   local k=x..":"..z
+   if tonumber(y)==-.5 and vertices<=16 then bottom[k]=true end
+   if tonumber(y)==.5 then top[k]=true end
+  elseif line:match("^f ") then
+   for color in line:gmatch("/(%d+)") do colors[tonumber(color)]=true end
+  end
+ end
+ f:close()
+ assert(vertices>=64 and colors[4] and colors[5] and colors[6])
+ return bottom,top
+end
+local _,base=trunk_section("base")
+local middle_bottom,middle_top=trunk_section("middle")
+local top_bottom=trunk_section("top")
+for _,pair in ipairs({{base,middle_bottom},{middle_top,middle_bottom},{middle_top,top_bottom}}) do
+ local count=0
+ for k in pairs(pair[1]) do assert(pair[2][k],"trunk seam mismatch");count=count+1 end
+ assert(count==16)
+ for k in pairs(pair[2]) do assert(pair[1][k]) end
+end
+print("Three fluted trunk sections share continuous sixteen-vertex seams and bark palette")

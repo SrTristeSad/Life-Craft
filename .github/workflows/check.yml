@@ -36,3 +36,6 @@ jobs:
 
       - name: Verify generated outdoor assets
         run: node tools/generate_outdoors.mjs --check
+
+      - name: Verify generated nature assets
+        run: node tools/generate_organic_nature.mjs --check
