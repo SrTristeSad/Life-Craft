@@ -1,6 +1,22 @@
 -- Declarative landmarks. Footprints include walls, not roof overhang.
 -- All doors face south (toward the street), and have no blocking node yet.
 local S={}
+local path=core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world"
+local M=dofile(path.."/layout.lua")
+-- Optional floor resolver for isolated geometry tests. Normal game loading
+-- always uses the persisted world's plot elevation.
+local floor_override=...
+local function floor_at(x,z)
+    local plot=M.plot_at(x,z)
+    if not plot then return 8 end
+    return (floor_override and floor_override(plot)) or M.plot_floor(plot)
+end
+function S.house_floor(h)
+    return floor_at(h.x,h.z)
+end
+local function elevation(x,z,y)
+    return y+floor_at(x,z)-8
+end
 local prefab=dofile((core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world").."/farmhouse_prefab_layout.lua")
 S.farmhouse_prefab=prefab
 local town=dofile((core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world").."/town_prefab_layout.lua")
@@ -96,8 +112,19 @@ S.workstations={
     rowan={x=109,y=9,z=47,node="inn_hearth"},
     ada={x=124,y=9,z=51,node="carpenter_bench"},
 }
--- All structures sit on the fixed flat surface at y=8.
+-- Fixture coordinates in the declarations are authored at the reference
+-- floor of 8; translate them once for the active world.
+local function place(d)
+    d.y=elevation(d.x,d.z,d.y)
+end
+for _,d in ipairs(S.interiors) do place(d) end
+for _,d in pairs(S.residences) do place(d) end
+for _,d in pairs(S.workstations) do place(d) end
+for _,d in pairs(S.stations) do place(d) end
+place(S.starter_bed)
+-- Prefab templates are authored at y=8, independent of world elevation.
 function S.house_node(h,x,y,z)
+    y=y-S.house_floor(h)+8
     local dx,dz=x-h.x,z-h.z
     local center=math.floor(h.w/2)
     local roof_y=13+math.max(0,math.min(dx,h.w-1-dx))
@@ -133,6 +160,7 @@ for _,name in ipairs(prefab.names) do S.architecture_names[#S.architecture_names
 for _,name in ipairs(town.names) do S.architecture_names[#S.architecture_names+1]=name end
 function S.legacy_architecture(h,x,y,z,node)
     if not node or h.x<0 or h.purchased then return node end
+    y=y-S.house_floor(h)+8
     local dx,dz=x-h.x,z-h.z
     if node==h.roof then
         local shape
@@ -151,8 +179,9 @@ function S.legacy_architecture(h,x,y,z,node)
 end
 function S.architecture(h,x,y,z,node)
     if not node then return nil end
-    if h.id=="farmhouse" then return prefab.variant(x-h.x,y,z-h.z,node) end
-    if town.cells[h.id] then return town.variant(h.id,x-h.x,y,z-h.z,node) end
+    local template_y=y-S.house_floor(h)+8
+    if h.id=="farmhouse" then return prefab.variant(x-h.x,template_y,z-h.z,node) end
+    if town.cells[h.id] then return town.variant(h.id,x-h.x,template_y,z-h.z,node) end
     return S.legacy_architecture(h,x,y,z,node)
 end
 -- Only original or exact previous-generation visual nodes are eligible.
@@ -179,7 +208,7 @@ end
 S.doors={}
 for _,h in ipairs(S.houses) do
     if not h.purchased then
-        S.doors[#S.doors+1]={x=h.x+math.floor(h.w/2),y=9,z=h.z,house=h.id,wall=h.wall}
+        S.doors[#S.doors+1]={x=h.x+math.floor(h.w/2),y=S.house_floor(h)+1,z=h.z,house=h.id,wall=h.wall}
     end
 end
 function S.visit_doors(minp,maxp,put)
@@ -195,7 +224,8 @@ function S.visit(minp,maxp,put,include_purchased)
         if (include_purchased or not h.purchased) and minp.x<=h.x+h.w and maxp.x>=h.x-1 and minp.z<=h.z+h.d and maxp.z>=h.z-1 then
             for z=math.max(minp.z,h.z-1),math.min(maxp.z,h.z+h.d) do
                 for x=math.max(minp.x,h.x-1),math.min(maxp.x,h.x+h.w) do
-                    for y=math.max(minp.y,8),math.min(maxp.y,22) do
+                    local floor=S.house_floor(h)
+                    for y=math.max(minp.y,floor),math.min(maxp.y,floor+14) do
                         local node=S.house_node(h,x,y,z)
                         if node then put(x,y,z,S.architecture(h,x,y,z,node)) end
                     end

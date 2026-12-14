@@ -55,3 +55,56 @@ for _,shape in ipairs({"rise","fall","ridge","eave"}) do
     end
     file:close(); assert(faces>0)
 end
+
+-- Exercise a town four nodes above the farm without enabling it in saves.
+local elevated=assert(loadfile("mods/lifecraft_world/structures.lua"))(function(plot)
+ return plot=="town" and 12 or 8
+end)
+local function snapshot(structures,a,b,doors)
+ local nodes={}
+ local visit=doors and structures.visit_doors or structures.visit
+ visit(a,b,function(x,y,z,n)
+  assert(x>=a.x and x<=b.x and y>=a.y and y<=b.y and z>=a.z and z<=b.z)
+  nodes[x..":"..y..":"..z]=n
+ end)
+ return nodes
+end
+local a={x=15,y=0,z=14}
+local b={x=133,y=30,z=86}
+for _,doors in ipairs({false,true}) do
+ local original=snapshot(S,a,b,doors)
+ local raised=snapshot(elevated,a,b,doors)
+ local count=0
+ for key,node in pairs(original) do
+  local x,y,z=key:match("^(%-?%d+):(%-?%d+):(%-?%d+)$")
+  local moved=x..":"..(tonumber(y)+4)..":"..z
+  assert(raised[moved]==node,"elevated prefab mismatch "..key)
+  count=count+1
+ end
+ local actual=0
+ for _ in pairs(raised) do actual=actual+1 end
+ assert(count==actual and count>0)
+end
+for _,h in ipairs(elevated.houses) do
+ local floor=elevated.house_floor(h)
+ local original=S.plot(h.id)
+ local center=h.x+math.floor(h.w/2)
+ assert(floor==(h.x<0 and 8 or 12))
+ assert(elevated.house_node(h,center,floor,h.z+1)=="planks")
+ assert(not elevated.house_node(h,center,floor+1,h.z))
+ assert(not elevated.house_node(h,center,floor+2,h.z))
+ assert(elevated.architecture(h,center,floor+5+math.floor((h.w-1)/2),h.z+1,h.roof)
+     ==S.architecture(original,center,13+math.floor((h.w-1)/2),h.z+1,h.roof))
+end
+for id,d in pairs(elevated.stations) do
+ assert(d.y==S.stations[id].y+(d.x<0 and 0 or 4))
+end
+for id,d in pairs(elevated.residences) do assert(d.y==S.residences[id].y+4) end
+for id,d in pairs(elevated.workstations) do assert(d.y==S.workstations[id].y+4) end
+assert(elevated.starter_bed.y==S.starter_bed.y)
+-- A vertically split mapgen chunk must generate the same raised buildings.
+local whole=snapshot(elevated,a,b,false)
+local lower=snapshot(elevated,a,{x=b.x,y=15,z=b.z},false)
+for k,v in pairs(snapshot(elevated,{x=a.x,y=16,z=a.z},b,false)) do lower[k]=v end
+for k,v in pairs(whole) do assert(lower[k]==v,"vertical chunk seam "..k) end
+print("Elevated town prefab geometry, doors, fixtures and vertical chunk seams passed")
