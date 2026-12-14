@@ -21,7 +21,7 @@ function mesh(name,d){
   let height=z/Z*h;
   // Retain the seat height used by the seated villager animation.
   if(name==="bench")height=z<=5?z/5*.57:.57+(z-5)/5*(h-.57);
-  return [(x/X*2-1)*rx,-.5+height,(y/Y*2-1)*rz].map(a=>Number(a.toFixed(5)));
+  return [(x/X*2-1)*rx,(d.base_y??-.5)+height,(y/Y*2-1)*rz].map(a=>Number(a.toFixed(5)));
  };
  for(let axis=0;axis<3;axis++){
   const a=(axis+1)%3,b=(axis+2)%3;

@@ -133,3 +133,27 @@ for _,pair in ipairs({{base,middle_bottom},{middle_top,middle_bottom},{middle_to
  for k in pairs(pair[2]) do assert(pair[1][k]) end
 end
 print("Three fluted trunk sections share continuous sixteen-vertex seams and bark palette")
+
+-- Imported upper canopies retain the anchor coordinate and sightline envelope.
+for _,d in ipairs({{"oak_small",2.1,1.8,6},{"pine_small",1.55,1.55,3}}) do
+ local file=assert(io.open("mods/lifecraft_world/models/lc_cc0_"..d[1]..".obj","r"))
+ local verts,faces,used=0,0,{}
+ for line in file:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if x then
+   verts=verts+1
+   assert(math.abs(tonumber(x))<=d[2]+.00001 and math.abs(tonumber(z))<=d[3]+.00001)
+   assert(tonumber(y)>=-1.5 and tonumber(y)<=1.45)
+   assert(5+tonumber(y)-.5>=2.8)
+  elseif line:match("^f ") then
+   faces=faces+1
+   for a,b in line:gmatch("(%d+)/(%d+)") do
+    assert(tonumber(a)<=verts and tonumber(b)>=1 and tonumber(b)<=d[4])
+    used[tonumber(b)]=true
+   end
+  end
+ end
+ file:close()
+ assert(verts>0 and faces>0 and used[d[4]])
+end
+print("Imported oak and pine canopies preserve the walking clearance and source palette")

@@ -454,6 +454,28 @@ end
 -- One visible whole-tree canopy; surrounding leaf cells retain the leaf
 -- group for harvesting/renewal, but do not obstruct a player's view or movement.
 local bark_colors={{118,83,53},{145,105,66},{91,65,45}}
+-- Imported upper portions retain the original artist geometry; the existing
+-- interactive trunk cells remain the lower portion and harvesting authority.
+local cc0_crowns={
+    oak={mesh="lc_cc0_oak_small.obj",wood=2,colors={{92,65,48},{122,86,60},{61,106,60},{85,141,69},{121,176,82},{162,201,103}}},
+    pine={mesh="lc_cc0_pine_small.obj",wood=0,colors={{44,86,70},{59,113,86},{86,144,106}}},
+}
+local function canopy_palette(kind,season,a,b,dark)
+    local d=cc0_crowns[kind]
+    if not d then return "lc_nature_"..kind..".obj",{dark,a,b,bark_colors[1],bark_colors[2],bark_colors[3]} end
+    local colors={}
+    for i,c in ipairs(d.colors) do
+        local target,weight
+        if i>d.wood and season>1 then
+            target=i==#d.colors and b or a
+            weight=season==2 and .20 or season==3 and .70 or .65
+        end
+        local color={}
+        for j=1,3 do color[j]=target and math.floor(c[j]*(1-weight)+target[j]*weight+.5) or c[j] end
+        colors[i]=color
+    end
+    return d.mesh,colors
+end
 for kind,seasons in pairs(tree_palettes) do
     for season,pair in ipairs(seasons) do
         local a,b=rgb(pair[1]),rgb(pair[2])
@@ -463,9 +485,10 @@ for kind,seasons in pairs(tree_palettes) do
             drawtype="airlike",walkable=false,pointable=false,buildable_to=false,
             sunlight_propagates=true,
         })
+        local mesh,colors=canopy_palette(kind,season,a,b,dark)
         core.register_node("lifecraft_world:crown_"..kind.."_"..season,{
-            description=kind.." canopy",drawtype="mesh",mesh="lc_nature_"..kind..".obj",
-            visual_scale=1,tiles={{name=mesh_palette({dark,a,b,bark_colors[1],bark_colors[2],bark_colors[3]}),backface_culling=false}},
+            description=kind.." canopy",drawtype="mesh",mesh=mesh,
+            visual_scale=1,tiles={{name=mesh_palette(colors),backface_culling=false}},
             paramtype="light",sunlight_propagates=true,walkable=false,pointable=false,
             diggable=false,groups={leaves=1,snappy=3,not_in_creative_inventory=1},
         })

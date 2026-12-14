@@ -86,6 +86,11 @@ local function registry()
         local fill=core.registered_nodes[W.."leaves_"..kind.."_1"]
         check(crown and crown.drawtype=="mesh" and not crown.walkable and crown.groups.leaves==1,"whole tree canopy "..kind)
         check(fill and fill.drawtype=="airlike" and not fill.walkable and fill.groups.leaves==1,"nonobstructive crown marker "..kind)
+        local expected=kind=="oak" and "lc_cc0_oak_small.obj" or kind=="pine" and "lc_cc0_pine_small.obj" or "lc_nature_maple.obj"
+        for season=1,4 do
+            local d=core.registered_nodes[W.."crown_"..kind.."_"..season]
+            check(d.mesh==expected and not d.walkable and d.groups.leaves==1,"seasonal canopy registration "..kind)
+        end
     end
     core.log("action","LIFECRAFT_SMOKE registry passed")
 end
