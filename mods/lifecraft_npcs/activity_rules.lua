@@ -11,10 +11,24 @@ end
 -- Each plaza bench has a distinct reserved approach, never a path through furniture.
 A.benches={mira={x=64,y=9,z=62},bram={x=64,y=9,z=65},
     elin={x=84,y=9,z=63},ada={x=84,y=9,z=66}}
-function A.seat(id,state,target,leisure)
-    local b=A.benches[id]
-    if not b or state~="Relaxing" or target.x~=leisure.x or target.z~=leisure.z then return end
-    return b,{x=b.x,y=b.y,z=b.z-1}
+-- Existing residential and public indoor chairs. Ada has no chair in
+-- her workshop residence, so she keeps her normal standing routine.
+A.chairs={mira={x=44,y=9,z=82},bram={x=96,y=9,z=82},
+    elin={x=89,y=9,z=44},rowan={x=104,y=9,z=44}}
+function A.seat(id,state,target,leisure,home)
+    local b,kind
+    if state=="Relaxing" and target.x==leisure.x and target.z==leisure.z then
+        b,kind=A.benches[id],"town_bench"
+    elseif home and (state=="Staying indoors" or state=="Resting indoors")
+        and target.x==home.x and target.z==home.z then
+        b,kind=A.chairs[id],"dining_chair"
+    end
+    if not b then return end
+    return b,{x=b.x,y=b.y,z=b.z-1},kind
+end
+function A.seat_position(b,kind)
+    -- Chair surface is 0.06 node units lower than the public bench.
+    return {x=b.x,y=b.y+(kind=="dining_chair" and -.04 or .02),z=b.z-.08}
 end
 function A.animation(status)
     if status=="Walking" then return "walk" end

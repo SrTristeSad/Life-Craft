@@ -68,3 +68,29 @@ for id,b in pairs(A.benches) do
  assert(not A.seat(id,"Relaxing",R.places[id].alternate,v.leisure))
 end
 print("Four independent plaza seats with accessible approaches")
+
+local chairs=0
+for id,b in pairs(A.chairs) do
+ local v=R.villagers[id]
+ local seat,approach,kind=A.seat(id,"Resting indoors",v.home,v.leisure,v.home)
+ assert(seat==b and kind=="dining_chair")
+ assert(open(approach.x,approach.z) and not open(b.x,b.z))
+ assert(P.path(v.home,approach,open,M.road),id.." no indoor seat route")
+ local found=false
+ for _,d in ipairs(S.interiors) do
+  if d.x==b.x and d.y==b.y and d.z==b.z and d.node==kind then found=true end
+ end
+ assert(found and not reserved[b.x..":"..b.z])
+ reserved[b.x..":"..b.z]=true
+ assert(A.seat(id,"Staying indoors",v.home,v.leisure,v.home)==b)
+ assert(not A.seat(id,"Working",v.work,v.leisure,v.home))
+ assert(not A.seat(id,"At home",v.home,v.leisure,v.home))
+ assert(not A.seat(id,"Resting indoors",v.work,v.leisure,v.home))
+ local p=A.seat_position(b,kind)
+ assert(math.abs(p.y-(b.y-.04))<1e-6 and p.z<b.z)
+ chairs=chairs+1
+end
+assert(chairs==4)
+local ada=R.villagers.ada
+assert(not A.seat("ada","Resting indoors",ada.home,ada.leisure,ada.home))
+print("Four residential chairs with reachable approaches and daytime-only seating")

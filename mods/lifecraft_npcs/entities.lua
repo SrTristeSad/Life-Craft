@@ -124,12 +124,13 @@ core.register_entity(entity,{
         local pos=self.object:get_pos()
         if not pos then return end
         local target,state=destination(self.id)
-        local bench,approach=A.seat(self.id,state,target,R.villagers[self.id].leisure)
+        local v=R.villagers[self.id]
+        local bench,approach,kind=A.seat(self.id,state,target,v.leisure,v.home)
         local function usable()
             if not bench or passable(approach)~=true then return false end
             local n=core.get_node_or_nil(bench)
             local above=core.get_node_or_nil({x=bench.x,y=bench.y+1,z=bench.z})
-            return n and n.name=="lifecraft_world:town_bench" and above and above.name=="air"
+            return n and n.name=="lifecraft_world:"..kind and above and above.name=="air"
         end
         local in_talk=talking(self,pos)
         local partner,other
@@ -139,13 +140,13 @@ core.register_entity(entity,{
             local b=self.seated
             local exit={x=b.x,y=b.y,z=b.z-1}
             -- Do not restore collisions inside furniture; find a clear exit.
-            if passable(exit)~=true then
+            if not static_open(exit.x,exit.z) or passable(exit)~=true then
                 for _,d in ipairs({{1,0},{-1,0},{0,1}}) do
                     local q={x=b.x+d[1],y=b.y,z=b.z+d[2]}
                     if static_open(q.x,q.z) and passable(q)==true then exit=q;break end
                 end
             end
-            if passable(exit)~=true then return end
+            if not static_open(exit.x,exit.z) or passable(exit)~=true then return end
             self.object:set_pos(exit)
             self.object:set_properties({physical=true})
             self.object:set_acceleration({x=0,y=-9.81,z=0})
@@ -195,7 +196,7 @@ core.register_entity(entity,{
             self.object:set_velocity({x=0,y=0,z=0})
             self.object:set_acceleration({x=0,y=0,z=0})
             self.object:set_properties({physical=false})
-            self.object:set_pos({x=bench.x,y=bench.y+.02,z=bench.z-.08})
+            self.object:set_pos(A.seat_position(bench,kind))
             self.object:set_yaw(core.dir_to_yaw({x=0,y=0,z=-1}))
             self.seated=bench
             self.route=nil
