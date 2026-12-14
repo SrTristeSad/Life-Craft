@@ -1,6 +1,18 @@
 local L=lifecraft_life
 local I=dofile(core.get_modpath("lifecraft_life").."/inventory_rules.lua")
 L.inventory_rules=I
+local E=dofile(core.get_modpath("lifecraft_life").."/economy_rules.lua")
+function L.inventory_category(name)
+    local def=core.registered_items[name]
+    return I.category(name,def and def.type,L.rules.crops,E.prices)
+end
+function L.organize_backpack(p)
+    local inv=p:get_inventory()
+    local list=I.organize(inv:get_list("main") or {},ItemStack,I.hotbar,L.inventory_category)
+    if not list then return false end
+    inv:set_list("main",list)
+    return true
+end
 function L.refresh_inventory(p)
     local inv=p:get_inventory()
     local meta=p:get_meta()
@@ -34,8 +46,6 @@ function L.upgrade_backpack(p)
 end
 core.register_on_player_receive_fields(function(p,form,fields)
     if form~="" or not fields.lc_sort then return end
-    local inv=p:get_inventory()
-    local list=I.organize(inv:get_list("main") or {},ItemStack)
-    if list then inv:set_list("main",list) end
+    L.organize_backpack(p)
     return true
 end)

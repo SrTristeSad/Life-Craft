@@ -58,6 +58,8 @@ local function own(pos,p)
 end
 L.owns_furniture=own
 local cabinet_list="storage"
+local cabinet_sessions={}
+local I=L.inventory_rules
 local function cabinet_access(pos,p)
     local n=core.get_node_or_nil(pos)
     return n and n.name==P.."cabinet" and own(pos,p)
@@ -76,24 +78,82 @@ function L.cabinet_inventory(pos,p)
     if not cabinet_access(pos,p) then return end
     return ensure_cabinet(pos)
 end
-local function cabinet_open(pos,p)
+function L.cabinet_action(pos,p,action)
+    if action~="store" and action~="merge" and action~="take" and action~="sort" and action~="sort_bag" then return nil,"Unknown storage action." end
+    local inv=L.cabinet_inventory(pos,p)
+    if not inv then return nil,"Cabinet unavailable." end
+    local bag=p:get_inventory()
+    local storage=inv:get_list(cabinet_list) or {}
+    if action=="sort" then
+        local sorted=I.organize(storage,ItemStack,0,L.inventory_category)
+        if not sorted then return nil,"Cannot organize storage." end
+        inv:set_list(cabinet_list,sorted)
+        return 0,"Cabinet organized."
+    elseif action=="sort_bag" then
+        if not L.organize_backpack(p) then return nil,"Cannot organize backpack." end
+        return 0,"Backpack organized."
+    end
+    local main=bag:get_list("main") or {}
+    local a,b,moved
+    if action=="take" then
+        a,b,moved=I.transfer(storage,main,ItemStack,0,I.hotbar,false)
+        if moved>0 then inv:set_list(cabinet_list,a); bag:set_list("main",b) end
+    else
+        a,b,moved=I.transfer(main,storage,ItemStack,I.hotbar,0,action=="merge")
+        if moved>0 then bag:set_list("main",a); inv:set_list(cabinet_list,b) end
+    end
+    return moved,moved>0 and ("Transferred "..moved.." items.") or "No compatible items or free space."
+end
+local function cabinet_open(pos,p,msg)
     local inv=L.cabinet_inventory(pos,p)
     if not inv then return false end
     local size=inv:get_size(cabinet_list)
     local width,rows=F.backpack_grid(p:get_inventory():get_size("main"))
     local cabinet_rows=math.ceil(size/8)
-    local bag_y=1.1+cabinet_rows*1.25
+    local controls_y=.95+cabinet_rows*1.25
+    local bag_y=controls_y+1.45
     local loc="nodemeta:"..pos.x..","..pos.y..","..pos.z
+    local used=0
+    for _,stack in ipairs(inv:get_list(cabinet_list) or {}) do
+        if not stack:is_empty() then used=used+1 end
+    end
+    cabinet_sessions[p:get_player_name()]=vector.new(pos)
     core.show_formspec(p:get_player_name(),P.."cabinet",
-        "formspec_version[4]size[10.8,"..(bag_y+rows*1.25+1.15).."]"..
-        "label[0.4,0.35;Wooden cabinet - "..size.." slots]"..
+        "formspec_version[4]size[10.8,"..(bag_y+rows*1.25+1.25).."]"..
+        "label[0.4,0.35;Wooden cabinet - "..used.." / "..size.." occupied slots]"..
         "list["..loc..";"..cabinet_list..";0.4,0.8;8,"..cabinet_rows..";]"..
-        "label[0.4,"..(bag_y-.26)..";Backpack]"..
+        "button[0.4,"..controls_y..";2.4,.65;store;Store backpack]"..
+        "button[2.9,"..controls_y..";2.4,.65;merge;Stack matching]"..
+        "button[5.4,"..controls_y..";2.4,.65;take;Take to backpack]"..
+        "button[7.9,"..controls_y..";2.4,.65;sort;Sort cabinet]"..
+        "label[0.4,"..(controls_y+.83)..";"..core.formspec_escape(msg or "Quick transfer protects the first 8 hotbar slots.").."]"..
+        "label[0.4,"..(bag_y-.28)..";Backpack (first row: hotbar)]"..
         "list[current_player;main;0.4,"..bag_y..";"..width..","..rows..";]"..
         "listring["..loc..";"..cabinet_list.."]listring[current_player;main]"..
+        "button[0.4,"..(bag_y+rows*1.25+.1)..";3,.65;sort_bag;Sort backpack]"..
         "button_exit[7.7,"..(bag_y+rows*1.25+.1)..";2.6,.65;close;Close]")
     return true
 end
+core.register_on_player_receive_fields(function(p,form,fields)
+    if form~=P.."cabinet" then return end
+    local name=p:get_player_name()
+    local pos=cabinet_sessions[name]
+    if fields.quit or fields.close or not pos then cabinet_sessions[name]=nil; return true end
+    if not cabinet_access(pos,p) then
+        cabinet_sessions[name]=nil
+        core.close_formspec(name,form)
+        return true
+    end
+    for _,action in ipairs({"store","merge","take","sort","sort_bag"}) do
+        if fields[action] then
+            local _,msg=L.cabinet_action(pos,p,action)
+            cabinet_open(pos,p,msg)
+            break
+        end
+    end
+    return true
+end)
+core.register_on_leaveplayer(function(p) cabinet_sessions[p:get_player_name()]=nil end)
 local function cabinet_can_dig(pos,p)
     local inv=L.cabinet_inventory(pos,p)
     return inv~=nil and inv:is_empty(cabinet_list)

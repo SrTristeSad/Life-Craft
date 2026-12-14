@@ -12,6 +12,7 @@ local function copy(x)
 end
 function methods:is_empty() return self.count==0 end
 function methods:get_name() return self.name end
+function methods:get_count() return self.count end
 function methods:to_string() return self.name..":"..self.meta..":"..self.count end
 function methods:add_item(other)
     local rem=copy(other)
@@ -45,3 +46,41 @@ for _,key in ipairs(F.order) do
     assert(found and found.output==key and found.level==F.items[key].level)
 end
 print("Backpack, inventory sorting and furniture rules passed")
+
+-- The mock uses the same stack compatibility contract as ItemStack.
+local function empty(n)
+    local a={}
+    for j=1,n do a[j]=copy("") end
+    return a
+end
+local function stack(name,count,meta)
+    return copy({name=name,count=count,meta=meta or ""})
+end
+local bag,box=empty(12),empty(3)
+bag[1]=stack("wood",30)
+bag[9]=stack("wood",50)
+bag[10]=stack("stone",20)
+bag[11]=stack("axe",1,"gold")
+box[1]=stack("wood",80)
+box[2]=stack("axe",1,"iron")
+local a,b,n=I.transfer(bag,box,copy,8,0,true)
+assert(n==19 and b[1].count==99 and a[9].count==31)
+assert(a[1].count==30 and a[10].count==20 and a[11].meta=="gold" and b[3]:is_empty())
+assert(bag[9].count==50 and box[1].count==80)
+a,b,n=I.transfer(a,b,copy,8,0,false)
+assert(n==31 and b[3].name=="wood" and b[3].count==31)
+assert(a[9]:is_empty() and a[10].count==20 and a[11].meta=="gold" and b[2].meta=="iron")
+local dst=empty(10)
+dst[1]=stack("wood",1)
+a,b,n=I.transfer(b,dst,copy,0,8,false)
+assert(n==100 and b[1].count==1 and b[9].count==99 and b[10].name=="axe" and b[10].meta=="iron")
+assert(a[3].count==31 and a[1]:is_empty() and a[2]:is_empty())
+local sorted=I.organize({stack("wood",12),stack("wood",24),stack("axe",1,"gold")},copy,0)
+assert(sorted[1].meta=="gold" and sorted[2].count==36 and sorted[3]:is_empty())
+assert(I.category("lifecraft_life:axe","tool",{}, {})==1)
+assert(I.category("lifecraft_life:turnip_seed","craft",{}, {})==2)
+assert(I.category("lifecraft_life:turnip_gold","craft",{turnip=true},{})==3)
+assert(I.category("lifecraft_life:wood","craft",{}, {})==4)
+assert(I.category("lifecraft_life:cheese","craft",{}, {cheese={sale=230}})==5)
+assert(I.category("lifecraft_life:build_door","craft",{}, {})==6)
+print("Storage transfers, partial capacity, protected hotbar, metadata and categories passed")
