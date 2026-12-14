@@ -204,6 +204,29 @@ function S.architecture_at(x,y,z,node)
     end
     return node
 end
+-- Rooftop details are anchored directly above the actual ridge cell.
+-- Their vertical coordinates follow the persisted building floor.
+S.roof_details={}
+local chimney_by_house={
+    farmhouse="chimney_brick",inn="chimney_brick",
+    blacksmith="chimney_stone",home_west="chimney_stone",
+    home_east="chimney_brick",
+}
+for _,h in ipairs(S.houses) do
+    local kind=chimney_by_house[h.id]
+    if kind and not h.purchased then
+        local dx=math.floor(h.w/2)
+        local y=S.house_floor(h)+5+math.min(dx,h.w-1-dx)
+        S.roof_details[#S.roof_details+1]={house=h.id,x=h.x+dx,y=y+1,z=h.z+h.d-3,node=kind}
+    end
+end
+function S.visit_roof_details(minp,maxp,put)
+    for _,d in ipairs(S.roof_details) do
+        if d.x>=minp.x and d.x<=maxp.x and d.y>=minp.y and d.y<=maxp.y and d.z>=minp.z and d.z<=maxp.z then
+            put(d.x,d.y,d.z,d.node)
+        end
+    end
+end
 -- Door overlay is separate from logical building geometry and NPC route grids.
 S.doors={}
 for _,h in ipairs(S.houses) do

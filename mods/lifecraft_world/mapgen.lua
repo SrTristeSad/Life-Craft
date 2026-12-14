@@ -30,6 +30,7 @@ local function get_ids()
     t.door_closed_upper=core.get_content_id("lifecraft_world:door_closed_upper")
     for _,name in ipairs(S.architecture_names) do t[name]=core.get_content_id("lifecraft_world:"..name) end
     for _,d in ipairs(S.interiors) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
+    for _,d in ipairs(S.roof_details) do t[d.node]=core.get_content_id("lifecraft_world:"..d.node) end
     for _,kind in ipairs(G.kinds) do
         local name=G.name(kind,1)
         t[name]=core.get_content_id("lifecraft_world:"..name)
@@ -93,6 +94,7 @@ core.register_on_generated(function(vm,minp,maxp)
     end
     S.visit(minp,maxp,function(x,y,z,node) put(x,y,z,ids[node],false) end)
     S.visit_doors(minp,maxp,function(x,y,z,node) put(x,y,z,ids[node],true) end)
+    S.visit_roof_details(minp,maxp,function(x,y,z,node) put(x,y,z,ids[node],true) end)
     for _,d in ipairs(V.decor) do
         local q=V.decor_pos(M,d)
         put(q.x,q.y,q.z,ids[d.node],true)

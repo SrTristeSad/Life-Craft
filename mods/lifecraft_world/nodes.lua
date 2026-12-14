@@ -523,6 +523,21 @@ for name,d in pairs(prop_palettes) do
     core.override_item("lifecraft_world:"..name,{drawtype="mesh",mesh="lc_cc0_"..d[1]..".obj",tiles={mesh_palette(d[2])},
         visual_scale=1,collision_box=old.node_box,selection_box=old.selection_box})
 end
+-- CC0 rooftop details are separate from the structural roof cells.
+for _,d in ipairs({
+    {"chimney_brick",{{189,184,174},{176,90,68},{143,70,54},{74,68,64}}},
+    {"chimney_stone",{{168,163,154},{189,184,174},{133,128,122},{74,68,64}}},
+}) do
+    local box={type="fixed",fixed={-.33,-.5,-.33,.33,1,.33}}
+    core.register_node("lifecraft_world:"..d[1],{
+        description=d[1]=="chimney_brick" and "Brick chimney" or "Stone chimney",
+        drawtype="mesh",mesh="lc_cc0_"..d[1]..".obj",visual_scale=1,
+        tiles={{name=mesh_palette(d[2]),backface_culling=false}},
+        paramtype="light",walkable=true,diggable=false,
+        collision_box=box,selection_box=box,
+        groups={not_in_creative_inventory=1,lc_roof_detail=1},
+    })
+end
 local function gravel_texture()
     local colors={"#B9A58B","#B2A089","#C5B49B","#A8957D"}
     local data={}

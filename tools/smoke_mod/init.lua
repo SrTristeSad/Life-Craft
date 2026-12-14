@@ -243,6 +243,7 @@ for _,d in ipairs(S.doors) do
 end
 for _,s in pairs(S.stations) do add({x=s.x,y=s.y,z=s.z},W..s.node) end
 for _,d in ipairs(S.interiors) do add({x=d.x,y=d.y,z=d.z},W..d.node) end
+for _,d in ipairs(S.roof_details) do add(d,W..d.node) end
 for _,d in ipairs(lifecraft_world.visual.decor) do
     if d.node=="town_lantern" then add(lifecraft_world.visual.decor_pos(M,d),W..d.node) end
 end
