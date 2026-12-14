@@ -35,7 +35,7 @@ function N.sync_festival_fixture(slot,day,minute)
     local floor={x=slot.x,y=slot.y-1,z=slot.z}
     local head={x=slot.x,y=slot.y+1,z=slot.z}
     local a,b=core.get_node_or_nil(floor),core.get_node_or_nil(head)
-    if not a or a.name~="lifecraft_world:grass" or not b or b.name~="air"
+    if not a or (a.name~="lifecraft_world:grass" and a.name~="lifecraft_world:plaza_paving") or not b or b.name~="air"
         or core.is_protected(slot,"") or core.is_protected(floor,"") or core.is_protected(head,"")
         or #core.get_objects_inside_radius(slot,1.5)>0 then return false end
     core.set_node(slot,{name=desired})

@@ -512,7 +512,7 @@ local function gravel_texture()
 end
 core.override_item("lifecraft_world:road",{tiles={gravel_texture()}})
 -- Flat, walkable road surfaces. Both variants drop the original gravel node.
-local function path_texture(paved)
+local function path_texture(paved,plaza)
     local data={}
     for y=0,63 do for x=0,63 do
         local c
@@ -521,7 +521,10 @@ local function path_texture(paved)
             local u=(x+(row%2)*16)%32
             local v=y%16
             local shade=(math.floor((x+(row%2)*16)/32)*7+row*11)%3
-            if u==0 or v==0 then c="#777B74"
+            if plaza then
+                local a,b=x%16,y%16
+                c=(a==0 or b==0) and "#928674" or (a==1 or b==1) and "#E1D5BB" or (math.floor(x/16)+math.floor(y/16))%2==0 and "#C8B99D" or "#B9AB90"
+            elseif u==0 or v==0 then c="#777B74"
             elseif u==1 or v==1 then c="#B8B9AA"
             else c=({"#A3A79D","#989D94","#ADB0A5"})[shade+1] end
         else
@@ -578,6 +581,11 @@ for _,variant in ipairs({"sand_wet","sand_pebbles"}) do
         drop="lifecraft_world:sand",
     })
 end
+core.register_node("lifecraft_world:plaza_paving",{
+    description="Town square sandstone tiles",
+    tiles={path_texture(true,true)},groups={crumbly=2,not_in_creative_inventory=1},
+    drop="lifecraft_world:road",
+})
 local function water_animation()
     local data={}
     for frame=0,7 do

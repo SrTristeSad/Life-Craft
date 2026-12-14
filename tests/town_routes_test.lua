@@ -33,3 +33,12 @@ local route=assert(P.path(a,b,function(x,z) return open(x,z) and not (x==70 and 
 for _,q in ipairs(route) do assert(not (q.x==70 and q.z==38)) end
 assert(not P.path(a,b,function(x,z) return x==70 and (z==36 or z==40) end))
 print("Town routes passed: "..checked.." destination pairs plus obstacle detour and schedule checks")
+
+local T=dofile("mods/lifecraft_world/terrain_surface.lua")
+local F=dofile("mods/lifecraft_npcs/festival_rules.lua")
+for _,slot in ipairs(F.slots) do
+ assert(T.surface(M,slot.x,slot.z)=="plaza_paving")
+ assert(open(slot.x,slot.z))
+end
+for _,spot in pairs(R.festival_spots) do assert(open(spot.x,spot.z)) end
+print("Paved public square preserves festival and NPC destinations")

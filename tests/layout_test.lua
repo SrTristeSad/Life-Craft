@@ -45,7 +45,7 @@ for z=M.min,M.max do for x=M.min,M.max do
     surfaces[name]=(surfaces[name] or 0)+1
     if zone=="sea" or zone=="beach" or zone=="lake" or zone=="lake_shore" then
         assert(T.base(name)=="sand")
-    elseif zone=="farm" or zone=="town" then assert(name=="grass")
+    elseif zone=="farm" or zone=="town" then assert(T.base(name)=="grass")
     elseif zone=="road" then assert(T.base(name)=="road") end
     if name=="sand_wet" or name=="sand_pebbles" then assert(zone=="beach" or zone=="lake_shore") end
 end end
@@ -56,7 +56,7 @@ assert(T.surface(M,-66,126)=="sand")
 assert(T.surface(M,-100,32)=="grass")
 print("Shoreline surface variants preserve region, base terrain and farm compatibility")
 
-assert(M.revision==5)
+assert(M.revision==6)
 for x=-118,24 do assert(M.road(x,28) and M.height(x,28)==8,"direct farm road") end
 for z=28,36 do assert(M.road(24,z) and M.height(24,z)==8,"town entrance connection") end
 -- Fixed plots remain at their original height. Natural fields can rise
@@ -97,5 +97,13 @@ assert(T.base("road_rural")=="road" and T.base("road_paved")=="road")
 assert(surfaces.road_rural>0 and surfaces.road_paved>0 and surfaces.road>0)
 M.revision=4
 assert(T.surface(M,-100,28)=="road" and T.surface(M,70,36)=="road")
-M.revision=5
+M.revision=6
 print("Rural and urban road surfaces preserve legacy layout and road classification")
+
+assert(T.surface(M,78,64)=="plaza_paving")
+assert(T.surface(M,67,60)=="grass")
+assert(T.surface(M,70,64)=="road_paved")
+assert(surfaces.plaza_paving>0)
+M.revision=5
+assert(T.surface(M,78,64)=="grass")
+M.revision=6

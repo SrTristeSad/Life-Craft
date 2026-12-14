@@ -4,9 +4,9 @@ local path=core.get_modpath(core.get_current_modname())
 -- Persist the choice in world mod storage and share it with mapgen threads.
 local storage=core.get_mod_storage()
 local revision=storage:get_int("layout_revision")
-if revision~=1 and revision~=2 and revision~=3 and revision~=4 and revision~=5 then
+if revision~=1 and revision~=2 and revision~=3 and revision~=4 and revision~=5 and revision~=6 then
     local previous=io.open(core.get_worldpath().."/map_meta.txt","r")
-    if previous then previous:close(); revision=1 else revision=5 end
+    if previous then previous:close(); revision=1 else revision=6 end
     storage:set_int("layout_revision",revision)
 end
 core.ipc_set("lifecraft_world:layout_revision",revision)
@@ -102,7 +102,7 @@ core.register_globalstep(function(dt)
             local above={x=d.x,y=10,z=d.z}
             local floor=core.get_node_or_nil(below)
             local head=core.get_node_or_nil(above)
-            if node and node.name=="air" and floor and floor.name=="lifecraft_world:grass"
+            if node and node.name=="air" and floor and (floor.name=="lifecraft_world:grass" or floor.name=="lifecraft_world:plaza_paving")
                 and head and head.name=="air" and not core.is_protected(pos,"")
                 and not core.is_protected(below,"") and not core.is_protected(above,"")
                 and #core.get_objects_inside_radius(pos,1.5)==0 then
