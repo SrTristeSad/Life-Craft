@@ -89,4 +89,8 @@ V.decor={
     {x=91,z=78,node="town_lantern"},
     {x=53,z=56,node="town_lantern"},
 }
+-- Shared by generation and restoration of urban decorations.
+function V.decor_pos(M,d)
+    return {x=d.x,y=M.plot_floor("town")+1,z=d.z}
+end
 return V

@@ -93,3 +93,13 @@ for dz=-2,2 do for dx=-2,2 do
  assert(not S.house_node(house,x,9,z))
 end end
 print("Clear under-canopy sightlines and flat farmhouse starting forecourt passed")
+
+-- The same decoration positions are used by mapgen and runtime restoration.
+local raised={plot_floor=function(name) assert(name=="town"); return 12 end}
+for _,d in ipairs(V.decor) do
+ local original=V.decor_pos(M,d)
+ local elevated=V.decor_pos(raised,d)
+ assert(original.y==9 and elevated.y==13)
+ assert(original.x==elevated.x and original.z==elevated.z)
+end
+print("All urban decorations share the configured town elevation")

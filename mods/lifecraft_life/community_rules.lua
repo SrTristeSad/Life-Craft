@@ -8,6 +8,16 @@ C.collections={
     mines={label="Mountain treasures",reward=1200,items={{"coal",5},{"copper_bar",2},{"iron_bar",2},{"gold_bar",2},{"slime_gel",3}}},
 }
 C.final_reward=3000
+function C.fixtures(floor)
+    local y=floor+1
+    return {
+        crops={x=50,y=y,z=61},
+        pantry={x=60,y=y,z=61},
+        fish={x=50,y=y,z=66},
+        forest={x=60,y=y,z=66},
+        mines={x=55,y=y,z=68},
+    }
+end
 function C.new() return {donations={},claimed={},finished=false} end
 function C.required(id,key)
     local def=C.collections[id]

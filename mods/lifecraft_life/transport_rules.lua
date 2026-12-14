@@ -14,6 +14,11 @@ function T.position(M,id)
  local s=T.stops[id]
  if s then return {x=s.x,y=M.height(s.x,s.z)+1,z=s.z} end
 end
+function T.safe_surface(surface,name)
+    if type(name)~="string" then return false end
+    local short=name:match("^lifecraft_world:(.+)$")
+    return short~=nil and surface.base(short)=="road"
+end
 function T.nearest(M,pos)
  if not pos then return end
  local best,dist

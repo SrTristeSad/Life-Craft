@@ -1,5 +1,6 @@
 local L=lifecraft_life
 local M=lifecraft_world.layout
+local Surface=dofile(core.get_modpath("lifecraft_world").."/terrain_surface.lua")
 local T=dofile(core.get_modpath("lifecraft_life").."/transport_rules.lua")
 L.transport_rules=T
 local sessions={}
@@ -53,7 +54,7 @@ local function safe(q)
  local a=core.get_node_or_nil(q)
  local b=core.get_node_or_nil({x=q.x,y=q.y+1,z=q.z})
  local c=core.get_node_or_nil({x=q.x,y=q.y-1,z=q.z})
- return a and b and c and a.name=="air" and b.name=="air" and c.name=="lifecraft_world:road"
+ return a and b and c and a.name=="air" and b.name=="air" and T.safe_surface(Surface,c.name)
 end
 local function depart(p,from,to)
  local name=p:get_player_name()

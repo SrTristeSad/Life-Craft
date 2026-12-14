@@ -33,3 +33,17 @@ for _,p in ipairs({{50,61},{60,61},{50,66},{60,66},{55,68}}) do
     assert(S.house_node(h,p[1],8,p[2])=="planks" and not S.house_node(h,p[1],9,p[2]))
 end
 print("Community collections and restoration checks passed")
+
+local elevated=assert(loadfile("mods/lifecraft_world/structures.lua"))(function(plot)
+ return plot=="town" and 12 or 8
+end)
+local original=C.fixtures(8)
+local raised=C.fixtures(elevated.stations.community.y-1)
+local h=elevated.plot("community_center")
+for _,id in ipairs(C.order) do
+ local q=assert(raised[id])
+ assert(q.y==13 and q.x==original[id].x and q.z==original[id].z)
+ assert(elevated.house_node(h,q.x,q.y-1,q.z)=="planks")
+ assert(not elevated.house_node(h,q.x,q.y,q.z))
+end
+print("Community restoration displays follow the elevated building")

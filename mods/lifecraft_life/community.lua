@@ -54,13 +54,7 @@ local function label(key)
     return (d and d.description and d.description:match("[^\n]+")) or key
 end
 -- Restorations are shared cosmetic milestones; donations and payouts are individual.
-local fixtures={
-    crops={x=50,y=9,z=61},
-    pantry={x=60,y=9,z=61},
-    fish={x=50,y=9,z=66},
-    forest={x=60,y=9,z=66},
-    mines={x=55,y=9,z=68},
-}
+local fixtures=C.fixtures(station.y-1)
 local function install(id)
     if not restored[id] then return end
     local q=fixtures[id]

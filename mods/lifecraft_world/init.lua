@@ -95,22 +95,18 @@ core.register_globalstep(function(dt)
     if #players==0 then return end
     -- Check proximity to each fixture, including outlying streets and homes.
     for _,d in ipairs(V.decor) do
-        local pos={x=d.x,y=9,z=d.z}
+        local pos=V.decor_pos(M,d)
         if any_near(players,pos,40) and not any_near(players,pos,2) then
             local node=core.get_node_or_nil(pos)
-            local below={x=d.x,y=8,z=d.z}
-            local above={x=d.x,y=10,z=d.z}
+            local below={x=pos.x,y=pos.y-1,z=pos.z}
+            local above={x=pos.x,y=pos.y+1,z=pos.z}
             local floor=core.get_node_or_nil(below)
             local head=core.get_node_or_nil(above)
             if node and node.name=="air" and floor and (floor.name=="lifecraft_world:grass" or floor.name=="lifecraft_world:plaza_paving")
                 and head and head.name=="air" and not core.is_protected(pos,"")
                 and not core.is_protected(below,"") and not core.is_protected(above,"")
                 and #core.get_objects_inside_radius(pos,1.5)==0 then
-                if d.node:match("^residence_bed_.*_foot$") then
-        local head_node=core.get_node_or_nil({x=d.x,y=d.y,z=d.z+1})
-        if not head_node or head_node.name~="lifecraft_world:"..d.node:gsub("_foot$","") then return false end
-    end
-    core.set_node(pos,{name="lifecraft_world:"..d.node})
+                core.set_node(pos,{name="lifecraft_world:"..d.node})
                 if lifecraft_life and lifecraft_life.minute and lifecraft_world.refresh_light then
                     lifecraft_world.refresh_light(pos,lifecraft_life.minute())
                 end
@@ -138,6 +134,10 @@ function lifecraft_world.install_interior(pos)
         or not head or head.name~="air" then return false end
     if core.is_protected(pos,"") or core.is_protected(below,"") or core.is_protected(above,"") then return false end
     if #core.get_objects_inside_radius(pos,1.5)>0 then return false end
+    if d.node:match("^residence_bed_.*_foot$") then
+        local head_node=core.get_node_or_nil({x=d.x,y=d.y,z=d.z+1})
+        if not head_node or head_node.name~="lifecraft_world:"..d.node:gsub("_foot$","") then return false end
+    end
     core.set_node(pos,{name="lifecraft_world:"..d.node})
     return true
 end
