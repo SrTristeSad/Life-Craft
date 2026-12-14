@@ -1,5 +1,5 @@
 local F={}
-F.order={"wooden_chair","wooden_table","bed","rug","floor_lamp","cabinet","storage_chest","storage_chest_large"}
+F.order={"wooden_chair","wooden_table","bed","rug","floor_lamp","cabinet","storage_chest","storage_chest_large","workbench"}
 F.items={
  wooden_chair={label="Wooden chair",level=0,ingredients={wood=12}},
  wooden_table={label="Wooden table",level=0,ingredients={wood=20}},
@@ -9,6 +9,7 @@ F.items={
  cabinet={label="Wooden cabinet",level=2,ingredients={wood=30}},
  storage_chest={label="Wooden chest",level=0,ingredients={wood=20}},
  storage_chest_large={label="Reinforced chest",level=2,ingredients={wood=40,iron_bar=2}},
+ workbench={label="Workbench",level=0,ingredients={wood=25,stone=5}},
 }
 F.cabinet_capacity=24
 F.storage={
@@ -37,6 +38,14 @@ function F.storage_floor(id,floor,house,owned_floor,ground)
     if house and floor=="lifecraft_world:planks" then return true end
     if owned_floor then return true end
     return def.outdoor and ground and floor=="lifecraft_world:grass" or false
+end
+function F.outdoor_piece(id)
+    return id=="workbench" or F.storage[id] and F.storage[id].outdoor or false
+end
+function F.outdoor_floor(id,floor,house,owned_floor,ground)
+    if id~="workbench" then return F.storage_floor(id,floor,house,owned_floor,ground) end
+    return (house and floor=="lifecraft_world:planks") or owned_floor
+        or (ground and floor=="lifecraft_world:grass") or false
 end
 function F.backpack_grid(size)
     local n=math.max(1,math.floor(tonumber(size) or 1))

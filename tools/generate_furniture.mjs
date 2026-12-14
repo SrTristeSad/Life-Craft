@@ -13,6 +13,22 @@ function chestGeometry(key,box){
  box(-.24,top-1.02,-d-.3,.24,top-.47,-d-.24,5);
  if(reinforced){for(let x of [-w+.75,w-1.25])for(let y of [-3.2,1.2])box(x,y,-d-.21,x+.3,y+.3,-d-.14,5);}
 }
+function benchGeometry(box){
+ // Original timber bench with trestles, lower shelf, vise and hand tools.
+ for(const x of [-4.5,3.25])for(const z of [-3.5,2.25])box(x,-5,z,x+1.25,1,z+1.25,2);
+ box(-4.8,1,-3.9,4.8,2.4,3.9,1);
+ box(-4.3,-2.8,-3.4,4.3,-1.6,3.4,2);
+ box(-4.6,-.1,2.7,4.6,1,3.6,2);
+ for(const x of [-3.6,-1.8,0,1.8,3.6])box(x,2.4,-3.7,x+.045,2.43,3.7,2);
+ // Metal vise on the front right; wooden block and small hammer.
+ box(2.9,2.4,-4.4,4.8,3.4,-1.3,7);
+ box(3.1,3.4,-4.4,4.6,3.9,-3.7,6);
+ box(3.1,3.4,-2.0,4.6,3.9,-1.3,6);
+ box(3.7,2.75,-4.85,4,3.05,-4.35,5);
+ box(-3.7,2.4,-2.3,-1.2,3.15,.3,1);
+ box(-.7,2.4,1.2,1.7,2.75,1.6,2);
+ box(1.25,2.4,.65,2.05,3.1,2.15,6);
+}
 function model(key){
  const lines=["# Original Life Craft furniture","o "+key]; for(let i=0;i<8;i++)lines.push("vt "+((i+.5)/8)+" 0.5");let n=0;
  function box(x1,y1,z1,x2,y2,z2,c){let p=[[x1,y1,z1],[x2,y1,z1],[x2,y2,z1],[x1,y2,z1],[x1,y1,z2],[x2,y1,z2],[x2,y2,z2],[x1,y2,z2]];for(let v of p)lines.push("v "+v.join(" "));for(let face of [[0,3,2],[0,2,1],[4,5,6],[4,6,7],[0,4,7],[0,7,3],[1,2,6],[1,6,5],[0,1,5],[0,5,4],[3,7,6],[3,6,2]])lines.push("f "+face.map(i=>`${n+i+1}/${c}`).join(" "));n+=8;}
@@ -25,8 +41,9 @@ function model(key){
  else if(key==="floor_lamp"){lathe(0,0,[[-5,2.6],[-4.7,3],[-4,2.3]],5);lathe(0,0,[[-4,.45],[2,.45]],2);lathe(0,0,[[1.6,2.5],[4.8,1.45]],4);lathe(0,0,[[4.8,.4],[4.95,.4]],5);}
  else if(key==="cabinet"){box(-4.3,-5,-3.5,4.3,4.2,3.5,2);box(-4.5,4.2,-3.7,4.5,4.8,3.7,1);for(let x of [-4,.15]){box(x,-3.8,-3.6,x+3.85,3.8,-3.4,1);box(x+.35,-3.3,-3.65,x+3.5,3.3,-3.6,2);}for(let x of [-.65,.65])lathe(x,-3.8,[[-.25,.22],[.3,.22]],5,8);}
  else if(key==="storage_chest"||key==="storage_chest_large")chestGeometry(key,box);
+ else if(key==="workbench")benchGeometry(box);
  else if(key==="stove"){box(-4.8,-5,-4.5,4.8,3.5,4.5,6);box(-4.8,3.5,-4.5,4.8,3.9,4.5,7);box(-4.6,3.9,3.2,4.6,4.8,4.5,6);box(-3.9,-3.7,-4.55,3.9,1.1,-4.5,8);box(-3.2,-2.8,-4.6,3.2,.3,-4.55,7);box(-2.7,.6,-4.75,2.7,.9,-4.5,5);for(let x of [-2.4,2.4])for(let z of [-2,1.2])lathe(x,z,[[3.9,1.45],[4.08,1.45]],8);for(let x of [-2.7,0,2.7])box(x-.35,2,-4.8,x+.35,2.8,-4.5,5);}
  else throw Error(key);
  return lines.join("\n")+"\n";
 }
-for(const key of ["wooden_chair","wooden_table","bed","rug","floor_lamp","cabinet","stove","storage_chest","storage_chest_large"])writeFileSync('mods/lifecraft_life/models/lc_furniture_'+key+'.obj',model(key));
+for(const key of ["wooden_chair","wooden_table","bed","rug","floor_lamp","cabinet","stove","storage_chest","storage_chest_large","workbench"])writeFileSync('mods/lifecraft_life/models/lc_furniture_'+key+'.obj',model(key));

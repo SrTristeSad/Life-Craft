@@ -285,6 +285,16 @@ for _,d in ipairs({{pos=chest_pos,id="storage_chest"},{pos=large_chest_pos,id="s
     add(ground(d.pos),W.."grass")
     add(d.pos,reopening and P..d.id or "air")
 end
+local workbench_pos
+for z=44,58 do for x=-90,-75 do
+    local q={x=x,y=9,z=z}
+    if not workbench_pos and BD.site(M,S,q) and not debris.at(M,x,z)
+        and vector.distance(q,chest_pos)>0 and vector.distance(q,large_chest_pos)>0
+        and vector.distance(q,chest_pos)<=4 then workbench_pos=q end
+end end
+assert(workbench_pos,"No workbench test area")
+add(ground(workbench_pos),W.."grass")
+add(workbench_pos,reopening and P.."workbench" or "air")
 local wildlife_sites={}
 for _,s in ipairs(L.wildlife.sites) do
     if not wildlife_sites[s.kind] then
@@ -913,8 +923,42 @@ local function finish()
     check(L.rename_storage(chest_pos,builder,""),"restore default chest name")
     check(core.get_meta(chest_pos):get_string("lc_storage_label")=="","default name reset")
     check(L.rename_storage(chest_pos,builder,"Seeds; [summer]"),"restore test name")
+    core.load_area(ground(workbench_pos),workbench_pos)
+    player_pos={x=workbench_pos.x,y=9,z=workbench_pos.z-1}
+    local saved=bi:get_list("main")
+    if not reopening then
+        bi:set_list("main",{})
+        bi:set_stack("main",1,ItemStack(P.."wood 25"))
+        bi:set_stack("main",2,ItemStack(P.."stone 5"))
+        check(L.craft_recipe(builder,"workbench"):find("Crafted",1,true),"craft workbench")
+        local bench=bi:remove_item("main",P.."workbench")
+        check(bench:get_count()==1,"workbench crafted")
+        bench=core.registered_nodes[P.."workbench"].on_place(bench,builder,point(ground(workbench_pos),workbench_pos))
+        check(bench:is_empty(),"place workbench on farm grass")
+    end
+    node(workbench_pos,P.."workbench")
+    check(L.workbench_access(builder,workbench_pos),"owned workbench accessible")
+    check(core.get_node(workbench_pos).param2==3 and core.get_meta(workbench_pos):get_string("owner")==builder_name,"workbench rotation and ownership persisted")
+    bi:set_list("main",{})
+    bi:set_stack("main",1,ItemStack(P.."wood 15"))
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",2)=="Invalid batch.","invalid batch rejected")
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",10)=="Missing materials.","batch missing materials rejected")
+    check(bi:get_stack("main",1):get_count()==15,"failed batch leaves materials intact")
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",5):find("Crafted",1,true),"five wall batches")
+    check(bi:contains_item("main",P.."build_wall_wood 20") and not bi:contains_item("main",P.."wood"),"batch costs and yields")
+    bi:set_list("main",{})
+    for k=1,8 do bi:set_stack("main",k,ItemStack(P.."stone 99")) end
+    bi:set_stack("main",1,ItemStack(P.."wood 16"))
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",5)=="Inventory full.","full inventory rejects whole batch")
+    check(bi:get_stack("main",1):get_count()==16,"full batch leaves all materials")
+    builder_name="lifecraft_build_stranger"
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",5)=="Workbench unavailable.","foreign workbench rejected")
+    builder_name="lifecraft_builder_test"
+    player_pos={x=workbench_pos.x+30,y=9,z=workbench_pos.z}
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",5)=="Workbench unavailable.","remote workbench rejected")
+    bi:set_list("main",saved)
     core.remove_detached_inventory("lifecraft_build_test")
-    core.log("action","LIFECRAFT_SMOKE furniture and outdoor storage checks passed")
+    core.log("action","LIFECRAFT_SMOKE furniture, outdoor storage and workbench checks passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()

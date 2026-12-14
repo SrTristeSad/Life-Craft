@@ -29,6 +29,7 @@ local shapes={
  cabinet={{-0.43,-0.5,-0.35,0.43,0.48,0.35},{-0.08,-0.05,-0.4,0.08,0.05,-0.35}},
  storage_chest={{-.44,-.5,-.34,.44,.12,.34}},
  storage_chest_large={{-.48,-.5,-.44,.48,.32,.44}},
+ workbench={{-.48,.1,-.39,.48,.24,.39},{-.45,-.5,-.35,-.32,.1,.35},{.32,-.5,-.35,.45,.1,.35},{-.45,-.28,-.34,.45,-.16,.34},{.29,.24,-.44,.48,.39,-.13}},
 }
 local tiles={bed={linen,wood,cloth},rug={cloth},floor_lamp={brass,wood,brass}}
 local function inside(pos)
@@ -100,9 +101,9 @@ function L.rename_storage(pos,p,raw)
     ensure_cabinet(pos)
     return true,value=="" and "Default name restored." or "Storage renamed."
 end
-function L.place_storage_chest(stack,p,pointed)
+local function place_outdoor_piece(stack,p,pointed)
     local id=stack:get_name():match("^lifecraft_life:(.+)$")
-    if stack:is_empty() or not F.storage[id] or not F.storage[id].outdoor
+    if stack:is_empty() or not F.outdoor_piece(id)
         or not pointed or pointed.type~="node" or not pointed.above or not pointed.under then return stack end
     local q,b=pointed.above,pointed.under
     if not allowed(p,q) or q.x~=b.x or q.z~=b.z or q.y~=b.y+1
@@ -111,7 +112,7 @@ function L.place_storage_chest(stack,p,pointed)
     if not floor or not target or target.name~="air" then return stack end
     local owned=L.can_furnish_custom and L.can_furnish_custom(p,q)
     local ground=q.y==9 and L.is_build_site and L.is_build_site(q)
-    if not F.storage_floor(id,floor.name,inside(q),owned,ground) then return stack end
+    if not F.outdoor_floor(id,floor.name,inside(q),owned,ground) then return stack end
     for _,obj in ipairs(core.get_objects_inside_radius(q,.85)) do
         local props=obj:get_properties()
         if obj:is_player() or props and props.physical then return stack end
@@ -120,10 +121,11 @@ function L.place_storage_chest(stack,p,pointed)
     core.set_node(q,{name=P..id,param2=rotation})
     if core.get_node(q).name~=P..id then return stack end
     core.get_meta(q):set_string("owner",p:get_player_name())
-    ensure_cabinet(q)
+    if F.storage[id] then ensure_cabinet(q) end
     stack:take_item(1)
     return stack
 end
+L.place_storage_chest=place_outdoor_piece
 function L.storage_action(pos,p,action)
     if action~="store" and action~="merge" and action~="take" and action~="sort" and action~="sort_bag" then return nil,"Unknown storage action." end
     local inv=L.storage_inventory(pos,p)
@@ -304,6 +306,12 @@ for _,id in ipairs(F.order) do
         end
         def.can_dig=function(pos,p)
             return own(pos,p) and not (L.garden_bench_busy and L.garden_bench_busy(pos))
+        end
+    elseif key=="workbench" then
+        def.on_place=place_outdoor_piece
+        def.on_rightclick=function(pos,node,p,stack)
+            if L.open_workbench then L.open_workbench(p,pos) end
+            return stack
         end
     elseif F.storage[key] then
         if F.storage[key].outdoor then def.on_place=L.place_storage_chest end

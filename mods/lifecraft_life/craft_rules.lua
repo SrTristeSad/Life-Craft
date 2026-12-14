@@ -40,18 +40,49 @@ C.recipes[#C.recipes+1]={id="tree_tapper",label="Tree tapper",skill="foraging",l
 local B=dofile((core and core.get_modpath("lifecraft_life") or "mods/lifecraft_life").."/building_rules.lua")
 for _,id in ipairs(B.order) do C.recipes[#C.recipes+1]=B.recipe(id) end
 C.recipes[#C.recipes+1]=B.finish_recipe
+-- Preserve /build's established broad list while adding narrower categories.
+C.categories={
+    {id="all",label="All"},{id="farming",label="Farming"},
+    {id="machines",label="Machines"},{id="building",label="Building"},
+    {id="furniture",label="Furniture"},{id="garden",label="Garden"},
+    {id="fishing",label="Fishing"},{id="combat",label="Combat"},
+    {id="utility",label="Supplies"},
+}
+C.category_labels={}
+for _,d in ipairs(C.categories) do C.category_labels[d.id]=d.label end
 local building_legacy={fence=true,gravel_path=true,torch=true}
 for _,id in ipairs(F.order) do building_legacy[id]=true end
+local farming={fertilizer=true,sprinkler=true,quality_sprinkler=true,
+    pasture_grass=true,fence=true,pasture_gate=true,hay_trough=true,water_trough=true}
+local machinery={furnace=true,bee_house=true,tree_tapper=true}
+for _,id in ipairs(A.machine_order) do machinery[id]=true end
+function C.category(recipe)
+    local id=recipe.id
+    if F.items[id] or id=="chest" then return "furniture" end
+    if recipe.category=="garden" then return "garden" end
+    if machinery[id] then return "machines" end
+    if farming[id] then return "farming" end
+    if recipe.skill=="fishing" then return "fishing" end
+    if recipe.skill=="combat" then return "combat" end
+    if recipe.category=="building" or building_legacy[id] then return "building" end
+    return "utility"
+end
 function C.list(category)
-    if category~="building" and category~="garden" then return C.recipes end
+    if not C.category_labels[category] or category=="all" then return C.recipes end
     local list={}
-    for _,r in ipairs(C.recipes) do
-        if (category=="garden" and r.category=="garden")
-            or (category=="building" and (r.category=="building" or r.category=="garden" or building_legacy[r.id])) then
-            list[#list+1]=r
+    for _,recipe in ipairs(C.recipes) do
+        if C.category(recipe)==category or (category=="building" and
+            (recipe.category=="building" or recipe.category=="garden" or building_legacy[recipe.id])) then
+            list[#list+1]=recipe
         end
     end
     return list
+end
+function C.batch_valid(n)
+    return n==1 or n==5 or n==10
+end
+function C.find(id)
+    for _,r in ipairs(C.recipes) do if r.id==id then return r end end
 end
 function C.effective(recipe,trapper)
     if recipe.id~="crab_pot" or not trapper then return recipe end
@@ -61,8 +92,10 @@ function C.effective(recipe,trapper)
     return r
 end
 function C.unlocked(recipe,level) return level>=recipe.level end
-function C.has_materials(recipe,counts)
-    for item,n in pairs(recipe.ingredients) do if (counts[item] or 0)<n then return false end end
+function C.has_materials(recipe,counts,batch)
+    batch=batch or 1
+    if not C.batch_valid(batch) then return false end
+    for item,n in pairs(recipe.ingredients) do if (counts[item] or 0)<n*batch then return false end end
     return true
 end
 return C

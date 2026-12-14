@@ -76,16 +76,19 @@ local function counts(inv)
     end
     return out
 end
-local function craft(p,r)
+-- Craft into a copy and commit once, including all output stacks in a batch.
+local function craft(p,r,batch)
+    batch=batch or 1
+    if not C.batch_valid(batch) then return "Invalid batch." end
     r=C.effective(r,L.has_profession(p,"fishing","trapper"))
     if not C.unlocked(r,L.skill_level(p,r.skill)) then return "Recipe locked." end
     local inv=p:get_inventory()
-    if not C.has_materials(r,counts(inv)) then return "Missing materials." end
-    -- Work on a detached copy of the current inventory; publish once on success.
-    local old=inv:get_list("main")
+    if not C.has_materials(r,counts(inv),batch) then return "Missing materials." end
+    if not core.registered_items[P..r.output] then return "Recipe unavailable." end
     local list={}
-    for i,stack in ipairs(old) do list[i]=ItemStack(stack) end
-    for key,need in pairs(r.ingredients) do
+    for i,stack in ipairs(inv:get_list("main") or {}) do list[i]=ItemStack(stack) end
+    for key,quantity in pairs(r.ingredients) do
+        local need=quantity*batch
         for _,stack in ipairs(list) do
             if stack:get_name()==P..key and need>0 then
                 local n=math.min(need,stack:get_count())
@@ -94,96 +97,150 @@ local function craft(p,r)
         end
         if need>0 then return "Missing materials." end
     end
-    local result=ItemStack(P..r.output.." "..r.count)
-    for _,stack in ipairs(list) do
-        if stack:get_name()==result:get_name() then result=stack:add_item(result) end
-        if result:is_empty() then break end
-    end
-    if not result:is_empty() then
+    local remaining=r.count*batch
+    while remaining>0 do
+        local result=ItemStack(P..r.output)
+        local chunk=math.min(remaining,result:get_stack_max())
+        if chunk<=0 then return "Recipe unavailable." end
+        result:set_count(chunk)
         for _,stack in ipairs(list) do
-            if stack:is_empty() then result=stack:add_item(result) end
+            if stack:get_name()==result:get_name() then result=stack:add_item(result) end
             if result:is_empty() then break end
         end
+        if not result:is_empty() then
+            for _,stack in ipairs(list) do
+                if stack:is_empty() then result=stack:add_item(result) end
+                if result:is_empty() then break end
+            end
+        end
+        if not result:is_empty() then return "Inventory full." end
+        remaining=remaining-chunk
     end
-    if not result:is_empty() then return "Inventory full." end
     inv:set_list("main",list)
-    return "Crafted "..r.label.."."
+    if batch==1 then return "Crafted "..r.label.."." end
+    return "Crafted "..r.label.." x"..(r.count*batch).."."
 end
 function L.craft_recipe(p,id)
     if not p or not p:is_player() then return "Player required." end
-    for _,r in ipairs(C.recipes) do
-        if r.id==id then return craft(p,r) end
-    end
-    return "Unknown recipe."
+    local r=C.find(id)
+    return r and craft(p,r,1) or "Unknown recipe."
+end
+function L.workbench_access(p,pos)
+    if not pos or not L.owns_furniture then return false end
+    local n=core.get_node_or_nil(pos)
+    return n and n.name==P.."workbench" and L.owns_furniture(pos,p) or false
+end
+function L.craft_at_workbench(p,pos,id,batch)
+    if not L.workbench_access(p,pos) then return "Workbench unavailable." end
+    if not C.batch_valid(batch) then return "Invalid batch." end
+    local r=C.find(id)
+    return r and craft(p,r,batch) or "Unknown recipe."
 end
 local pages={}
 local page_size=5
-local function show(p,msg,page,category)
-    category=(category=="building" or category=="garden") and category or "all"
+local function show(p,msg,state)
+    state=state or {}
+    local category=C.category_labels[state.category] and state.category or "all"
+    local bench=state.bench
+    if bench and not L.workbench_access(p,bench) then
+        bench=nil
+        msg="Workbench unavailable. Single crafting only."
+    end
+    local batch=bench and C.batch_valid(state.batch) and state.batch or 1
     local recipes=C.list(category)
-    local maxpage=math.ceil(#recipes/page_size)
-    page=math.max(1,math.min(maxpage,page or 1))
-    pages[p:get_player_name()]={page=page,category=category}
-    local inv=p:get_inventory()
-    local materials=counts(inv)
-    local form={"formspec_version[4]size[12,8.8]label[0.5,0.4;"..(category=="garden" and "Garden decorations" or category=="building" and "Farm building" or "Crafting").."]",
-        "button[4.9,0.12;1.85,0.62;all_recipes;All]button[6.95,0.12;2.2,0.62;building_recipes;Building]button[9.35,0.12;2.1,0.62;garden_recipes;Garden]"}
-    for i=(page-1)*page_size+1,math.min(page*page_size,#recipes) do
-        local r=C.effective(recipes[i],L.has_profession(p,"fishing","trapper"))
-        local y=0.9+((i-1)%page_size)*1.25
-        local level=L.skill_level(p,r.skill)
-        local ready=C.unlocked(r,level)
+    local maxpage=math.max(1,math.ceil(#recipes/page_size))
+    local page=math.max(1,math.min(maxpage,state.page or 1))
+    pages[p:get_player_name()]={page=page,category=category,bench=bench,batch=batch}
+    local materials=counts(p:get_inventory())
+    local form={"formspec_version[4]size[12,10.7]",
+        "label[0.5,0.38;"..(bench and "Workbench" or "Crafting").." - "..C.category_labels[category].."]"}
+    for index,d in ipairs(C.categories) do
+        local x=.5+((index-1)%5)*2.2
+        local y=.85+math.floor((index-1)/5)*.68
+        form[#form+1]="button["..x..","..y..";2.1,.61;cat_"..d.id..";"..(d.id==category and "> " or "")..d.label.."]"
+    end
+    if bench then
+        form[#form+1]="label[.5,2.42;Batch size:]"
+        for index,n in ipairs({1,5,10}) do
+            form[#form+1]="button["..(2.35+(index-1)*1.6)..",2.14;1.5,.62;batch_"..n..";"..(n==batch and "> " or "").."x"..n.."]"
+        end
+    else
+        form[#form+1]="label[.5,2.42;Build and use a workbench to craft in batches.]"
+    end
+    for index=(page-1)*page_size+1,math.min(page*page_size,#recipes) do
+        local recipe=C.effective(recipes[index],L.has_profession(p,"fishing","trapper"))
+        local y=2.93+((index-1)%page_size)*1.27
+        local unlocked=C.unlocked(recipe,L.skill_level(p,recipe.skill))
+        local enough=C.has_materials(recipe,materials,batch)
         local req={}
-        for k,n in pairs(r.ingredients) do req[#req+1]=k.." "..(materials[k] or 0).."/"..n end
+        for k,n in pairs(recipe.ingredients) do
+            local def=core.registered_items[P..k]
+            local label=def and def.description and def.description:match("^[^\n]+") or k
+            req[#req+1]=label.." "..(materials[k] or 0).."/"..(n*batch)
+        end
         table.sort(req)
-        form[#form+1]="item_image[0.5,"..y..";0.8,0.8;"..P..r.output.."]"
-        form[#form+1]="label[1.5,"..(y+0.15)..";"..r.label.." x"..r.count.."]"
-        form[#form+1]="label[1.5,"..(y+0.5)..";"..core.formspec_escape(table.concat(req," | ")).."]"
-        if ready then form[#form+1]="button[8.5,"..y..";2.8,0.75;make_"..r.id..";Craft]"
-        else form[#form+1]="label[7.7,"..(y+0.35)..";"..L.skill_rules.labels[r.skill].." Lv "..r.level.."]" end
+        form[#form+1]="item_image[.5,"..y..";.8,.8;"..P..recipe.output.."]"
+        form[#form+1]="label[1.5,"..(y+.13)..";"..core.formspec_escape(recipe.label).." x"..(recipe.count*batch).."]"
+        form[#form+1]="label[1.5,"..(y+.47)..";"..core.formspec_escape(table.concat(req," | ")).."]"
+        if unlocked and enough then
+            form[#form+1]="button[9,"..y..";2.4,.7;make_"..recipe.id..";Craft]"
+        elseif not unlocked then
+            form[#form+1]="label[9,"..(y+.15)..";"..core.formspec_escape(L.skill_rules.labels[recipe.skill].." Lv "..recipe.level).."]"
+        else
+            form[#form+1]="label[9,"..(y+.15)..";Missing materials]"
+        end
     end
-    form[#form+1]="button[0.5,7.9;1.8,0.7;prev;Previous]label[2.6,8.25;"..page.." / "..maxpage.."]button[4,7.9;1.8,0.7;next;Next]"
-    if msg then form[#form+1]="label[0.5,7.5;"..core.formspec_escape(msg).."]"
-    elseif category=="garden" then
-        form[#form+1]="label[0.5,7.5;Place on grass or your own floor. Plants follow the seasons.]"
-    elseif category=="building" then
-        form[#form+1]="label[0.5,7.5;/rotate to orient pieces. /finish to select a finishing kit color.]"
-    end
-    form[#form+1]="button_exit[9,7.9;2.3,0.7;close;Close]"
+    form[#form+1]="label[.5,9.45;"..core.formspec_escape(msg or "Materials shown as available / required for the selected batch.").."]"
+    form[#form+1]="button[.5,9.85;1.8,.7;prev;Previous]label[2.6,10.2;"..page.." / "..maxpage.."]button[4,9.85;1.8,.7;next;Next]"
+    form[#form+1]="button_exit[9,9.85;2.3,.7;close;Close]"
     core.show_formspec(p:get_player_name(),formname,table.concat(form))
+end
+function L.open_workbench(p,pos)
+    if not L.workbench_access(p,pos) then return false end
+    show(p,nil,{bench=vector.new(pos),batch=1})
+    return true
 end
 core.register_on_player_receive_fields(function(p,form,fields)
     if form=="" and fields.lc_crafting then show(p); return true end
-    if form~=formname or fields.quit then return end
-    local state=pages[p:get_player_name()]
+    if form~=formname then return end
+    local name=p:get_player_name()
+    local state=pages[name]
+    if fields.quit or fields.close then pages[name]=nil; return true end
     if not state then return true end
-    if fields.all_recipes or fields.building_recipes or fields.garden_recipes then
-        show(p,nil,1,fields.garden_recipes and "garden" or fields.building_recipes and "building" or "all")
+    if state.bench and not L.workbench_access(p,state.bench) then
+        show(p,"Workbench unavailable.",{category=state.category,page=state.page})
         return true
     end
-    local page,category=state.page,state.category
-    local recipes=C.list(category)
-    if fields.prev or fields.next then show(p,nil,page+(fields.next and 1 or -1),category); return true end
-    for i=(page-1)*page_size+1,math.min(page*page_size,#recipes) do
-        local r=recipes[i]
-        if fields["make_"..r.id] then show(p,craft(p,r),page,category); return true end
+    for _,d in ipairs(C.categories) do
+        if fields["cat_"..d.id] then state.category=d.id; state.page=1; show(p,nil,state); return true end
     end
+    if state.bench then
+        for _,n in ipairs({1,5,10}) do
+            if fields["batch_"..n] then state.batch=n; show(p,nil,state); return true end
+        end
+    end
+    if fields.prev or fields.next then
+        state.page=state.page+(fields.next and 1 or -1)
+        show(p,nil,state); return true
+    end
+    local recipes=C.list(state.category)
+    for index=(state.page-1)*page_size+1,math.min(state.page*page_size,#recipes) do
+        local recipe=recipes[index]
+        if fields["make_"..recipe.id] then
+            local msg
+            if state.bench then msg=L.craft_at_workbench(p,state.bench,recipe.id,state.batch)
+            else msg=L.craft_recipe(p,recipe.id) end
+            show(p,msg,state); return true
+        end
+    end
+    return true
 end)
 core.register_on_leaveplayer(function(p) pages[p:get_player_name()]=nil end)
-core.register_chatcommand("crafting",{description="Open crafting menu",func=function(name)
-    local p=core.get_player_by_name(name)
-    if not p then return false,"Player not connected." end
-    show(p); return true
-end})
-
-core.register_chatcommand("build",{description="Open farm construction and furniture recipes",func=function(name)
-    local p=core.get_player_by_name(name)
-    if not p then return false,"Player not connected." end
-    show(p,nil,1,"building"); return true
-end})
-
-core.register_chatcommand("garden",{description="Open garden decoration recipes",func=function(name)
-    local p=core.get_player_by_name(name)
-    if not p then return false,"Player not connected." end
-    show(p,nil,1,"garden"); return true
-end})
+for _,command in ipairs({{name="crafting",category="all"},{name="build",category="building"},{name="garden",category="garden"}}) do
+    local category=command.category
+    core.register_chatcommand(command.name,{description="Open "..C.category_labels[category].." crafting recipes",func=function(name)
+        local p=core.get_player_by_name(name)
+        if not p then return false,"Player not connected." end
+        show(p,nil,{category=category}); return true
+    end})
+end
