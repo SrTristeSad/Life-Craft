@@ -1,6 +1,7 @@
 // Original Life Craft farmhouse prefab, generated from the existing plan.
 // Run from repository root: node tools/generate_farmhouse_prefab.mjs
 import {writeFileSync} from 'node:fs';
+import {architectureOBJ} from './architecture_obj.mjs';
 function makeFarmhouse(){
  // Author the whole architectural shell in the existing house's coordinate
  // system. Bake bounded, reusable sections for Luanti's node-mesh renderer.
@@ -138,6 +139,6 @@ function makeFarmhouse(){
  return {models:out,lua:lua.join("\n")+"\n",count:entries.size};
 }
 const prefab=makeFarmhouse();
-for(const m of prefab.models)writeFileSync("mods/lifecraft_world/models/lc_"+m.name+".obj",m.obj);
+for(const m of prefab.models)writeFileSync("mods/lifecraft_world/models/lc_"+m.name+".obj",architectureOBJ(m.obj));
 writeFileSync("mods/lifecraft_world/farmhouse_prefab_layout.lua",prefab.lua);
 console.log(prefab.count+" cells; "+prefab.models.length+" reusable mesh sections");

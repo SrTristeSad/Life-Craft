@@ -41,7 +41,7 @@ function A.palette(s)
 end
 -- The elbow is 2.5 model units below the unchanged upper-arm pivot.
 -- This keeps the grip at the old position in rest pose.
-A.grip={bone="forearm_r",offset={x=0,y=-2.3,z=-.3}}
+A.grip={bone="forearm_r",offset={x=0,y=-2.3,z=.3},rotation={x=0,y=180,z=0}}
 A.tools={
  axe="axe",pickaxe="pickaxe",hoe="hoe",watering_can="watering_can",scythe="scythe",
  rusty_sword="sword",copper_sword="sword",iron_sword="sword",gold_sword="sword",

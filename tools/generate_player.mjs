@@ -1,5 +1,8 @@
 // Original Life Craft model generator. Run: node tools/generate_player.mjs [--check]
 import {writeFileSync,readFileSync,mkdirSync} from "node:fs";
+// The player camera looks along positive Z. Bake the 180 degree facing
+// correction into the geometry, joint pivots and animation rotations.
+const faceForward=([x,y,z])=>[-x,y,-z];
 function sculptPlayer(style,outfit){
  if(!Number.isInteger(style)||style<1||style>4||!Number.isInteger(outfit)||outfit<1||outfit>2)throw Error("Invalid appearance");
  const verts=[],normals=[],faces=[],groups=[],colors=[];
@@ -132,6 +135,9 @@ function sculptPlayer(style,outfit){
   for(let k=0;k<4;k++)ell("head",-1.14+k*.71,16.85+(k%2)*.15,-1.33,.55,.50,.46,3,10,5);
   ell("head",-1.06,17.04,-1.44,.40,.12,.12,10,10,4);
  }
+ for(let k=0;k<verts.length;k++){
+  verts[k]=faceForward(verts[k]);normals[k]=faceForward(normals[k]);
+ }
  const bounds=[0,1,2].map(k=>[Math.min(...verts.map(v=>v[k])),Math.max(...verts.map(v=>v[k]))]);
  if(bounds[0][0]<-3.65||bounds[0][1]>3.65||bounds[1][0]!==0||bounds[1][1]>17.8||bounds[2][0]<-3||bounds[2][1]>3)throw Error("Player bounds "+JSON.stringify(bounds));
  const obj=["# Original Life Craft player: hair "+style+", outfit "+outfit,"o player"];
@@ -203,9 +209,9 @@ function buildRig(style=1,outfit=1){
   const b=bones[name],keys=[];
   for(const [mode,[start,end]] of Object.entries(ranges))for(const frame of [start,start+5,start+10,start+15,end]){
    const [ax,az]=angles(name,mode,(frame-start)/(end-start)),cx=Math.cos(ax/2),sx=Math.sin(ax/2),cz=Math.cos(az/2),sz=Math.sin(az/2);
-   keys.push(concat(i(frame),f(cx*cz,sx*cz,-sx*sz,cx*sz)));
+   keys.push(concat(i(frame),f(cx*cz,-sx*cz,-sx*sz,-cx*sz)));
   }
-  return chunk("NODE",transform(name,b.pivot),chunk("BONE",...b.verts.map(v=>concat(i(v),f(1)))),chunk("KEYS",i(4),...keys),
+  return chunk("NODE",transform(name,faceForward(b.pivot)),chunk("BONE",...b.verts.map(v=>concat(i(v),f(1)))),chunk("KEYS",i(4),...keys),
     ...Object.keys(bones).filter(k=>bones[k].parent===name).map(boneNode));
  }
  const children=Object.keys(bones).filter(k=>!bones[k].parent).map(boneNode);

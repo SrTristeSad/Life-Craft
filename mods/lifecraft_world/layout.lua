@@ -1,6 +1,9 @@
 -- All coordinates are in nodes; +Z is north.
 -- Pure functions shared by the mapgen thread, gameplay and tests.
 local M = {min = -192, max = 191, sea = 0, spawn = {x = -118, y = 9, z = 24}}
+-- Persist a layout revision per world; the server publishes it to all
+-- mapgen threads before loading this module. Standalone tests use revision 2.
+M.revision=core and core.ipc_get and core.ipc_get("lifecraft_world:layout_revision") or 2
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 local function inside(x,z,x1,z1,x2,z2)
     return x >= x1 and x <= x2 and z >= z1 and z <= z2
@@ -13,6 +16,10 @@ function M.coast(x)
     return -110 + math.floor(5 * math.sin(x / 31) + 3 * math.sin(x / 13))
 end
 function M.road(x,z)
+    -- Direct farm-to-town lane, three blocks wide; preserve the old
+    -- regional roads, town destinations and transport-stop coordinates.
+    if M.revision>=2 and ((math.abs(z-28)<=1 and x>=-99 and x<=24)
+        or (math.abs(x-24)<=1 and z>=28 and z<=36)) then return true end
     return (math.abs(z) <= 2 and x >= -145)
         or (math.abs(x) <= 2 and z >= -85)
         or (math.abs(x+100) <= 1 and z >= 0 and z <= 14)
@@ -65,9 +72,26 @@ function M.height(x,z)
         rectdist(-101,0,-99,28),rectdist(68,0,72,82),
         rectdist(18,34,122,38),rectdist(28,75,116,77),
         rectdist(0,102,125,104),rectdist(124,103,126,122),rectdist(-125,27,-99,29))
+    if M.revision>=2 then
+        d=math.min(d,rectdist(-99,27,24,29),rectdist(23,28,25,36))
+    end
     local blend = clamp(d/14,0,1)
     local base = clamp((z-coast)/4,1,8)
     local h = base + (hills-8)*blend
+    if M.revision>=2 then
+        -- Broad, stepped natural shelves around the farm and the new lane.
+        -- Keep all fixed building floors at y=8, and avoid deep bowls or
+        -- isolated tall knolls around the starting region.
+        local farmdist=rectdist(-151,14,-46,87)
+        local lanedist=math.min(rectdist(-99,27,24,29),rectdist(23,28,25,36))
+        local edge=math.min(farmdist,lanedist)
+        if edge<38 then
+            local t=clamp(edge/38,0,1)
+            t=t*t*(3-2*t)
+            local regional=clamp(h,6,12)
+            h=8+(regional-8)*t
+        end
+    end
     if zone == "mountain" then
         local rise = clamp(math.min(x-105,z-120)/32,0,1)
         h = h + 23*rise*blend

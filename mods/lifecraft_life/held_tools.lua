@@ -52,10 +52,10 @@ local function update(p)
   if kind then
    local colors={{124,83,47},A.metal(key,tier),{66,74,80},{189,154,87}}
    obj:set_properties({mesh="lc_tool_"..kind..".obj",textures={L.palette_texture(colors)}})
-   obj:set_attach(p,A.grip.bone,A.grip.offset,{x=0,y=0,z=0},false)
+   obj:set_attach(p,A.grip.bone,A.grip.offset,A.grip.rotation,false)
   else
    obj:set_properties({visual="wielditem",wield_item=item,textures={item},visual_size={x=.23,y=.23,z=.23}})
-   obj:set_attach(p,"torso",{x=0,y=1.8,z=-4.65},{x=0,y=0,z=0},false)
+   obj:set_attach(p,"torso",{x=0,y=1.8,z=4.65},{x=0,y=180,z=0},false)
   end
   s={object=obj,signature=signature}
   active[name]=s
@@ -64,7 +64,7 @@ local function update(p)
  local phase=action and kind and action.key==key and (core.get_us_time()/1000000-action.start)/A.action_time[kind]
  if phase and phase<1 and p.set_bone_override then
   local x,y,z=A.gesture(kind,phase)
-  p:set_bone_override("arm_r",{rotation={vec={x=x,y=y,z=z},absolute=true,interpolation=.06}})
+  p:set_bone_override("arm_r",{rotation={vec={x=-x,y=y,z=-z},absolute=true,interpolation=.06}})
   s.gesture=true
  else
   actions[name]=nil

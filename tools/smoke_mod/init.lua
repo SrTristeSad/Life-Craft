@@ -247,6 +247,7 @@ for _,level in ipairs({1,5,10,15}) do
 end
 local lake={x=-66,y=6,z=126}
 add(lake,W.."water")
+-- Choose ordinary natural surface probes for legacy-slope conversion.
 local slope_probes={}
 for _,material in ipairs({"grass","stone"}) do
     local found
@@ -255,18 +256,21 @@ for _,material in ipairs({"grass","stone"}) do
     for z=z1,z2 do
         for x=x1,x2 do
             local h=M.height(x,z)
-            local name=lifecraft_world.slope_at(x,z,h)
-            if name and name:match("^slope_"..material.."_") then
-                found={pos={x=x,y=h,z=z},name=name,base=material}
+            local zone=M.zone(x,z)
+            if (material=="grass" and zone=="field") or (material=="stone" and zone=="mountain" and h>=19) then
+                found={pos={x=x,y=h,z=z},name="slope_"..material.."_3",base=material}
                 break
             end
         end
         if found then break end
     end
-    assert(found,"No "..material.." hillside regression position")
+    assert(found,"No "..material.." cube regression position")
     slope_probes[#slope_probes+1]=found
-    add(found.pos,W..found.name)
-    add({x=found.pos.x,y=found.pos.y+1,z=found.pos.z},"air")
+    add(found.pos,W..found.base)
+end
+if M.revision>=2 then
+    add({x=-60,y=8,z=28},W.."road")
+    add({x=24,y=8,z=32},W.."road")
 end
 local N=lifecraft_npcs
 for _,site in ipairs(lifecraft_world.caches) do
@@ -404,24 +408,17 @@ local index=1
 local function finish()
     for _,d in ipairs(slope_probes) do
         local p=d.pos
-        core.load_area({x=p.x-1,y=p.y-2,z=p.z-1},{x=p.x+1,y=p.y+2,z=p.z+1})
-        node(p,W..d.name)
-        local def=core.registered_nodes[W..d.name]
-        check(def.drawtype=="mesh" and def.walkable and def.groups.lc_natural_slope==1,"terrain slope mesh and collision")
-        check(def.collision_box.type=="fixed" and #def.collision_box.fixed<=16,"bounded slope collision")
-        core.swap_node(p,{name=W..d.base})
-        check(lifecraft_world.upgrade_slope_cell(p),"migrate original intact hillside")
-        node(p,W..d.name)
-        check(not lifecraft_world.upgrade_slope_cell(p),"idempotent slope migration")
-        core.swap_node(p,{name=W..d.base})
-        local above={x=p.x,y=p.y+1,z=p.z}
-        core.set_node(above,{name=W.."planks"})
-        check(not lifecraft_world.upgrade_slope_cell(p),"do not change occupied ground")
+        core.load_area(p,p)
         node(p,W..d.base)
-        core.remove_node(above)
-        check(lifecraft_world.upgrade_slope_cell(p),"empty slope may migrate")
+        local def=core.registered_nodes[W..d.name]
+        check(def.drawtype=="normal" and def.walkable and def.groups.lc_natural_slope==1,"legacy slope now full cube")
+        check(def.collision_box.type=="regular","legacy slope full collision")
+        core.swap_node(p,{name=W..d.name})
+        check(lifecraft_world.restore_block_terrain(p),"restore old slope ID")
+        node(p,W..d.base)
+        check(not lifecraft_world.restore_block_terrain(p),"cube conversion idempotent")
     end
-    core.log("action","LIFECRAFT_SMOKE natural hillside geometry and migration passed")
+    core.log("action","LIFECRAFT_SMOKE full-block terrain and legacy conversion passed")
     for _,id in ipairs(N.rules.order) do
         local v=N.rules.villagers[id]
         core.load_area(v.home,v.home)

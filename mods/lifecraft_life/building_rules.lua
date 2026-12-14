@@ -70,6 +70,7 @@ function B.site(M,S,pos)
     local house=S.plot("farmhouse")
     if inside(x,z,house.x-2,house.z-2,house.x+house.w+1,house.z+house.d+1) then return false end
     -- Keep shipping access, spawn and animal grazing plots intact.
+    if math.abs(x-M.spawn.x)<=2 and math.abs(z-M.spawn.z)<=2 then return false end
     if inside(x,z,-114,29,-108,35) or inside(x,z,-104,29,-96,35)
         or inside(x,z,-144,65,-134,79) or inside(x,z,-127,73,-111,86) then return false end
     return true

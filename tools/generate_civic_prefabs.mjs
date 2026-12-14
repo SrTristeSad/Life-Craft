@@ -1,6 +1,7 @@
 // Original civic and residential prefab generator; preserves the 0.0.86 IDs.
 // Run from repository root: node tools/generate_civic_prefabs.mjs
 import {writeFileSync} from 'node:fs';
+import {architectureOBJ} from './architecture_obj.mjs';
 function makeCivic(){
  const profiles=[
  {id:"clinic",w:12,d:10,wall:"plaster",roof:"roof_dark",style:"clinic",palette:[[235,237,218],[211,221,204],[59,111,112],[99,154,145],[137,151,145],[181,195,181],[75,103,119],[98,131,144],[52,77,92],[100,151,130],[242,245,223],[49,126,103]]},
@@ -205,6 +206,6 @@ function makeCivic(){
  return {models:[...models].map(([obj,name])=>({obj,name})),defs,cells,lua:lua.join("\n")+"\n"};
 }
 const prefab=makeCivic();
-for(const m of prefab.models)writeFileSync("mods/lifecraft_world/models/lc_"+m.name+".obj",m.obj);
+for(const m of prefab.models)writeFileSync("mods/lifecraft_world/models/lc_"+m.name+".obj",architectureOBJ(m.obj));
 writeFileSync("mods/lifecraft_world/civic_prefab_layout.lua",prefab.lua);
 console.log(prefab.models.length+" reusable mesh sections; "+prefab.defs.length+" node variants");

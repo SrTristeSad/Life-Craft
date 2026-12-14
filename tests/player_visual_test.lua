@@ -88,3 +88,23 @@ camera,mode,pitch=P.camera_plan("first",true)
 assert(camera.mode=="third" and mode=="third" and pitch==P.recovery_pitch)
 assert(P.camera_name("invalid")=="third")
 print("Wide camera presets and explicit non-teleporting view reset passed")
+
+-- Front-facing iris vertices must now be on positive Z in the authored
+-- player coordinates. Validate the actual generated geometry.
+local file=assert(io.open("mods/lifecraft_life/models/lc_player.obj","r"))
+local vertices,eyes={},0
+for line in file:lines() do
+ local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+ if x then vertices[#vertices+1]={tonumber(x),tonumber(y),tonumber(z)}
+ elseif line:sub(1,2)=="f " then
+  for index,uv in line:gmatch("(%d+)/(%d+)/%d+") do
+   if tonumber(uv)==15 then
+    assert(vertices[tonumber(index)][3]>1.3,"player iris must face forward")
+    eyes=eyes+1
+   end
+  end
+ end
+end
+file:close()
+assert(eyes>0)
+print("Player orientation corrected in generated model")

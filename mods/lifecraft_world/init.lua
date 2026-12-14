@@ -1,5 +1,17 @@
 local path=core.get_modpath(core.get_current_modname())
+-- Preserve the procedural layout of existing saves. map_meta.txt is
+-- present in previously generated worlds; fresh worlds use the new layout.
+-- Persist the choice in world mod storage and share it with mapgen threads.
+local storage=core.get_mod_storage()
+local revision=storage:get_int("layout_revision")
+if revision~=1 and revision~=2 then
+    local previous=io.open(core.get_worldpath().."/map_meta.txt","r")
+    if previous then previous:close(); revision=1 else revision=2 end
+    storage:set_int("layout_revision",revision)
+end
+core.ipc_set("lifecraft_world:layout_revision",revision)
 local M=dofile(path.."/layout.lua")
+core.log("action","Life Craft terrain layout revision "..M.revision)
 dofile(path.."/nodes.lua")
 dofile(path.."/slope_nodes.lua")
 dofile(path.."/farmhouse_prefab_nodes.lua")
@@ -192,46 +204,24 @@ local G=dofile(path.."/vegetation_layout.lua")
 lifecraft_world.vegetation={rules=G,at=G.make(M,D,lifecraft_world.caches,lifecraft_world.landmarks)}
 local Q=dofile(path.."/slope_rules.lua")
 lifecraft_world.slope_rules=Q
-lifecraft_world.slope_at=Q.make(M,S,T,D,G,lifecraft_world.vegetation.at,
-    lifecraft_world.caches,lifecraft_world.landmarks,Mine)
--- Only retrofit an intact, empty and unprotected natural surface.
--- The surrounding loaded columns must still match the original height map.
-function lifecraft_world.upgrade_slope_cell(pos)
-    if pos.y<2 or pos.y>40 then return false end
+-- Legacy callers see no natural ramps in either layout revision.
+function lifecraft_world.slope_at() return nil end
+-- Existing slope nodes now render and collide as full blocks immediately.
+-- Convert their IDs to ordinary grass/stone when safe; do not alter any
+-- other nodes, terrain heights, player construction or protected cells.
+function lifecraft_world.restore_block_terrain(pos)
     local n=core.get_node_or_nil(pos)
-    if not n then return false end
-    local base=n.name:match("^lifecraft_world:(.+)$")
-    if base~="grass" and base~="stone" then return false end
-    local h=M.height(pos.x,pos.z)
-    if pos.y~=h or T.surface(M,pos.x,pos.z,h)~=base then return false end
-    local target=lifecraft_world.slope_at(pos.x,pos.z,h,base)
-    if not target then return false end
-    local above={x=pos.x,y=pos.y+1,z=pos.z}
-    local air=core.get_node_or_nil(above)
-    if not air or air.name~="air" or core.is_protected(pos,"") or core.is_protected(above,"") then return false end
-    for dz=-1,1 do for dx=-1,1 do
-        if dx~=0 or dz~=0 then
-            local x,z=pos.x+dx,pos.z+dz
-            local y=M.height(x,z)
-            local q={x=x,y=y,z=z}
-            local floor=core.get_node_or_nil(q)
-            local head=core.get_node_or_nil({x=x,y=y+1,z=z})
-            local short=floor and floor.name:match("^lifecraft_world:(.+)$")
-            if not short or Q.base(short)~=T.surface(M,x,z,y) or not head
-                or head.name=="ignore" or core.is_protected(q,"") then return false end
-        end
-    end end
-    for _,obj in ipairs(core.get_objects_inside_radius(above,1.2)) do
-        local props=obj:get_properties()
-        if obj:is_player() or props and props.physical then return false end
-    end
-    core.swap_node(pos,{name="lifecraft_world:"..target,param2=n.param2})
+    if not n or core.is_protected(pos,"") then return false end
+    local short=n.name:match("^lifecraft_world:(.+)$")
+    local material=short and Q.parse(short)
+    if not material then return false end
+    core.swap_node(pos,{name="lifecraft_world:"..material,param2=0})
     return true
 end
 core.register_lbm({
-    name="lifecraft_world:natural_slopes_v1",label="Smooth intact natural hillsides",
-    nodenames={"lifecraft_world:grass","lifecraft_world:stone"},run_at_every_load=false,
-    action=lifecraft_world.upgrade_slope_cell,
+    name="lifecraft_world:restore_block_terrain_v1",label="Restore natural cube terrain",
+    nodenames={"group:lc_natural_slope"},run_at_every_load=false,
+    action=lifecraft_world.restore_block_terrain,
 })
 function lifecraft_world.refresh_vegetation(pos,season)
     local n=core.get_node_or_nil(pos)

@@ -38,3 +38,5 @@ for kind in pairs(kinds) do
 end
 assert(A.metal("gold_sword",0)[1]==220 and A.metal("axe",1)[1]==195)
 print("Appearance choices, tool models and gesture checks passed")
+
+assert(A.grip.offset.z==.3 and A.grip.rotation.y==180)
