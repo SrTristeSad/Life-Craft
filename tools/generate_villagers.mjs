@@ -105,7 +105,8 @@ function sculpt(id){
   ell("head",ex+.025,9.63,-hz*.953-.035,.205,.288,.105,14,10,5);
   ell("head",ex+.025,9.62,-hz*.953-.105,.123,.20,.074,5,9,5);
   ell("head",ex-.04,9.74,-hz*.953-.172,.059,.078,.045,15,8,4);
-  ell("head",ex,10.18,-hz*.865,.30,.085,.12,3,10,4);
+  const brow={mira:[.30,.075],bram:[.35,.12],elin:[.27,.065],rowan:[.33,.095],ada:[.31,.09]}[id];
+  ell("head",ex,10.18,-hz*.865,brow[0],brow[1],.12,3,10,4);
   ell("head",sign*1.20,8.96,-hz*.805,.285,.165,.065,8,10,4);
  }
  ell("head",0,9.12,-hz*.984,.23,.35,.33,0,10,6);
@@ -149,6 +150,31 @@ function sculpt(id){
   rings("head",[[10.12,.68,.62,0,1.75],[10.29,.72,.65,0,1.75]],12,10);
   for(let k=0;k<4;k++)ell("head",-1.15+k*.72,11.22+(k%2)*.17,-1.35,.56,.52,.47,3,10,5);
   ell("head",-1.08,11.40,-1.48,.41,.12,.12,10,10,4);
+ }
+ // Raised occupational accessories, attached to the original torso/head bones.
+ // Preserve the silhouette limits, palette slots and animation frame ranges.
+ if(id==="mira"){
+  // Two apron pocket seams and rounded buttons.
+  for(const sign of [-1,1]){
+   rect("torso",sign*.44-.28,1.99,sign*.44+.28,2.07,-1.65,.18,4);
+   ell("torso",sign*.44,1.78,-1.64,.075,.075,.055,7,8,4);
+  }
+ }else if(id==="bram"){
+  // Reinforced apron rivets.
+  for(const sign of [-1,1])for(const y of [1.45,2.02,3.1])
+   ell("torso",sign*.70,y,-1.61,.10,.10,.07,7,8,4);
+ }else if(id==="elin"){
+  // Raised medical badge cross, on the existing coat pocket.
+  rect("torso",.855,3.08,.955,3.36,-1.66,.14,12);
+  rect("torso",.77,3.17,1.04,3.27,-1.67,.15,12);
+ }else if(id==="rowan"){
+  // Vest pocket edging and a small brass clasp.
+  rect("torso",.68,3.25,1.27,3.36,-1.65,.17,4);
+  ell("torso",.97,3.06,-1.66,.10,.10,.065,7,8,4);
+ }else{
+  // Carpenter's overall stitching and tool-loop rivets.
+  rect("torso",-.68,3.25,.68,3.36,-1.68,.16,9);
+  for(const sign of [-1,1])ell("torso",sign*.56,2.64,-1.66,.105,.105,.065,7,8,4);
  }
  const out=["# Original Life Craft rounded villager "+id,"o "+id];
  for(let k=0;k<16;k++)out.push("vt "+((k+.5)/16)+" 0.5");
