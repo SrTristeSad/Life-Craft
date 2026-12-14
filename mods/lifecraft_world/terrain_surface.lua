@@ -1,8 +1,9 @@
 -- Visual surface classification; terrain height, region and water IDs are unchanged.
 local T={}
-T.variants={"sand_wet","sand_pebbles"}
+T.variants={"sand_wet","sand_pebbles","road_rural","road_paved"}
 function T.base(name)
     if name=="sand_wet" or name=="sand_pebbles" then return "sand" end
+    if name=="road_rural" or name=="road_paved" then return "road" end
     return name
 end
 function T.surface(M,x,z,h,zone)
@@ -21,7 +22,13 @@ function T.surface(M,x,z,h,zone)
         if d<=1.11 and M.hash(x-157,z+201)<.55 then return "sand_pebbles" end
         return "sand"
     end
-    if zone=="road" then return "road" end
+    if zone=="road" then
+        if (M.revision or 1)>=5 then
+            if x>=15 and x<=133 and z>=14 and z<=86 then return "road_paved" end
+            if x<15 and z>=0 and z<=87 then return "road_rural" end
+        end
+        return "road"
+    end
     if zone=="mountain" and h>=19 then return "stone" end
     return "grass"
 end

@@ -46,7 +46,7 @@ for z=M.min,M.max do for x=M.min,M.max do
     if zone=="sea" or zone=="beach" or zone=="lake" or zone=="lake_shore" then
         assert(T.base(name)=="sand")
     elseif zone=="farm" or zone=="town" then assert(name=="grass")
-    elseif zone=="road" then assert(name=="road") end
+    elseif zone=="road" then assert(T.base(name)=="road") end
     if name=="sand_wet" or name=="sand_pebbles" then assert(zone=="beach" or zone=="lake_shore") end
 end end
 assert(surfaces.sand_wet>0 and surfaces.sand_pebbles>0)
@@ -56,7 +56,7 @@ assert(T.surface(M,-66,126)=="sand")
 assert(T.surface(M,-100,32)=="grass")
 print("Shoreline surface variants preserve region, base terrain and farm compatibility")
 
-assert(M.revision==4)
+assert(M.revision==5)
 for x=-118,24 do assert(M.road(x,28) and M.height(x,28)==8,"direct farm road") end
 for z=28,36 do assert(M.road(24,z) and M.height(24,z)==8,"town entrance connection") end
 -- Fixed plots remain at their original height. Natural fields can rise
@@ -89,3 +89,13 @@ core=core_before
 assert(previous.revision==2 and previous.road(-60,28))
 assert(previous.height(-100,32)==8)
 print("Versioned relief, direct farm road, and preserved legacy world layouts passed")
+
+assert(T.surface(M,-100,28)=="road_rural")
+assert(T.surface(M,70,36)=="road_paved")
+assert(T.surface(M,150,0)=="road")
+assert(T.base("road_rural")=="road" and T.base("road_paved")=="road")
+assert(surfaces.road_rural>0 and surfaces.road_paved>0 and surfaces.road>0)
+M.revision=4
+assert(T.surface(M,-100,28)=="road" and T.surface(M,70,36)=="road")
+M.revision=5
+print("Rural and urban road surfaces preserve legacy layout and road classification")

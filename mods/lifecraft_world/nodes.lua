@@ -511,6 +511,34 @@ local function gravel_texture()
     return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
 end
 core.override_item("lifecraft_world:road",{tiles={gravel_texture()}})
+-- Flat, walkable road surfaces. Both variants drop the original gravel node.
+local function path_texture(paved)
+    local data={}
+    for y=0,63 do for x=0,63 do
+        local c
+        if paved then
+            local row=math.floor(y/16)
+            local u=(x+(row%2)*16)%32
+            local v=y%16
+            local shade=(math.floor((x+(row%2)*16)/32)*7+row*11)%3
+            if u==0 or v==0 then c="#777B74"
+            elseif u==1 or v==1 then c="#B8B9AA"
+            else c=({"#A3A79D","#989D94","#ADB0A5"})[shade+1] end
+        else
+            local noise=math.sin(x*math.pi/8)*math.cos(y*math.pi/16)
+            local speck=(x*37+y*53+x*y*3)%97
+            c=speck<4 and "#A88C67" or noise>.35 and "#C1A17A" or noise<-.35 and "#B49670" or "#BCA07A"
+        end
+        data[#data+1]=rgba(c)
+    end end
+    return "[png:"..core.encode_base64(core.encode_png(64,64,table.concat(data)))
+end
+for _,v in ipairs({{"road_rural","Packed earth path",false},{"road_paved","Town cobblestone",true}}) do
+    core.register_node("lifecraft_world:"..v[1],{
+        description=v[2],tiles={path_texture(v[3])},groups={crumbly=2,not_in_creative_inventory=1},
+        drop="lifecraft_world:road",
+    })
+end
 
 -- Original seamless surface textures and animated water. Water source/flow
 -- names, collision, drowning, and liquid behavior remain unchanged.
