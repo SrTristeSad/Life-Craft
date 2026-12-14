@@ -20,7 +20,7 @@ for _,id in ipairs(R.order) do
  local file=assert(io.open("mods/lifecraft_npcs/models/lc_"..id..".b3d","rb"))
  local data=file:read("*a"); file:close()
  assert(data:sub(1,4)=="BB3D" and data:find("ANIM",1,true) and data:find("arm_r",1,true))
- for _,name in ipairs({"torso","head","arm_l","arm_r","forearm_l","forearm_r","leg_l","leg_r","shin_l","shin_r"}) do
+ for _,name in ipairs({"torso","head","arm_l","arm_r","forearm_l","forearm_r","leg_l","leg_r","shin_l","shin_r","eye_l","eye_r","mouth"}) do
     assert(data:find(name..string.char(0),1,true),id.." missing joint "..name)
  end
 end
@@ -52,7 +52,7 @@ for _,id in ipairs(R.order) do
     assert(not seen[n..":"..faces],id.." duplicate silhouette")
     seen[n..":"..faces]=true
 end
-print("Five distinct cozy meshes, palette continuity and ten-joint rigs passed")
+print("Five distinct cozy meshes, palette continuity and thirteen-joint rigs passed")
 
 for _,id in ipairs(R.order) do
  local normal="lc_"..id..".b3d"
@@ -67,3 +67,42 @@ for _,id in ipairs(R.order) do
  end
 end
 print("Five work-only accessory meshes preserve normal NPC models")
+
+-- Read little-endian scale-key chunks directly; Lua 5.1 has no unpack.
+local function u32(data,p)
+ local a,b,c,d=data:byte(p,p+3)
+ return a+b*256+c*65536+d*16777216
+end
+for _,id in ipairs(R.order) do
+ for _,suffix in ipairs({"","_work"}) do
+  local f=assert(io.open("mods/lifecraft_npcs/models/lc_"..id..suffix..".b3d","rb"))
+  local data=f:read("*a");f:close()
+  for _,name in ipairs({"eye_l","eye_r","mouth"}) do
+   local pos=1
+   local found
+   while true do
+    local p=data:find("NODE",pos,true)
+    if not p then break end
+    if data:sub(p+8,p+8+#name)==name..string.char(0) then found=p;break end
+    pos=p+4
+   end
+   assert(found,id.." missing facial node "..name)
+   local p=found+8+#name+1+40
+   assert(data:sub(p,p+3)=="BONE")
+   p=p+8+u32(data,p+4)
+   assert(data:sub(p,p+3)=="KEYS" and u32(data,p+8)==2)
+   assert(u32(data,p+4)==4+80*16)
+   local changed=false
+   for frame=1,80 do
+    local k=p+12+(frame-1)*16
+    assert(u32(data,k)==frame)
+    local y=u32(data,k+8)
+    if name=="mouth" and frame>=61 and frame<=80 then changed=changed or y>1065353216
+    elseif name~="mouth" and frame<=20 then changed=changed or y<1065353216
+    else assert(y==1065353216) end
+   end
+   assert(changed,id.." facial animation is static")
+  end
+ end
+end
+print("Facial scale tracks verified on all ten animated models")

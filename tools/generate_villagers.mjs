@@ -100,18 +100,18 @@ function sculpt(id,work=false){
  ell("head",0,cy,0,hx,hy,hz,0,14,8);
  for(const sign of [-1,1]){
   ell("head",sign*hx*.93,9.05,.04,.40,.55,.40,0,9,5);ell("head",sign*(hx*.93+.12),9.04,-.29,.16,.30,.11,8,8,4);
-  const ex=sign*.79;
-  ell("head",ex,9.62,-hz*.89,.39,.43,.19,6,10,6);
-  ell("head",ex+.025,9.63,-hz*.953-.035,.205,.288,.105,14,10,5);
-  ell("head",ex+.025,9.62,-hz*.953-.105,.123,.20,.074,5,9,5);
-  ell("head",ex-.04,9.74,-hz*.953-.172,.059,.078,.045,15,8,4);
+  const ex=sign*.79,eye=sign<0?"eye_l":"eye_r";
+  ell(eye,ex,9.62,-hz*.89,.39,.43,.19,6,10,6);
+  ell(eye,ex+.025,9.63,-hz*.953-.035,.205,.288,.105,14,10,5);
+  ell(eye,ex+.025,9.62,-hz*.953-.105,.123,.20,.074,5,9,5);
+  ell(eye,ex-.04,9.74,-hz*.953-.172,.059,.078,.045,15,8,4);
   const brow={mira:[.30,.075],bram:[.35,.12],elin:[.27,.065],rowan:[.33,.095],ada:[.31,.09]}[id];
   ell("head",ex,10.18,-hz*.865,brow[0],brow[1],.12,3,10,4);
   ell("head",sign*1.20,8.96,-hz*.805,.285,.165,.065,8,10,4);
  }
  ell("head",0,9.12,-hz*.984,.23,.35,.33,0,10,6);
  const smile=id==="bram"?.27:.38;
- ell("head",0,8.30,-hz*.936,smile,.073,.105,5,12,4);
+ ell("mouth",0,8.30,-hz*.936,smile,.073,.105,5,12,4);
  for(const sign of [-1,1])ell("head",sign*smile*.88,8.35,-hz*.91,.085,.082,.09,5,8,4);
  if(id==="bram"||id==="rowan"){
   const b=id==="bram"?1:.75;
@@ -232,7 +232,7 @@ function sculpt(id,work=false){
  for(const face of faces)out.push("f "+face.map(k=>(k+1)+"/"+(colors[k]+1)+"/"+(k+1)).join(" "));
  const bounds=[0,1,2].map(k=>[Math.min(...verts.map(v=>v[k])),Math.max(...verts.map(v=>v[k]))]);
  if(bounds[0][0]<-4.1||bounds[0][1]>4.1||bounds[1][0]<-5.001||bounds[1][1]>12.7||bounds[2][0]<-3.5||bounds[2][1]>3.5)throw Error(id+" bounds "+JSON.stringify(bounds));
- return {obj:out.join("\n")+"\n",bounds,verts:verts.length,faces:faces.length,shoulder,hip};
+ return {obj:out.join("\n")+"\n",bounds,verts:verts.length,faces:faces.length,shoulder,hip,hz};
 }
 function buildVillager(id,source){
  const bytes=(...a)=>Uint8Array.from(a),ascii=s=>Uint8Array.from([...s].map(x=>x.charCodeAt(0))),concat=(...xs)=>{const a=new Uint8Array(xs.reduce((n,x)=>n+x.length,0));let o=0;for(const x of xs){a.set(x,o);o+=x.length}return a};
@@ -258,6 +258,10 @@ function buildVillager(id,source){
   bones["leg_"+side]={pivot:[sign*p.hip*.53,.55,0],verts:[]};
   bones["shin_"+side]={pivot:[0,-2.65,0],parent:"leg_"+side,verts:[]};
  }
+ // Face pivots are relative to the existing head joint (y=6.8).
+ bones.eye_l={pivot:[-.79,9.62-6.8,-p.hz*.93],parent:"head",verts:[]};
+ bones.eye_r={pivot:[.79,9.62-6.8,-p.hz*.93],parent:"head",verts:[]};
+ bones.mouth={pivot:[0,8.30-6.8,-p.hz*.936],parent:"head",verts:[]};
  const vs=[],ts=[];
  for(const tri of triangles){
   if(tri.length!==3)throw Error("Invalid triangle");
@@ -371,6 +375,21 @@ function buildVillager(id,source){
   const cx=Math.cos(x/2),sx=Math.sin(x/2),cy=Math.cos(y/2),sy=Math.sin(y/2),cz=Math.cos(z/2),sz=Math.sin(z/2);
   return [cx*cy*cz+sx*sy*sz,sx*cy*cz-cx*sy*sz,cx*sy*cz+sx*cy*sz,cx*cy*sz-sx*sy*cz];
  }
+ // Positive scales avoid singular transforms. A blink compresses the
+ // entire eye, including pupil and highlight, rather than leaving them open.
+ function faceScale(name,mode,t){
+  if(name==="eye_l"||name==="eye_r"){
+   const peak={mira:.63,bram:.78,elin:.53,rowan:.69,ada:.58}[id];
+   const blink=mode==="idle"?Math.max(0,1-Math.abs(t-peak)/.105):0;
+   return [1,1-.91*blink,1];
+  }
+  if(name==="mouth"){
+   const amplitude={mira:2.4,bram:1.7,elin:1.8,rowan:2.8,ada:2.1}[id];
+   const open=mode==="talk"?Math.pow(Math.sin(2*Math.PI*t),2):0;
+   return [1-.08*open,1+amplitude*open,1];
+  }
+  return null;
+ }
  const transform=(name,pos)=>concat(cstr(name),f(...pos,1,1,1,1,0,0,0));
  function boneNode(name){
   const b=bones[name],keys=[];
@@ -378,11 +397,13 @@ function buildVillager(id,source){
    // Sample every authored frame for all four actions.
    const frames=Array.from({length:end-start+1},(_,i)=>start+i);
    for(const frame of frames){
-    const q=quaternion(angles(name,mode,(frame-start)/(end-start)));
+    const t=(frame-start)/(end-start),scale=faceScale(name,mode,t);
+    const q=scale||quaternion(angles(name,mode,t));
+    if(q.some(v=>!Number.isFinite(v))|| (scale&&scale.some(v=>v<=0)))throw Error("Invalid facial key");
     keys.push(concat(i(frame),f(...q)));
    }
   }
-  return chunk("NODE",transform(name,b.pivot),chunk("BONE",...b.verts.map(v=>concat(i(v),f(1)))),chunk("KEYS",i(4),...keys),...Object.keys(bones).filter(k=>bones[k].parent===name).map(boneNode));
+  return chunk("NODE",transform(name,b.pivot),chunk("BONE",...b.verts.map(v=>concat(i(v),f(1)))),chunk("KEYS",i(faceScale(name,"idle",0)?2:4),...keys),...Object.keys(bones).filter(k=>bones[k].parent===name).map(boneNode));
  }
  // Validate loop closure and finite unit quaternions before exporting.
  for(const mode of Object.keys(ranges))for(const name of Object.keys(bones)){
@@ -392,6 +413,10 @@ function buildVillager(id,source){
    const q=quaternion(angles(name,mode,k/19));
    if(q.some(v=>!Number.isFinite(v))||Math.abs(Math.hypot(...q)-1)>1e-8)throw Error("Invalid "+mode+" pose");
   }
+ }
+ // Face loops must return to the neutral scale on both boundary frames.
+ for(const name of ["eye_l","eye_r","mouth"])for(const mode of Object.keys(ranges)){
+  if([0,1].some(t=>faceScale(name,mode,t).some(v=>Math.abs(v-1)>1e-8)))throw Error("Facial loop boundary");
  }
  const children=Object.keys(bones).filter(k=>!bones[k].parent).map(boneNode);
  if(Object.values(bones).some(b=>!b.verts.length))throw Error("Unweighted bone");
