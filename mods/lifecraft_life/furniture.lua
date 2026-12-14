@@ -27,6 +27,8 @@ local shapes={
  rug={{-0.48,-0.5,-0.48,0.48,-0.47,0.48}},
  floor_lamp={{-0.3,-0.5,-0.3,0.3,-0.39,0.3},{-0.06,-0.39,-0.06,0.06,0.25,0.06},{-0.25,0.16,-0.25,0.25,0.48,0.25}},
  cabinet={{-0.43,-0.5,-0.35,0.43,0.48,0.35},{-0.08,-0.05,-0.4,0.08,0.05,-0.35}},
+ storage_chest={{-.44,-.5,-.34,.44,.12,.34}},
+ storage_chest_large={{-.48,-.5,-.44,.48,.32,.44}},
 }
 local tiles={bed={linen,wood,cloth},rug={cloth},floor_lamp={brass,wood,brass}}
 local function inside(pos)
@@ -57,38 +59,82 @@ local function own(pos,p)
     return allowed(p,pos) and core.get_meta(pos):get_string("owner")==p:get_player_name()
 end
 L.owns_furniture=own
+-- All storage furniture shares one inventory and interaction implementation.
 local cabinet_list="storage"
 local cabinet_sessions={}
 local I=L.inventory_rules
-local function cabinet_access(pos,p)
+local function storage_type(pos)
     local n=core.get_node_or_nil(pos)
-    return n and n.name==P.."cabinet" and own(pos,p)
+    local id=n and n.name:match("^lifecraft_life:(.+)$")
+    return id and F.storage[id] and id or nil
+end
+local function cabinet_access(pos,p)
+    return storage_type(pos)~=nil and own(pos,p)
+end
+local function storage_title(pos,id)
+    local label=core.get_meta(pos):get_string("lc_storage_label")
+    return label~="" and label or F.items[id].label
 end
 local function ensure_cabinet(pos)
+    local id=storage_type(pos)
+    if not id then return end
     local meta=core.get_meta(pos)
     local inv=meta:get_inventory()
-    -- Initialize old decorative cabinets lazily without truncating any inventory.
-    if inv:get_size(cabinet_list)<F.cabinet_capacity then
-        inv:set_size(cabinet_list,F.cabinet_capacity)
+    if inv:get_size(cabinet_list)<F.storage[id].capacity then
+        inv:set_size(cabinet_list,F.storage[id].capacity)
     end
-    meta:set_string("infotext","Wooden cabinet | "..inv:get_size(cabinet_list).." slots")
-    return inv
+    meta:set_string("infotext",storage_title(pos,id).." | "..inv:get_size(cabinet_list).." slots")
+    return inv,id
 end
-function L.cabinet_inventory(pos,p)
+function L.storage_inventory(pos,p)
     if not cabinet_access(pos,p) then return end
     return ensure_cabinet(pos)
 end
-function L.cabinet_action(pos,p,action)
+-- Retain existing internal callers of the cabinet API.
+L.cabinet_inventory=L.storage_inventory
+function L.rename_storage(pos,p,raw)
+    if not cabinet_access(pos,p) then return false,"Storage unavailable." end
+    local value=F.storage_name(raw)
+    if value==nil then return false,"Use at most 48 bytes and no control characters." end
+    core.get_meta(pos):set_string("lc_storage_label",value)
+    ensure_cabinet(pos)
+    return true,value=="" and "Default name restored." or "Storage renamed."
+end
+function L.place_storage_chest(stack,p,pointed)
+    local id=stack:get_name():match("^lifecraft_life:(.+)$")
+    if stack:is_empty() or not F.storage[id] or not F.storage[id].outdoor
+        or not pointed or pointed.type~="node" or not pointed.above or not pointed.under then return stack end
+    local q,b=pointed.above,pointed.under
+    if not allowed(p,q) or q.x~=b.x or q.z~=b.z or q.y~=b.y+1
+        or core.is_protected(b,p:get_player_name()) then return stack end
+    local floor,target=core.get_node_or_nil(b),core.get_node_or_nil(q)
+    if not floor or not target or target.name~="air" then return stack end
+    local owned=L.can_furnish_custom and L.can_furnish_custom(p,q)
+    local ground=q.y==9 and L.is_build_site and L.is_build_site(q)
+    if not F.storage_floor(id,floor.name,inside(q),owned,ground) then return stack end
+    for _,obj in ipairs(core.get_objects_inside_radius(q,.85)) do
+        local props=obj:get_properties()
+        if obj:is_player() or props and props.physical then return stack end
+    end
+    local rotation=L.build_rotation and L.build_rotation(p) or core.dir_to_facedir(p:get_look_dir())
+    core.set_node(q,{name=P..id,param2=rotation})
+    if core.get_node(q).name~=P..id then return stack end
+    core.get_meta(q):set_string("owner",p:get_player_name())
+    ensure_cabinet(q)
+    stack:take_item(1)
+    return stack
+end
+function L.storage_action(pos,p,action)
     if action~="store" and action~="merge" and action~="take" and action~="sort" and action~="sort_bag" then return nil,"Unknown storage action." end
-    local inv=L.cabinet_inventory(pos,p)
-    if not inv then return nil,"Cabinet unavailable." end
+    local inv=L.storage_inventory(pos,p)
+    if not inv then return nil,"Storage unavailable." end
     local bag=p:get_inventory()
     local storage=inv:get_list(cabinet_list) or {}
     if action=="sort" then
         local sorted=I.organize(storage,ItemStack,0,L.inventory_category)
         if not sorted then return nil,"Cannot organize storage." end
         inv:set_list(cabinet_list,sorted)
-        return 0,"Cabinet organized."
+        return 0,"Storage organized."
     elseif action=="sort_bag" then
         if not L.organize_backpack(p) then return nil,"Cannot organize backpack." end
         return 0,"Backpack organized."
@@ -104,29 +150,38 @@ function L.cabinet_action(pos,p,action)
     end
     return moved,moved>0 and ("Transferred "..moved.." items.") or "No compatible items or free space."
 end
-local function cabinet_open(pos,p,msg)
-    local inv=L.cabinet_inventory(pos,p)
+L.cabinet_action=L.storage_action
+local function cabinet_open(pos,p,msg,page)
+    local inv,id=L.storage_inventory(pos,p)
     if not inv then return false end
     local size=inv:get_size(cabinet_list)
     local width,rows=F.backpack_grid(p:get_inventory():get_size("main"))
-    local cabinet_rows=math.ceil(size/8)
-    local controls_y=.95+cabinet_rows*1.25
+    local current,pages,offset,storage_rows=F.storage_page(size,page)
+    local controls_y=1.65+storage_rows*1.25
     local bag_y=controls_y+1.45
     local loc="nodemeta:"..pos.x..","..pos.y..","..pos.z
     local used=0
     for _,stack in ipairs(inv:get_list(cabinet_list) or {}) do
         if not stack:is_empty() then used=used+1 end
     end
-    cabinet_sessions[p:get_player_name()]=vector.new(pos)
+    local label=core.get_meta(pos):get_string("lc_storage_label")
+    local title=core.formspec_escape(storage_title(pos,id))
+    cabinet_sessions[p:get_player_name()]={pos=vector.new(pos),page=current}
     core.show_formspec(p:get_player_name(),P.."cabinet",
         "formspec_version[4]size[10.8,"..(bag_y+rows*1.25+1.25).."]"..
-        "label[0.4,0.35;Wooden cabinet - "..used.." / "..size.." occupied slots]"..
-        "list["..loc..";"..cabinet_list..";0.4,0.8;8,"..cabinet_rows..";]"..
+        "label[0.4,0.35;"..title.." - "..used.." / "..size.." occupied slots]"..
+        "field[0.4,0.75;5.9,.65;storage_label;;"..core.formspec_escape(label).."]"..
+        "field_close_on_enter[storage_label;false]"..
+        "button[6.45,0.75;1.65,.65;rename;Rename]"..
+        "button[8.2,.75;.85,.65;prev_page;<]"..
+        "label[9.13,1.08;"..current.."/"..pages.."]"..
+        "button[9.65,.75;.85,.65;next_page;>]"..
+        "list["..loc..";"..cabinet_list..";0.4,1.5;8,"..storage_rows..";"..offset.."]"..
         "button[0.4,"..controls_y..";2.4,.65;store;Store backpack]"..
         "button[2.9,"..controls_y..";2.4,.65;merge;Stack matching]"..
         "button[5.4,"..controls_y..";2.4,.65;take;Take to backpack]"..
-        "button[7.9,"..controls_y..";2.4,.65;sort;Sort cabinet]"..
-        "label[0.4,"..(controls_y+.83)..";"..core.formspec_escape(msg or "Quick transfer protects the first 8 hotbar slots.").."]"..
+        "button[7.9,"..controls_y..";2.4,.65;sort;Sort storage]"..
+        "label[0.4,"..(controls_y+.83)..";"..core.formspec_escape(msg or "Quick transfer uses all pages and protects the hotbar.").."]"..
         "label[0.4,"..(bag_y-.28)..";Backpack (first row: hotbar)]"..
         "list[current_player;main;0.4,"..bag_y..";"..width..","..rows..";]"..
         "listring["..loc..";"..cabinet_list.."]listring[current_player;main]"..
@@ -137,25 +192,33 @@ end
 core.register_on_player_receive_fields(function(p,form,fields)
     if form~=P.."cabinet" then return end
     local name=p:get_player_name()
-    local pos=cabinet_sessions[name]
-    if fields.quit or fields.close or not pos then cabinet_sessions[name]=nil; return true end
+    local session=cabinet_sessions[name]
+    if fields.quit or fields.close or not session then cabinet_sessions[name]=nil; return true end
+    local pos,page=session.pos,session.page
     if not cabinet_access(pos,p) then
         cabinet_sessions[name]=nil
         core.close_formspec(name,form)
         return true
     end
-    for _,action in ipairs({"store","merge","take","sort","sort_bag"}) do
-        if fields[action] then
-            local _,msg=L.cabinet_action(pos,p,action)
-            cabinet_open(pos,p,msg)
-            break
+    if fields.rename then
+        local _,msg=L.rename_storage(pos,p,fields.storage_label)
+        cabinet_open(pos,p,msg,page)
+    elseif fields.prev_page or fields.next_page then
+        cabinet_open(pos,p,nil,page+(fields.next_page and 1 or -1))
+    else
+        for _,action in ipairs({"store","merge","take","sort","sort_bag"}) do
+            if fields[action] then
+                local _,msg=L.storage_action(pos,p,action)
+                cabinet_open(pos,p,msg,page)
+                break
+            end
         end
     end
     return true
 end)
 core.register_on_leaveplayer(function(p) cabinet_sessions[p:get_player_name()]=nil end)
 local function cabinet_can_dig(pos,p)
-    local inv=L.cabinet_inventory(pos,p)
+    local inv=L.storage_inventory(pos,p)
     return inv~=nil and inv:is_empty(cabinet_list)
 end
 function L.toggle_floor_lamp(pos,p)
@@ -242,7 +305,8 @@ for _,id in ipairs(F.order) do
         def.can_dig=function(pos,p)
             return own(pos,p) and not (L.garden_bench_busy and L.garden_bench_busy(pos))
         end
-    elseif key=="cabinet" then
+    elseif F.storage[key] then
+        if F.storage[key].outdoor then def.on_place=L.place_storage_chest end
         def.on_construct=ensure_cabinet
         def.on_rightclick=function(pos,node,p,stack) cabinet_open(pos,p); return stack end
         def.can_dig=cabinet_can_dig

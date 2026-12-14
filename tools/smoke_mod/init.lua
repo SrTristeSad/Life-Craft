@@ -272,6 +272,19 @@ for _,d in ipairs({{pos=cabinet_pos,id="cabinet"},{pos=chair_pos,id="wooden_chai
     add(ground(d.pos),W.."planks")
     add(d.pos,reopening and P..d.id or "air")
 end
+local chest_pos,large_chest_pos
+for z=44,58 do for x=-90,-75 do
+    local q={x=x,y=9,z=z}
+    if BD.site(M,S,q) and not debris.at(M,x,z) then
+        if not chest_pos then chest_pos=q
+        elseif not large_chest_pos and vector.distance(chest_pos,q)<=3 then large_chest_pos=q end
+    end
+end end
+assert(chest_pos and large_chest_pos,"No outdoor storage test area")
+for _,d in ipairs({{pos=chest_pos,id="storage_chest"},{pos=large_chest_pos,id="storage_chest_large"}}) do
+    add(ground(d.pos),W.."grass")
+    add(d.pos,reopening and P..d.id or "air")
+end
 local wildlife_sites={}
 for _,s in ipairs(L.wildlife.sites) do
     if not wildlife_sites[s.kind] then
@@ -864,8 +877,44 @@ local function finish()
     player_pos={x=build_pos.x,y=9,z=build_pos.z-2}
     check(cd.allow_metadata_inventory_take(cabinet_pos,"storage",1,ci:get_stack("storage",1),builder)==0,"remote cabinet withdrawal rejected")
     check(L.cabinet_action(cabinet_pos,builder,"store")==nil,"remote bulk transfer rejected")
+    -- Both new chests share the same safe inventory operations and persistence.
+    core.load_area(ground(chest_pos),chest_pos)
+    core.load_area(ground(large_chest_pos),large_chest_pos)
+    player_pos={x=chest_pos.x,y=9,z=chest_pos.z-1}
+    if not reopening then
+        for _,d in ipairs({{pos=chest_pos,id="storage_chest"},{pos=large_chest_pos,id="storage_chest_large"}}) do
+            local stack=ItemStack(P..d.id)
+            stack=core.registered_nodes[P..d.id].on_place(stack,builder,point(ground(d.pos),d.pos))
+            check(stack:is_empty(),"place outdoor "..d.id)
+        end
+        local basic=assert(L.storage_inventory(chest_pos,builder))
+        local large=assert(L.storage_inventory(large_chest_pos,builder))
+        basic:set_stack("storage",1,ItemStack(P.."wood 20"))
+        large:set_stack("storage",48,ItemStack(P.."stone 9"))
+        check(L.rename_storage(chest_pos,builder,"  Seeds; [summer]  "),"rename chest")
+        check(L.rename_storage(large_chest_pos,builder,"Ore reserve"),"rename reinforced chest")
+        check(not L.rename_storage(large_chest_pos,builder,string.rep("x",49)),"reject oversized label")
+    end
+    node(chest_pos,P.."storage_chest")
+    node(large_chest_pos,P.."storage_chest_large")
+    local basic=assert(L.storage_inventory(chest_pos,builder))
+    local large=assert(L.storage_inventory(large_chest_pos,builder))
+    check(basic:get_size("storage")==24 and large:get_size("storage")==48,"outdoor chest capacities")
+    check(basic:get_stack("storage",1):get_count()==20 and large:get_stack("storage",48):get_count()==9,"storage contents including second page persisted")
+    check(core.get_meta(chest_pos):get_string("lc_storage_label")=="Seeds; [summer]","custom chest name persisted")
+    check(core.get_meta(large_chest_pos):get_string("lc_storage_label")=="Ore reserve","reinforced name persisted")
+    check(core.get_node(chest_pos).param2==3 and core.get_meta(chest_pos):get_string("owner")==builder_name,"chest orientation and owner persisted")
+    check(not core.registered_nodes[P.."storage_chest_large"].can_dig(large_chest_pos,builder),"filled reinforced chest cannot be dismantled")
+    builder_name="lifecraft_build_stranger"
+    check(not L.rename_storage(chest_pos,builder,"Foreign"),"foreign rename rejected")
+    check(not L.storage_inventory(large_chest_pos,builder),"foreign chest access rejected")
+    check(L.storage_action(large_chest_pos,builder,"take")==nil,"foreign chest transfer rejected")
+    builder_name="lifecraft_builder_test"
+    check(L.rename_storage(chest_pos,builder,""),"restore default chest name")
+    check(core.get_meta(chest_pos):get_string("lc_storage_label")=="","default name reset")
+    check(L.rename_storage(chest_pos,builder,"Seeds; [summer]"),"restore test name")
     core.remove_detached_inventory("lifecraft_build_test")
-    core.log("action","LIFECRAFT_SMOKE garden and farmhouse furniture checks passed")
+    core.log("action","LIFECRAFT_SMOKE furniture and outdoor storage checks passed")
     core.load_area({x=-66,y=4,z=126},{x=-66,y=8,z=126})
     local ray=core.raycast({x=-66,y=8,z=126},{x=-66,y=4,z=126},false,true)
     local hit=ray:next()

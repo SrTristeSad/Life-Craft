@@ -1,5 +1,5 @@
 local F={}
-F.order={"wooden_chair","wooden_table","bed","rug","floor_lamp","cabinet"}
+F.order={"wooden_chair","wooden_table","bed","rug","floor_lamp","cabinet","storage_chest","storage_chest_large"}
 F.items={
  wooden_chair={label="Wooden chair",level=0,ingredients={wood=12}},
  wooden_table={label="Wooden table",level=0,ingredients={wood=20}},
@@ -7,8 +7,37 @@ F.items={
  rug={label="Woven rug",level=1,ingredients={fiber=15}},
  floor_lamp={label="Floor lamp",level=2,ingredients={wood=10,copper_bar=1}},
  cabinet={label="Wooden cabinet",level=2,ingredients={wood=30}},
+ storage_chest={label="Wooden chest",level=0,ingredients={wood=20}},
+ storage_chest_large={label="Reinforced chest",level=2,ingredients={wood=40,iron_bar=2}},
 }
 F.cabinet_capacity=24
+F.storage={
+    cabinet={capacity=F.cabinet_capacity,outdoor=false},
+    storage_chest={capacity=24,outdoor=true},
+    storage_chest_large={capacity=48,outdoor=true},
+}
+F.storage_page_size=24
+function F.storage_page(size,page)
+    local count=math.max(1,math.floor(tonumber(size) or 1))
+    local pages=math.ceil(count/F.storage_page_size)
+    page=math.max(1,math.min(pages,math.floor(tonumber(page) or 1)))
+    local offset=(page-1)*F.storage_page_size
+    return page,pages,offset,math.ceil(math.min(F.storage_page_size,count-offset)/8)
+end
+-- Empty name restores the default label. The byte limit never truncates UTF-8.
+function F.storage_name(raw)
+    if type(raw)~="string" or raw:find("%c") then return nil end
+    local value=raw:match("^%s*(.-)%s*$")
+    if #value>48 then return nil end
+    return value
+end
+function F.storage_floor(id,floor,house,owned_floor,ground)
+    local def=F.storage[id]
+    if not def then return false end
+    if house and floor=="lifecraft_world:planks" then return true end
+    if owned_floor then return true end
+    return def.outdoor and ground and floor=="lifecraft_world:grass" or false
+end
 function F.backpack_grid(size)
     local n=math.max(1,math.floor(tonumber(size) or 1))
     return math.min(8,n),math.ceil(n/8)
