@@ -1559,6 +1559,14 @@ T.cells.inn["12:15:12"]="town_prefab_233"
 T.cells.inn["13:14:12"]="town_prefab_233"
 T.cells.inn["14:13:12"]="town_prefab_233"
 T.cells.inn["15:13:12"]="town_prefab_230"
+-- Additional civic buildings and residences retain separate generated IDs.
+local extension=dofile((core and core.get_modpath("lifecraft_world") or "mods/lifecraft_world").."/civic_prefab_layout.lua")
+for _,name in ipairs(extension.names) do
+    T.names[#T.names+1]=name
+    T.defs[name]=extension.defs[name]
+end
+for id,cells in pairs(extension.cells) do T.cells[id]=cells end
+for id,palette in pairs(extension.palettes) do T.palettes[id]=palette end
 function T.variant(id,dx,y,dz,base)
     local cells=T.cells[id]
     local name=cells and cells[dx..":"..y..":"..dz]

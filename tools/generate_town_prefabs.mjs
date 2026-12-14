@@ -204,6 +204,7 @@ function makeTown(){
   lua.push(`T.cells.${id}={}`);
   for(const [key,name] of Object.entries(rows))lua.push(`T.cells.${id}["${key}"]="${name}"`);
  }
+ lua.push("-- Additional civic buildings and residences retain separate generated IDs.\nlocal extension=dofile((core and core.get_modpath(\"lifecraft_world\") or \"mods/lifecraft_world\")..\"/civic_prefab_layout.lua\")\nfor _,name in ipairs(extension.names) do\n    T.names[#T.names+1]=name\n    T.defs[name]=extension.defs[name]\nend\nfor id,cells in pairs(extension.cells) do T.cells[id]=cells end\nfor id,palette in pairs(extension.palettes) do T.palettes[id]=palette end");
  lua.push('function T.variant(id,dx,y,dz,base)','    local cells=T.cells[id]','    local name=cells and cells[dx..":"..y..":"..dz]','    return name and T.defs[name].base==base and name or base','end','return T');
  return {models,records,cells,lua:lua.join("\n")+"\n"};
 }

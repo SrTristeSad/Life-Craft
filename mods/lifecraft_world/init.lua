@@ -276,6 +276,6 @@ for _,d in pairs(S.town_prefab.defs) do
     end
 end
 core.register_lbm({
-    name="lifecraft_world:commercial_prefabs_v1",label="Upgrade intact commercial architecture",
+    name="lifecraft_world:town_prefabs_v2",label="Upgrade intact town architecture",
     nodenames=town_migration_nodes,run_at_every_load=false,action=lifecraft_world.upgrade_town_prefab_cell,
 })

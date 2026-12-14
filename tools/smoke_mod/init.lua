@@ -201,7 +201,7 @@ for _,d in ipairs(FR.starter) do
     add({x=d.x,y=d.y,z=d.z},reopening and expected or "air")
 end
 local commercial_probes={}
-for _,id in ipairs({"general_store","blacksmith","inn"}) do
+for _,id in ipairs({"general_store","blacksmith","inn","clinic","carpentry","museum","community_center","home_west","home_east"}) do
     local h=S.plot(id)
     local cx=h.x+math.floor(h.w/2)
     local q={x=cx,y=12,z=h.z}
