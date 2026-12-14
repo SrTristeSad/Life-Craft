@@ -52,7 +52,7 @@ local function update(p)
   if kind then
    local colors={{124,83,47},A.metal(key,tier),{66,74,80},{189,154,87}}
    obj:set_properties({mesh="lc_tool_"..kind..".obj",textures={L.palette_texture(colors)}})
-   obj:set_attach(p,"arm_r",{x=0,y=-4.8,z=-.3},{x=0,y=0,z=0},false)
+   obj:set_attach(p,A.grip.bone,A.grip.offset,{x=0,y=0,z=0},false)
   else
    obj:set_properties({visual="wielditem",wield_item=item,textures={item},visual_size={x=.23,y=.23,z=.23}})
    obj:set_attach(p,"torso",{x=0,y=1.8,z=-4.65},{x=0,y=0,z=0},false)
@@ -84,5 +84,6 @@ local function cleanup(p)
  local name=p:get_player_name()
  remove(name,p); actions[name]=nil
 end
+L.refresh_held_visual=cleanup
 core.register_on_leaveplayer(cleanup)
 core.register_on_respawnplayer(cleanup)

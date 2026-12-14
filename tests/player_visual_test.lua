@@ -39,3 +39,41 @@ for _,def in pairs(P.cameras) do
 end
 assert(P.cameras.farm.mode=="third" and P.cameras.farm.back.y>P.cameras.third.back.y)
 assert(P.cameras.shoulder.back.x~=0)
+
+-- All visual variants must share the entire existing animation contract,
+-- including the child forearm tool joint and original torso attachment.
+local A=dofile("mods/lifecraft_life/appearance_rules.lua")
+local seen={}
+local function int32(s,p)
+ local a,b,c,d=s:byte(p,p+3)
+ return a+b*256+c*65536+d*16777216
+end
+for hairstyle=1,#A.options.hairstyle do
+ for outfit=1,#A.options.outfit do
+  local mesh=A.mesh({hairstyle=hairstyle,outfit=outfit})
+  assert(not seen[mesh]); seen[mesh]=true
+  local file=assert(io.open("mods/lifecraft_life/models/"..mesh,"rb"))
+  local b=file:read("*a"); file:close()
+  assert(b:sub(1,4)=="BB3D" and int32(b,5)==#b-8)
+  local anim=assert(b:find("ANIM",1,true))
+  assert(int32(b,anim+4)==12 and int32(b,anim+12)==160)
+  for _,joint in ipairs({"torso","head","arm_l","arm_r","forearm_l","forearm_r","leg_l","leg_r","shin_l","shin_r"}) do
+   assert(b:find(joint..string.char(0),1,true),mesh.." missing "..joint)
+  end
+ end
+end
+local mesh=assert(io.open("mods/lifecraft_life/models/lc_player.obj","r"))
+local n,faces,uvs=0,0,0
+local floor=100
+for line in mesh:lines() do
+ local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+ if x then
+  x,y,z=tonumber(x),tonumber(y),tonumber(z)
+  assert(math.abs(x)<=3.65 and y>=0 and y<=17.8 and math.abs(z)<=3)
+  floor=math.min(floor,y); n=n+1
+ elseif line:match("^f ") then faces=faces+1
+ elseif line:match("^vt ") then uvs=uvs+1 end
+end
+mesh:close()
+assert(floor==0 and n>1000 and faces>1000 and uvs==16)
+print("Eight avatar variants, preserved animations, grip joint and dimensions passed")

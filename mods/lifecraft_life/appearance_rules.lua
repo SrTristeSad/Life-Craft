@@ -1,10 +1,12 @@
 local A={}
-A.order={"skin","shirt","hair","trousers"}
+A.order={"skin","shirt","hair","trousers","hairstyle","outfit"}
 A.options={
  skin={{225,178,135},{246,211,174},{164,111,78},{100,68,49}},
  shirt={{79,132,92},{160,68,63},{73,110,171},{196,153,72},{143,91,158}},
  hair={{92,63,43},{38,30,28},{188,146,77},{155,69,39}},
  trousers={{70,87,118},{84,73,61},{71,108,98}},
+ hairstyle={"Short","Swept","Bob","Ponytail"},
+ outfit={"Overalls","Work jacket"},
 }
 function A.normalize(s)
  local result={}
@@ -16,13 +18,30 @@ function A.normalize(s)
 end
 function A.cycle(s,key,delta)
  if not A.options[key] or (delta~=1 and delta~=-1) then return false end
- s[key]=((s[key]-1+delta)%#A.options[key])+1
+ local value=A.normalize(s)[key]
+ s[key]=((value-1+delta)%#A.options[key])+1
  return true
+end
+function A.mesh(s)
+ s=A.normalize(s)
+ if s.hairstyle==1 and s.outfit==1 then return "lc_player.b3d" end
+ return "lc_player_h"..s.hairstyle.."_o"..s.outfit..".b3d"
+end
+local function mix(a,b,t)
+ local c={}
+ for i=1,3 do c[i]=math.floor(a[i]*(1-t)+b[i]*t+.5) end
+ return c
 end
 function A.palette(s)
  s=A.normalize(s)
- return {A.options.skin[s.skin],A.options.shirt[s.shirt],A.options.trousers[s.trousers],A.options.hair[s.hair],{111,77,48},{38,38,34},{239,227,198},{197,141,72}}
+ local skin,shirt,pants,hair=A.options.skin[s.skin],A.options.shirt[s.shirt],A.options.trousers[s.trousers],A.options.hair[s.hair]
+ return {skin,shirt,pants,hair,{111,77,48},{38,38,34},{239,227,198},{197,141,72},
+  mix(skin,{206,112,107},.23),mix(shirt,{60,48,42},.25),mix(hair,{224,183,132},.23),
+  mix(shirt,{60,48,42},.32),mix(pants,{229,213,174},.28),{55,48,42},{104,120,87},{255,251,238}}
 end
+-- The elbow is 2.5 model units below the unchanged upper-arm pivot.
+-- This keeps the grip at the old position in rest pose.
+A.grip={bone="forearm_r",offset={x=0,y=-2.3,z=-.3}}
 A.tools={
  axe="axe",pickaxe="pickaxe",hoe="hoe",watering_can="watering_can",scythe="scythe",
  rusty_sword="sword",copper_sword="sword",iron_sword="sword",gold_sword="sword",

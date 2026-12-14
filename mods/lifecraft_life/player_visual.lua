@@ -25,9 +25,14 @@ local function local_animations(p,mode)
   p:set_local_animation(F.idle,F.walk,F.idle,F.walk,P.speed)
  else p:set_local_animation(F.idle,F.walk,F.dig,F.walk_dig,P.speed) end
 end
+function L.refresh_player_animation(p)
+ local current=active[p:get_player_name()] or {state="idle",mode="normal"}
+ local_animations(p,current.mode)
+ p:set_animation(P.frames[current.state] or P.frames.idle,P.speed,0,true)
+end
 local function apply(p)
  clear_fade(p)
- p:set_properties({visual="mesh",mesh="lc_player.b3d",textures={L.player_texture(p)},visual_size={x=1,y=1,z=1},eye_height=1.47})
+ p:set_properties({visual="mesh",mesh=L.player_mesh(p),textures={L.player_texture(p)},visual_size={x=1,y=1,z=1},eye_height=1.47})
  local_animations(p,"normal")
  p:set_animation(P.frames.idle,P.speed,0,true)
  active[p:get_player_name()]={state="idle",mode="normal"}
