@@ -4,7 +4,7 @@ function model(key){
  const lines=["# Original Life Craft town interior","o "+key];for(let i=0;i<12;i++)lines.push("vt "+((i+.5)/12)+" 0.5");let n=0;
  function box(x1,y1,z1,x2,y2,z2,c){const verts=[[x1,y1,z1],[x2,y1,z1],[x2,y2,z1],[x1,y2,z1],[x1,y1,z2],[x2,y1,z2],[x2,y2,z2],[x1,y2,z2]];for(const v of verts)lines.push("v "+v.join(" "));for(const f of [[0,3,2],[0,2,1],[4,5,6],[4,6,7],[0,4,7],[0,7,3],[1,2,6],[1,6,5],[0,1,5],[0,5,4],[3,7,6],[3,6,2]])lines.push("f "+f.map(i=>`${n+i+1}/${c}`).join(" "));n+=8;}
  function lathe(x,z,rings,c,sides=10){let start=n;for(const [y,r] of rings)for(let i=0;i<sides;i++){let t=i*2*Math.PI/sides;lines.push("v "+[x+r*Math.cos(t),y,z+r*Math.sin(t)].map(q=>q.toFixed(4)).join(" "));n++;}for(let j=0;j<rings.length-1;j++)for(let i=0;i<sides;i++){let a=start+j*sides+i+1,b=start+j*sides+(i+1)%sides+1;for(const f of [[a,a+sides,b+sides],[a,b+sides,b]])lines.push("f "+f.map(i=>i+"/"+c).join(" "));}for(const j of [0,rings.length-1]){let k=start+j*sides+1;for(let i=1;i<sides-1;i++){let f=j===0?[k,k+i,k+i+1]:[k,k+i+1,k+i];lines.push("f "+f.map(i=>i+"/"+c).join(" "));}}}
- function table(){box(-4.5,1.1,-4.2,4.5,2.5,4.2,1);for(const x of [-4,2.6])for(const z of [-3.6,2.2])box(x,-5,z,x+1.4,1.1,z+1.4,2);}
+ function table(top){const underside=top-1.4;box(-4.5,underside,-4.2,4.5,top,4.2,1);for(const x of [-4,2.6])for(const z of [-3.6,2.2])box(x,-5,z,x+1.4,underside,z+1.4,2);}
  function shelving(frame=1){for(const x of [-4.6,3.7])box(x,-5,-3.4,x+.9,8.8,3.4,frame);for(const y of [-4.5,.3,5.4,8.2])box(-4.6,y,-3.4,4.6,y+1.1,3.4,frame);box(-3.7,-3.4,2.8,3.7,8.2,3.4,2);}
  function jar(x,y,z,c){lathe(x,z,[[y,.8],[y+.3,1],[y+1.7,1],[y+2,.65]],c);lathe(x,z,[[y+2,.7],[y+2.3,.7]],5);}
  function bed(c,foot=false){
@@ -24,8 +24,21 @@ function model(key){
  else if(key==="smith_forge"){box(-4.8,-5,-4.8,4.8,-.5,4.8,3);for(const x of [-4.8,3])box(x,-.5,-4.8,x+1.8,2.8,4.8,3);box(-3,-.5,2.8,3,3.8,4.8,3);box(-2.4,-.5,-2.8,2.4,.3,2.2,10);for(const x of [-1.7,0,1.7])lathe(x,0,[[.3,.65],[1,.5],[1.8,.12]],11);box(-2,3.8,1.5,2,9,4.6,8);}
  else if(key==="smith_rack"||key==="carpenter_rack"){for(const x of [-4.4,3.2])box(x,-5,1.6,x+1.1,7.8,3.5,2);box(-4.4,5.7,1.3,4.4,7.3,3.7,1);for(const x of [-2.5,1.5]){box(x,-2,-.4,x+.7,5.9,1.4,1);box(x-1,4.9,-1.6,x+1.6,6.3,1.5,9);}}
  else if(key==="clinic_cot"){for(const x of [-3.9,2.6])for(const z of [-4.1,2.8])box(x,-5,z,x+1.3,-1.5,z+1.3,8);box(-4.3,-1.5,-4.7,4.3,.2,4.7,7);box(-4.1,.2,-4.5,4.1,1.5,4.5,4);box(-3,1.5,1.7,3,2.4,4.2,4);}
- else if(key==="clinic_desk"||key==="dining_table"||key==="carpenter_bench"){table();if(key==="clinic_desk"){box(-2.5,2.5,-1.9,1.6,3,1.5,4);lathe(2.8,1.7,[[2.5,.6],[4.5,.6]],6);}if(key==="carpenter_bench"){box(-4.3,-1.9,-3,4.3,-.8,3,2);box(-3.5,2.5,-2,2.4,3.5,1.2,1);box(2.8,2.5,-3.6,4.8,4.3,.2,9);}}
- else if(key==="dining_chair"){for(const x of [-3.1,2])for(const z of [-3.1,2])box(x,-5,z,x+1.1,z>0?4.4:-1.3,z+1.1,2);box(-3.5,-1.3,-3.5,3.5,.1,3.5,1);box(-3.2,2.8,2,3.2,4.6,3.2,1);for(const x of [-1.8,0,1.8])box(x-.3,.1,2.4,x+.3,2.8,3,2);}
+ else if(key==="clinic_desk"||key==="dining_table"||key==="carpenter_bench"){
+  const top=key==="dining_table"?3.2:4.5;
+  table(top);
+  // Rounded-looking layered apron edges beneath the tabletop.
+  box(-4.2,top-2.0,-4.05,4.2,top-1.4,-3.55,2);
+  box(-4.2,top-2.0,3.55,4.2,top-1.4,4.05,2);
+  if(key==="clinic_desk"){box(-2.5,top,-1.9,1.6,top+.5,1.5,4);lathe(2.8,1.7,[[top,.6],[top+2,.6]],6);}
+  if(key==="carpenter_bench"){box(-4.3,-1.9,-3,4.3,-.8,3,2);box(-3.5,top,-2,2.4,top+1,1.2,1);box(2.8,top,-3.6,4.8,top+1.8,.2,9);}
+ }
+ else if(key==="dining_chair"){
+  for(const x of [-3.1,2])for(const z of [-3.1,2])box(x,-5,z,x+1.1,z>0?6.1:-1.3,z+1.1,2);
+  box(-3.5,-1.3,-3.5,3.5,.1,3.5,1);
+  box(-3.2,4.6,2,3.2,6.3,3.2,1);
+  for(const x of [-1.8,0,1.8])box(x-.3,.1,2.4,x+.3,4.6,3,2);
+ }
  else if(key==="inn_hearth"){box(-4.6,-5,-4.3,4.6,1.2,4.3,8);box(-4.8,1.2,-4.6,4.8,2.3,4.6,9);lathe(-1.6,-1,[[2.3,1.4],[3.3,1.4]],8);lathe(2.2,-.3,[[2.3,1.2],[4.3,1.2]],9);box(-3.2,-3,-4.8,3.2,-.4,-4.3,3);box(2,2.3,2.3,4,8.6,4.3,8);}
  else if(key==="lumber_stack"){for(let j=0;j<4;j++){let y=-5+j*1.35;for(let i=0;i<3;i++){let z=-3.8+i*2.5;box(-4.7+(j%2)*.4,y,z,4.7-(j%2)*.4,y+1.1,z+2.2,j%2?2:1);}}}
  else if(key==="interior_lamp"||key==="residence_lamp"||key==="residence_lamp_off"){let tall=key==="interior_lamp";let top=tall?9.1:6.6;lathe(0,0,[[-5,2.2],[-3.7,2.2]],5);lathe(0,0,[[-3.7,.55],[top-4,.55]],8);lathe(0,0,[[top-4,2.1],[top-3,2.1]],5);lathe(0,0,[[top-3,1.6],[top-1.1,1.6]],key.endsWith("_off")?8:12);lathe(0,0,[[top-1.1,2.2],[top,.8]],5);}

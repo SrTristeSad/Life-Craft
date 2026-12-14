@@ -100,27 +100,33 @@ return function(tex,wood,dark,metal,light)
         {-0.41,0.02,-0.45,0.41,0.15,0.45},
         {-0.30,0.15,0.17,0.30,0.24,0.42},
     })
-    local function tablebase()
+    local function tablebase(top)
+        local underside=top-0.14
         return {
-            {-0.45,0.11,-0.42,0.45,0.25,0.42},
-            {-0.40,-0.5,-0.36,-0.26,0.11,-0.22},
-            {0.26,-0.5,-0.36,0.40,0.11,-0.22},
-            {-0.40,-0.5,0.22,-0.26,0.11,0.36},
-            {0.26,-0.5,0.22,0.40,0.11,0.36},
+            {-0.45,underside,-0.42,0.45,top,0.42},
+            {-0.40,-0.5,-0.36,-0.26,underside,-0.22},
+            {0.26,-0.5,-0.36,0.40,underside,-0.22},
+            {-0.40,-0.5,0.22,-0.26,underside,0.36},
+            {0.26,-0.5,0.22,0.40,underside,0.36},
+            {-0.42,top-0.20,-0.405,0.42,underside,-0.355},
+            {-0.42,top-0.20,0.355,0.42,underside,0.405},
         }
     end
-    local desk=tablebase()
-    desk[#desk+1]={-0.25,0.25,-0.19,0.16,0.30,0.15}
-    desk[#desk+1]={0.22,0.25,0.10,0.34,0.45,0.24}
+    local desk=tablebase(0.45)
+    desk[#desk+1]={-0.25,0.45,-0.19,0.16,0.50,0.15}
+    desk[#desk+1]={0.22,0.45,0.11,0.34,0.65,0.23}
     prop("clinic_desk","Healer's examination desk",{linen,dark,wood},desk)
-    prop("dining_table","Dining table",{pale,dark,wood},tablebase())
+    prop("dining_table","Dining table",{pale,dark,wood},tablebase(0.32))
     prop("dining_chair","Chair",{wood,dark,wood},{
         {-0.31,-0.5,-0.31,-0.20,-0.13,-0.20},
         {0.20,-0.5,-0.31,0.31,-0.13,-0.20},
-        {-0.31,-0.5,0.20,-0.20,0.44,0.31},
-        {0.20,-0.5,0.20,0.31,0.44,0.31},
+        {-0.31,-0.5,0.20,-0.20,0.61,0.31},
+        {0.20,-0.5,0.20,0.31,0.61,0.31},
         {-0.35,-0.13,-0.35,0.35,0.01,0.35},
-        {-0.32,0.28,0.20,0.32,0.46,0.32},
+        {-0.32,0.46,0.20,0.32,0.63,0.32},
+        {-0.21,0.01,0.24,-0.15,0.46,0.30},
+        {-0.03,0.01,0.24,0.03,0.46,0.30},
+        {0.15,0.01,0.24,0.21,0.46,0.30},
     })
     prop("inn_hearth","Inn cooking stove",{iron,brick,metal},{
         {-0.46,-0.5,-0.43,0.46,0.12,0.43},
@@ -130,10 +136,10 @@ return function(tex,wood,dark,metal,light)
         {-0.32,-0.30,-0.48,0.32,-0.04,-0.43},
         {0.20,0.23,0.23,0.40,0.86,0.43},
     },10,"show_restaurant")
-    local bench=tablebase()
+    local bench=tablebase(0.45)
     bench[#bench+1]={-0.43,-0.19,-0.30,0.43,-0.08,0.30}
-    bench[#bench+1]={-0.35,0.25,-0.20,0.24,0.35,0.12}
-    bench[#bench+1]={0.28,0.25,-0.36,0.48,0.43,0.02}
+    bench[#bench+1]={-0.35,0.45,-0.20,0.24,0.55,0.12}
+    bench[#bench+1]={0.28,0.45,-0.36,0.48,0.63,0.02}
     prop("carpenter_bench","Carpenter's workbench",{pale,dark,wood},bench,0,"show_carpenter")
     prop("carpenter_rack","Carpentry tool rack",{metal,dark,wood},{
         {-0.44,-0.5,0.20,-0.32,0.86,0.34},

@@ -108,3 +108,33 @@ for _,size in ipairs({12,24,40}) do
 end
 assert(furniture.inside({x=-120,y=9,z=34},false))
 print("Furniture storage layout and farmhouse placement passed")
+
+-- Verify furniture registrations match the newly generated surface heights.
+-- Mock only the engine functions used while registering these interior nodes.
+local old_core=core
+local registered={}
+core={
+ encode_png=function() return "palette" end,
+ encode_base64=function(s) return s end,
+ register_node=function(name,def) registered[name]=def end,
+}
+local function texture() return "texture" end
+dofile("mods/lifecraft_world/interior_nodes.lua")(texture,"wood","dark","metal","light")
+core=old_core
+for id,height in pairs({dining_table=.32,clinic_desk=.45,carpenter_bench=.45}) do
+ local def=assert(registered["lifecraft_world:"..id])
+ assert(def.collision_box.fixed[1][5]==height)
+ local found=false
+ local f=assert(io.open("mods/lifecraft_world/models/lc_interior_"..id..".obj","r"))
+ for line in f:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if y and math.abs(tonumber(y)/10-height)<1e-6 then found=true end
+ end
+ f:close()
+ assert(found,id.." tabletop geometry mismatch")
+end
+local chair=registered["lifecraft_world:dining_chair"].collision_box.fixed
+assert(chair[5][5]==.01 and chair[6][5]==.63)
+local A=dofile("mods/lifecraft_npcs/activity_rules.lua")
+assert(math.abs(A.seat_position({x=0,y=0,z=0},"dining_chair").y+.04)<1e-6)
+print("Furniture surfaces raised while preserving chair seat height and footprint")
