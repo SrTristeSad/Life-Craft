@@ -8,16 +8,18 @@ local S=dofile(core.get_modpath("lifecraft_world").."/structures.lua")
 local static_open=P.static_grid(M,S,lifecraft_world.visual)
 local entity="lifecraft_npcs:villager"
 local textures={}
-local function palette(v)
-    local colors={v.skin,v.shirt,{58,66,78},v.hair,{53,42,33},{35,31,29},{242,236,211},{182,145,88}}
+local V=dofile(core.get_modpath("lifecraft_npcs").."/visual_rules.lua")
+N.visual_rules=V
+local function palette(id,v)
+    local colors=V.palette(id,v)
     local data={}
-    for y=0,7 do for x=0,63 do
+    for y=0,7 do for x=0,127 do
         local c=colors[math.floor(x/8)+1]
         data[#data+1]=string.char(c[1],c[2],c[3],255)
     end end
-    return "[png:"..core.encode_base64(core.encode_png(64,8,table.concat(data)))
+    return "[png:"..core.encode_base64(core.encode_png(128,8,table.concat(data)))
 end
-for id,v in pairs(R.villagers) do textures[id]=palette(v) end
+for id,v in pairs(R.villagers) do textures[id]=palette(id,v) end
 local function near(pos,radius)
     for _,p in ipairs(core.get_connected_players()) do
         local q=p:get_pos()
