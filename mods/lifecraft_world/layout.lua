@@ -2,8 +2,8 @@
 -- Pure functions shared by the mapgen thread, gameplay and tests.
 local M = {min = -192, max = 191, sea = 0, spawn = {x = -118, y = 9, z = 24}}
 -- Persist a layout revision per world; the server publishes it to all
--- mapgen threads before loading this module. Standalone tests use revision 2.
-M.revision=core and core.ipc_get and core.ipc_get("lifecraft_world:layout_revision") or 2
+-- mapgen threads before loading this module. Standalone tests use revision 3.
+M.revision=core and core.ipc_get and core.ipc_get("lifecraft_world:layout_revision") or 3
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 local function inside(x,z,x1,z1,x2,z2)
     return x >= x1 and x <= x2 and z >= z1 and z <= z2
@@ -78,7 +78,7 @@ function M.height(x,z)
     local blend = clamp(d/14,0,1)
     local base = clamp((z-coast)/4,1,8)
     local h = base + (hills-8)*blend
-    if M.revision>=2 then
+    if M.revision==2 then
         -- Broad, stepped natural shelves around the farm and the new lane.
         -- Keep all fixed building floors at y=8, and avoid deep bowls or
         -- isolated tall knolls around the starting region.
@@ -90,6 +90,23 @@ function M.height(x,z)
             t=t*t*(3-2*t)
             local regional=clamp(h,6,12)
             h=8+(regional-8)*t
+        end
+    end
+    if M.revision>=3 then
+        -- Keep fixed building floors and roads at their original elevation.
+        -- Natural shelves between the farm and town rise gradually away
+        -- from each occupied plot and the direct travel corridor.
+        local farmdist=rectdist(-151,14,-46,87)
+        local towndist=rectdist(15,14,133,86)
+        local lanedist=math.min(rectdist(-125,27,24,29),rectdist(23,28,25,36))
+        local function smooth(t)
+            t=clamp(t,0,1)
+            return t*t*(3-2*t)
+        end
+        local weight=math.min(smooth(farmdist/20),smooth(towndist/20),smooth(lanedist/12))
+        if weight<1 then
+            local regional=clamp(h,5,15)
+            h=base+(regional-base)*weight
         end
     end
     if zone == "mountain" then

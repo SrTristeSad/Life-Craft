@@ -56,7 +56,7 @@ assert(T.surface(M,-66,126)=="sand")
 assert(T.surface(M,-100,32)=="grass")
 print("Shoreline surface variants preserve region, base terrain and farm compatibility")
 
-assert(M.revision==2)
+assert(M.revision==3)
 for x=-118,24 do assert(M.road(x,28) and M.height(x,28)==8,"direct farm road") end
 for z=28,36 do assert(M.road(24,z) and M.height(24,z)==8,"town entrance connection") end
 -- Fixed plots remain at their original height. Natural fields can rise
@@ -72,4 +72,20 @@ local legacy=dofile("mods/lifecraft_world/layout.lua")
 core=core_before
 assert(legacy.revision==1 and not legacy.road(-60,28))
 assert(legacy.height(-100,32)==8 and legacy.road(-100,28))
-print("Versioned relief, direct farm road, and preserved legacy world layout passed")
+-- Both town and farm borders are walkable on ordinary block terraces.
+for z=14,86 do
+ for _,x in ipairs({14,134}) do
+  assert(math.abs(M.height(x,z)-8)<=1,"abrupt town boundary")
+ end
+end
+for x=-118,24 do
+ for _,z in ipairs({26,30}) do
+  assert(math.abs(M.height(x,z)-8)<=1,"abrupt direct road shoulder")
+ end
+end
+core={ipc_get=function() return 2 end}
+local previous=dofile("mods/lifecraft_world/layout.lua")
+core=core_before
+assert(previous.revision==2 and previous.road(-60,28))
+assert(previous.height(-100,32)==8)
+print("Versioned relief, direct farm road, and preserved legacy world layouts passed")
