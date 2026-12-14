@@ -254,6 +254,17 @@ add(build_pos,reopening and P.."build_wall_wood_finish_sage" or "air")
 add(build_floor,reopening and P.."build_floor_finish_light" or "air")
 add(gate_pos,reopening and P.."build_gate_open_finish_slate" or "air")
 add(build_roof,reopening and P.."build_roof_slope_finish_dark" or "air")
+local door_pos
+for z=54,58 do for x=-72,-55 do
+    local q={x=x,y=9,z=z}
+    if not door_pos and BD.site(M,S,q) and not debris.at(M,x,z)
+        and vector.distance(q,build_pos)>5 and not M.tree(x,z) then door_pos=q end
+end end
+assert(door_pos,"No clear custom door test area")
+local door_top={x=door_pos.x,y=10,z=door_pos.z}
+add(ground(door_pos),W.."grass")
+add(door_pos,reopening and P.."build_door_closed_lower" or "air")
+add(door_top,reopening and P.."build_door_closed_upper" or "air")
 local wildlife_sites={}
 for _,s in ipairs(L.wildlife.sites) do
     if not wildlife_sites[s.kind] then
@@ -612,6 +623,45 @@ local function finish()
         check(L.toggle_build_gate(gate_pos,builder),"reopen gate")
         check(core.get_node(gate_pos).param2==param2,"gate orientation preserved")
     end
+    -- Exercise both halves, occupied headroom, access, transitions and one-item recovery.
+    core.load_area(ground(door_pos),door_top)
+    player_pos={x=door_pos.x,y=9,z=door_pos.z-2}
+    local target=point(ground(door_pos),door_pos)
+    if not reopening then
+        local door=ItemStack(P.."build_door")
+        core.set_node(door_top,{name=P.."build_wall_wood"})
+        check(not L.check_build_placement(door,builder,target),"door rejects blocked headroom")
+        door=core.registered_items[P.."build_door"].on_place(door,builder,target)
+        check(door:get_count()==1,"blocked door costs nothing")
+        node(door_pos,"air")
+        core.remove_node(door_top)
+        check(L.check_build_placement(door,builder,target),"valid two-cell door preview")
+        door=core.registered_items[P.."build_door"].on_place(door,builder,target)
+        check(door:is_empty(),"one item places paired door")
+        node(door_pos,P.."build_door_closed_lower"); node(door_top,P.."build_door_closed_upper")
+        builder_name="lifecraft_build_stranger"
+        check(not L.toggle_custom_door(door_top,builder),"foreign door cannot be opened")
+        check(not L.remove_custom_door(door_top,builder),"foreign door cannot be dismantled")
+        builder_name="lifecraft_builder_test"
+        check(L.toggle_custom_door(door_top,builder),"owner opens upper half")
+        core.registered_nodes[P.."build_door_opening_lower"].on_timer(door_pos)
+        node(door_pos,P.."build_door_open_lower"); node(door_top,P.."build_door_open_upper")
+        check(L.toggle_custom_door(door_pos,builder),"owner closes lower half")
+        core.registered_nodes[P.."build_door_closing_lower"].on_timer(door_pos)
+        node(door_pos,P.."build_door_closed_lower"); node(door_top,P.."build_door_closed_upper")
+        check(L.remove_custom_door(door_top,builder),"remove door from upper half")
+        node(door_pos,"air"); node(door_top,"air")
+        check(bi:contains_item("main",P.."build_door"),"recover door item")
+        check(not L.remove_custom_door(door_pos,builder),"no duplicate recovery")
+        local recovered=bi:remove_item("main",P.."build_door")
+        check(recovered:get_count()==1 and not bi:contains_item("main",P.."build_door"),"exactly one item recovered")
+        recovered=core.registered_items[P.."build_door"].on_place(recovered,builder,target)
+        check(recovered:is_empty(),"replace recovered door")
+    end
+    node(door_pos,P.."build_door_closed_lower"); node(door_top,P.."build_door_closed_upper")
+    check(core.get_node(door_pos).param2==3 and core.get_node(door_top).param2==3,"door rotation preserved")
+    check(core.get_meta(door_pos):get_string("owner")==builder_name and core.get_meta(door_top):get_string("owner")==builder_name,"both door owners persisted")
+    player_pos={x=build_pos.x,y=9,z=build_pos.z-2}
     node(build_pos,P.."build_wall_wood_finish_sage")
     node(build_floor,P.."build_floor_finish_light")
     node(gate_pos,P.."build_gate_open_finish_slate")

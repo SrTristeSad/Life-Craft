@@ -1,6 +1,6 @@
 -- Free-form construction is separate from the carpenter's permanent projects.
 local B={}
-B.order={"build_wall_wood","build_wall_stone","build_floor","build_pillar","build_window","build_roof","build_stairs","build_gate","build_lamp","build_path","build_roof_slope","build_roof_ridge","build_half_wall"}
+B.order={"build_wall_wood","build_wall_stone","build_floor","build_pillar","build_window","build_roof","build_stairs","build_gate","build_lamp","build_path","build_roof_slope","build_roof_ridge","build_half_wall","build_door"}
 B.pieces={
     build_wall_wood={label="Timber wall",skill="foraging",level=0,count=4,ingredients={wood=3},support=true},
     build_wall_stone={label="Stone wall",skill="mining",level=2,count=4,ingredients={stone=4},support=true},
@@ -15,6 +15,7 @@ B.pieces={
     build_roof_slope={label="Sloping tile roof",skill="foraging",level=1,count=4,ingredients={wood=3,stone=2},support=true},
     build_roof_ridge={label="Roof ridge",skill="foraging",level=1,count=2,ingredients={wood=2,stone=1},support=true},
     build_half_wall={label="Half-height timber wall",skill="foraging",level=0,count=4,ingredients={wood=2},support=true},
+    build_door={label="Wooden door",skill="foraging",level=0,count=1,ingredients={wood=8},height=2},
 }
 -- Garden pieces reuse placement and orientation, but are not structural supports.
 B.garden_order={"garden_flowerpot","garden_planter","garden_hedge","garden_bench","garden_fence","garden_birdbath"}
@@ -46,7 +47,7 @@ B.open_gate="build_gate_open"
 B.finishes={"natural","light","dark","sage","slate"}
 B.finish_labels={natural="Natural",light="Pale / whitewashed",dark="Dark",sage="Sage green",slate="Slate blue"}
 function B.finishable(id)
-    return id==B.open_gate or (B.pieces[id]~=nil and not B.garden[id] and id~="build_lamp")
+    return id==B.open_gate or (B.pieces[id]~=nil and not B.garden[id] and id~="build_lamp" and id~="build_door")
 end
 function B.variant(id,finish)
     if not B.finishable(id) or not B.finish_labels[finish] then return nil end
@@ -87,7 +88,10 @@ function B.anchor(M,S,target,under,name,owner,player)
 end
 function B.piece_anchor(id,M,S,target,under,name,owner,player)
     if not B.anchor(M,S,target,under,name,owner,player) then return false end
-    if not B.garden[id] then return true end
+    if id=="build_door" then
+        local upper={x=target.x,y=target.y+1,z=target.z}
+        if not B.site(M,S,upper) then return false end
+    elseif not B.garden[id] then return true end
     if target.x~=under.x or target.z~=under.z or target.y~=under.y+1 then return false end
     return name=="lifecraft_world:grass" or B.decode(name:match("^lifecraft_life:(.+)$"))=="build_floor"
 end

@@ -32,8 +32,16 @@ for _,r in ipairs(C.list("building")) do
         for _,n in pairs(r.ingredients) do assert(n>=1 and n%1==0) end
     end
 end
-assert(#B.order==19)
+assert(#B.order==20)
 for _,id in ipairs(B.order) do assert(seen[id]) end
 assert(seen.bed and seen.fence and seen.gravel_path and not seen.field_snack)
 assert(#C.list("all")==#C.recipes)
-print("Nineteen construction and garden recipes, reserved plots, support and owner rules passed")
+local door=B.recipe("build_door")
+assert(door and door.count==1 and door.ingredients.wood==8 and B.pieces.build_door.height==2)
+assert(not B.finishable("build_door") and not B.pieces.build_door.support)
+assert(B.piece_anchor("build_door",M,S,q,below,"lifecraft_world:grass","","alice"))
+assert(B.piece_anchor("build_door",M,S,top,q,"lifecraft_life:build_floor_finish_light","alice","alice"))
+assert(not B.piece_anchor("build_door",M,S,top,q,"lifecraft_life:build_floor","bob","alice"))
+assert(not B.piece_anchor("build_door",M,S,top,q,"lifecraft_life:build_wall_wood","alice","alice"))
+assert(not B.piece_anchor("build_door",M,S,{x=q.x,y=18,z=q.z},{x=q.x,y=17,z=q.z},"lifecraft_life:build_floor","alice","alice"))
+print("Twenty construction and garden recipes, door height, reserved plots, support and owner rules passed")

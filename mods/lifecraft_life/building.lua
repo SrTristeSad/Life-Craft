@@ -44,6 +44,14 @@ function L.check_build_placement(stack,p,pointed)
         return false,B.garden[key] and "Requires grass or the top of your own floor." or "Requires natural grass or your own support."
     end
     if occupied(pos) then return false,"An entity is in the way." end
+    if key=="build_door" then
+        local upper={x=pos.x,y=pos.y+1,z=pos.z}
+        if not B.site(M,S,upper) or core.is_protected(upper,p:get_player_name()) then return false,"Door needs two unprotected building cells." end
+        local head=core.get_node_or_nil(upper)
+        if not head or head.name=="ignore" then return false,"Door headroom is not loaded." end
+        if head.name~="air" then return false,"Door needs two empty cells." end
+        if occupied(upper) then return false,"An entity is in the doorway." end
+    end
     return true,"Ready to place."
 end
 function L.place_building_piece(stack,p,pointed)
@@ -54,6 +62,7 @@ function L.place_building_piece(stack,p,pointed)
     end
     local pos=pointed.above
     local key=stack:get_name():match("^lifecraft_life:(.+)$")
+    if key=="build_door" then return L.place_custom_door(stack,p,pos) end
     local placed=B.garden[key] and B.garden_name(key,L.season()) or key
     if not placed or not core.registered_nodes[P..placed] then return stack end
     core.set_node(pos,{name=P..placed,param2=L.build_rotation(p)})
@@ -177,7 +186,7 @@ local function register(base,finish)
     core.register_node(P..id,def)
 end
 for _,base in ipairs(B.order) do
-    if not B.garden[base] then
+    if not B.garden[base] and base~="build_door" then
         register(base,"natural")
         if B.finishable(base) then
             for _,finish in ipairs(B.finishes) do if finish~="natural" then register(base,finish) end end

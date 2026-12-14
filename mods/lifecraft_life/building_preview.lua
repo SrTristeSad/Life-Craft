@@ -101,18 +101,20 @@ local function aim(p)
         if hit.type=="node" then return hit end
     end
 end
-local function marker(p,s,pos,ok)
+local function marker(p,s,pos,ok,height)
+    height=height or 1
+    local center={x=pos.x,y=pos.y+(height-1)/2,z=pos.z}
     local kind=ok and "ok" or "blocked"
-    local key=core.pos_to_string(pos)..":"..kind
+    local key=core.pos_to_string(pos)..":"..kind..":"..height
     if p.set_observers and not s.no_marker then
         if not s.marker or not s.marker:get_pos() then
-            s.marker=core.add_entity(pos,entity,p:get_player_name())
+            s.marker=core.add_entity(center,entity,p:get_player_name())
             if not s.marker or not s.marker:get_pos() then s.no_marker=true; s.marker=nil end
             s.marker_key=nil
         end
         if s.marker and s.marker_key~=key then
-            s.marker:set_pos(pos)
-            s.marker:set_properties({textures=six(kind)})
+            s.marker:set_pos(center)
+            s.marker:set_properties({textures=six(kind),visual_size={x=1.025,y=height+.025,z=1.025}})
             s.marker_key=key
         end
     end
@@ -120,7 +122,7 @@ local function marker(p,s,pos,ok)
         remove_waypoint(p,s)
         s.waypoint=p:hud_add({hud_elem_type="waypoint",name=ok and "Place here" or "Blocked",
             text="",precision=0,number=ok and 0x68DE82 or 0xF06258,
-            world_pos={x=pos.x,y=pos.y+.62,z=pos.z},offset={x=0,y=0},alignment={x=0,y=0}})
+            world_pos={x=pos.x,y=pos.y+.62+(height-1),z=pos.z},offset={x=0,y=0},alignment={x=0,y=0}})
         s.waypoint_key=key
     end
 end
@@ -162,7 +164,7 @@ local function update(p)
         p:hud_change(s.status,"number",ok and 0x68DE82 or 0xF49B8E)
         s.last_text=label
     end
-    if pointed and pointed.above then marker(p,s,pointed.above,ok)
+    if pointed and pointed.above then marker(p,s,pointed.above,ok,B.pieces[key].height or 1)
     else remove_marker(s); remove_waypoint(p,s) end
 end
 local elapsed=0
