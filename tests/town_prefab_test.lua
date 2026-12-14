@@ -93,3 +93,32 @@ for _,model in ipairs({"town_section_016","town_section_090","town_civic_section
  assert(marker and extended>=8 and faces==24,model)
 end
 print("Extended window ledges preserve stable prefab IDs")
+
+local ridges={}
+for _,d in pairs(T.defs) do
+ if d.old:match("_ridge$") then ridges[d.model]=true end
+end
+local checked=0
+for model in pairs(ridges) do
+ local f=assert(io.open("mods/lifecraft_world/models/lc_"..model..".obj","r"))
+ local marker,faces,verts=false,0,0
+ local front,back=0,0
+ for line in f:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if x then
+   verts=verts+1
+   if tonumber(y)>.001 then
+    if tonumber(z)==-.5 then front=front+1 elseif tonumber(z)==.5 then back=back+1 end
+   end
+  elseif line=="# Ridge cap v1" then marker=true
+  elseif marker and line:match("^f ") then
+   faces=faces+1
+   for idx in line:gmatch("(%d+)/%d+/%d+") do assert(tonumber(idx)<=verts) end
+  end
+ end
+ f:close()
+ assert(marker and faces==16 and front==3 and back==3,model)
+ checked=checked+1
+end
+assert(checked==10)
+print("Continuous ridge caps preserve stable mesh IDs and matching boundaries")
