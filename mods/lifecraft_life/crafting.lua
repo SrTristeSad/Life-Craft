@@ -1,5 +1,6 @@
 local L=lifecraft_life
 local C=dofile(core.get_modpath("lifecraft_life").."/craft_rules.lua")
+local T=dofile(core.get_modpath("lifecraft_life").."/craft_transaction.lua")
 local P="lifecraft_life:"
 local formname=P.."crafting"
 local function texture(r,g,b)
@@ -68,55 +69,58 @@ core.register_craftitem(P.."field_snack",{
         return stack
     end,
 })
-local function counts(inv)
-    local out={}
-    for _,stack in ipairs(inv:get_list("main") or {}) do
-        local key=stack:get_name():match("^lifecraft_life:(.+)$")
-        if key then out[key]=(out[key] or 0)+stack:get_count() end
-    end
-    return out
+function L.workbench_access(p,pos)
+    if not pos or not L.owns_furniture then return false end
+    local n=core.get_node_or_nil(pos)
+    return n and n.name==P.."workbench" and L.owns_furniture(pos,p) or false
 end
--- Craft into a copy and commit once, including all output stacks in a batch.
-local function craft(p,r,batch)
+local storage_names={P.."chest",P.."cabinet",P.."storage_chest",P.."storage_chest_large"}
+function L.workbench_sources(p,pos)
+    if not L.workbench_access(p,pos) then return {} end
+    local radius=T.radius
+    local minp={x=pos.x-radius,y=pos.y-radius,z=pos.z-radius}
+    local maxp={x=pos.x+radius,y=pos.y+radius,z=pos.z+radius}
+    local sources={}
+    for _,q in ipairs(T.ordered(pos,core.find_nodes_in_area(minp,maxp,storage_names))) do
+        local n=core.get_node_or_nil(q)
+        local inv,list
+        if n and n.name==P.."chest" and chest_access(q,p) then
+            inv=core.get_meta(q):get_inventory()
+            list="main"
+        elseif n and L.storage_crafting_source then
+            inv,list=L.storage_crafting_source(q,p)
+        end
+        if inv and list and inv:get_size(list)>0 then
+            sources[#sources+1]={inv=inv,list=list,pos={x=q.x,y=q.y,z=q.z}}
+        end
+    end
+    return sources
+end
+local function source_lists(p,bench,use_storage)
+    local sources={{inv=p:get_inventory(),list="main"}}
+    if bench and use_storage==true then
+        for _,source in ipairs(L.workbench_sources(p,bench)) do sources[#sources+1]=source end
+    end
+    local lists={}
+    for index,source in ipairs(sources) do lists[index]=source.inv:get_list(source.list) or {} end
+    return sources,lists
+end
+local function craft(p,r,batch,bench,use_storage)
     batch=batch or 1
     if not C.batch_valid(batch) then return "Invalid batch." end
     r=C.effective(r,L.has_profession(p,"fishing","trapper"))
     if not C.unlocked(r,L.skill_level(p,r.skill)) then return "Recipe locked." end
-    local inv=p:get_inventory()
-    if not C.has_materials(r,counts(inv),batch) then return "Missing materials." end
     if not core.registered_items[P..r.output] then return "Recipe unavailable." end
-    local list={}
-    for i,stack in ipairs(inv:get_list("main") or {}) do list[i]=ItemStack(stack) end
-    for key,quantity in pairs(r.ingredients) do
-        local need=quantity*batch
-        for _,stack in ipairs(list) do
-            if stack:get_name()==P..key and need>0 then
-                local n=math.min(need,stack:get_count())
-                stack:take_item(n); need=need-n
-            end
-        end
-        if need>0 then return "Missing materials." end
+    -- Discover accessible, currently loaded sources again for every action.
+    local sources,original=source_lists(p,bench,use_storage)
+    if not C.has_materials(r,T.counts(original),batch) then return "Missing materials." end
+    local lists,changed,err=T.plan(r,batch,original,ItemStack)
+    if not lists then return err end
+    -- Lua callbacks run synchronously. Publish only changed lists after all
+    -- materials and result space have been checked. Never deposit into chests.
+    for index,source in ipairs(sources) do
+        if changed[index] then source.inv:set_list(source.list,lists[index]) end
     end
-    local remaining=r.count*batch
-    while remaining>0 do
-        local result=ItemStack(P..r.output)
-        local chunk=math.min(remaining,result:get_stack_max())
-        if chunk<=0 then return "Recipe unavailable." end
-        result:set_count(chunk)
-        for _,stack in ipairs(list) do
-            if stack:get_name()==result:get_name() then result=stack:add_item(result) end
-            if result:is_empty() then break end
-        end
-        if not result:is_empty() then
-            for _,stack in ipairs(list) do
-                if stack:is_empty() then result=stack:add_item(result) end
-                if result:is_empty() then break end
-            end
-        end
-        if not result:is_empty() then return "Inventory full." end
-        remaining=remaining-chunk
-    end
-    inv:set_list("main",list)
     if batch==1 then return "Crafted "..r.label.."." end
     return "Crafted "..r.label.." x"..(r.count*batch).."."
 end
@@ -125,16 +129,11 @@ function L.craft_recipe(p,id)
     local r=C.find(id)
     return r and craft(p,r,1) or "Unknown recipe."
 end
-function L.workbench_access(p,pos)
-    if not pos or not L.owns_furniture then return false end
-    local n=core.get_node_or_nil(pos)
-    return n and n.name==P.."workbench" and L.owns_furniture(pos,p) or false
-end
-function L.craft_at_workbench(p,pos,id,batch)
+function L.craft_at_workbench(p,pos,id,batch,use_storage)
     if not L.workbench_access(p,pos) then return "Workbench unavailable." end
     if not C.batch_valid(batch) then return "Invalid batch." end
     local r=C.find(id)
-    return r and craft(p,r,batch) or "Unknown recipe."
+    return r and craft(p,r,batch,pos,use_storage) or "Unknown recipe."
 end
 local pages={}
 local page_size=5
@@ -150,8 +149,10 @@ local function show(p,msg,state)
     local recipes=C.list(category)
     local maxpage=math.max(1,math.ceil(#recipes/page_size))
     local page=math.max(1,math.min(maxpage,state.page or 1))
-    pages[p:get_player_name()]={page=page,category=category,bench=bench,batch=batch}
-    local materials=counts(p:get_inventory())
+    local use_storage=bench~=nil and state.use_storage~=false
+    pages[p:get_player_name()]={page=page,category=category,bench=bench,batch=batch,use_storage=use_storage}
+    local sources,lists=source_lists(p,bench,use_storage)
+    local materials=T.counts(lists)
     local form={"formspec_version[4]size[12,10.7]",
         "label[0.5,0.38;"..(bench and "Workbench" or "Crafting").." - "..C.category_labels[category].."]"}
     for index,d in ipairs(C.categories) do
@@ -164,6 +165,8 @@ local function show(p,msg,state)
         for index,n in ipairs({1,5,10}) do
             form[#form+1]="button["..(2.35+(index-1)*1.6)..",2.14;1.5,.62;batch_"..n..";"..(n==batch and "> " or "").."x"..n.."]"
         end
+        form[#form+1]="button[7.35,2.14;4.1,.62;toggle_storage;"..
+            (use_storage and ("Nearby storage: "..(#sources-1)) or "Nearby storage: Off").."]"
     else
         form[#form+1]="label[.5,2.42;Build and use a workbench to craft in batches.]"
     end
@@ -190,14 +193,16 @@ local function show(p,msg,state)
             form[#form+1]="label[9,"..(y+.15)..";Missing materials]"
         end
     end
-    form[#form+1]="label[.5,9.45;"..core.formspec_escape(msg or "Materials shown as available / required for the selected batch.").."]"
+    local help=use_storage and "Backpack first, then owned storage within 4 blocks. Results go to backpack."
+        or "Materials shown as available / required for the selected batch."
+    form[#form+1]="label[.5,9.45;"..core.formspec_escape(msg or help).."]"
     form[#form+1]="button[.5,9.85;1.8,.7;prev;Previous]label[2.6,10.2;"..page.." / "..maxpage.."]button[4,9.85;1.8,.7;next;Next]"
     form[#form+1]="button_exit[9,9.85;2.3,.7;close;Close]"
     core.show_formspec(p:get_player_name(),formname,table.concat(form))
 end
 function L.open_workbench(p,pos)
     if not L.workbench_access(p,pos) then return false end
-    show(p,nil,{bench=vector.new(pos),batch=1})
+    show(p,nil,{bench=vector.new(pos),batch=1,use_storage=true})
     return true
 end
 core.register_on_player_receive_fields(function(p,form,fields)
@@ -215,6 +220,11 @@ core.register_on_player_receive_fields(function(p,form,fields)
         if fields["cat_"..d.id] then state.category=d.id; state.page=1; show(p,nil,state); return true end
     end
     if state.bench then
+        if fields.toggle_storage then
+            state.use_storage=not state.use_storage
+            show(p,nil,state)
+            return true
+        end
         for _,n in ipairs({1,5,10}) do
             if fields["batch_"..n] then state.batch=n; show(p,nil,state); return true end
         end
@@ -228,7 +238,7 @@ core.register_on_player_receive_fields(function(p,form,fields)
         local recipe=recipes[index]
         if fields["make_"..recipe.id] then
             local msg
-            if state.bench then msg=L.craft_at_workbench(p,state.bench,recipe.id,state.batch)
+            if state.bench then msg=L.craft_at_workbench(p,state.bench,recipe.id,state.batch,state.use_storage)
             else msg=L.craft_recipe(p,recipe.id) end
             show(p,msg,state); return true
         end

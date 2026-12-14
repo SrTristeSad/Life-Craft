@@ -91,6 +91,13 @@ function L.storage_inventory(pos,p)
     if not cabinet_access(pos,p) then return end
     return ensure_cabinet(pos)
 end
+-- Read-only discovery: do not create an inventory, change a label or
+-- initialize old decorative cabinets simply because a bench is opened.
+function L.storage_crafting_source(pos,p)
+    if not cabinet_access(pos,p) then return end
+    local inv=core.get_meta(pos):get_inventory()
+    if inv:get_size(cabinet_list)>0 then return inv,cabinet_list end
+end
 -- Retain existing internal callers of the cabinet API.
 L.cabinet_inventory=L.storage_inventory
 function L.rename_storage(pos,p,raw)

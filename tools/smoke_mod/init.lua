@@ -956,6 +956,43 @@ local function finish()
     builder_name="lifecraft_builder_test"
     player_pos={x=workbench_pos.x+30,y=9,z=workbench_pos.z}
     check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",5)=="Workbench unavailable.","remote workbench rejected")
+    -- Use the real existing chest and a temporary legacy chest at the bench.
+    -- Restore their original contents after exercising a multi-source batch.
+    player_pos={x=workbench_pos.x,y=9,z=workbench_pos.z}
+    local legacy={x=workbench_pos.x,y=10,z=workbench_pos.z}
+    core.load_area(legacy,legacy)
+    node(legacy,"air")
+    core.set_node(legacy,{name=P.."chest"})
+    local oldmeta=core.get_meta(legacy)
+    oldmeta:set_string("owner",builder_name)
+    local oldinv=oldmeta:get_inventory()
+    oldinv:set_size("main",24)
+    oldinv:set_stack("main",1,ItemStack(P.."wood 8"))
+    local nearby=assert(L.storage_inventory(chest_pos,builder))
+    local before=nearby:get_list("storage")
+    local found_basic,found_legacy=false,false
+    for _,source in ipairs(L.workbench_sources(builder,workbench_pos)) do
+        if vector.equals(source.pos,chest_pos) then found_basic=true end
+        if vector.equals(source.pos,legacy) then found_legacy=true end
+    end
+    check(found_basic and found_legacy,"discover owned modern and legacy chests")
+    bi:set_list("main",{})
+    for k=1,8 do bi:set_stack("main",k,ItemStack(P.."stone 99")) end
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",5,true)=="Inventory full.","full backpack rejects storage batch")
+    check(nearby:get_stack("storage",1):get_count()==20 and oldinv:get_stack("main",1):get_count()==8,"failed batch preserves both storage inventories")
+    bi:set_list("main",{})
+    bi:set_stack("main",1,ItemStack(P.."wood 2"))
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",10,false)=="Missing materials.","storage toggle off")
+    check(bi:get_stack("main",1):get_count()==2,"disabled storage leaves backpack")
+    oldmeta:set_string("owner","lifecraft_build_stranger")
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",10,true)=="Missing materials.","foreign legacy chest excluded")
+    check(oldinv:get_stack("main",1):get_count()==8 and nearby:get_stack("storage",1):get_count()==20,"denied storage remains intact")
+    oldmeta:set_string("owner",builder_name)
+    check(L.craft_at_workbench(builder,workbench_pos,"build_wall_wood",10,true):find("Crafted",1,true),"craft from backpack and two nearby storage inventories")
+    check(bi:contains_item("main",P.."build_wall_wood 40") and not bi:contains_item("main",P.."wood"),"storage batch yields backpack result")
+    check(nearby:get_stack("storage",1):is_empty() and oldinv:get_stack("main",1):is_empty(),"both storage costs consumed once")
+    nearby:set_list("storage",before)
+    core.remove_node(legacy)
     bi:set_list("main",saved)
     core.remove_detached_inventory("lifecraft_build_test")
     core.log("action","LIFECRAFT_SMOKE furniture, outdoor storage and workbench checks passed")
