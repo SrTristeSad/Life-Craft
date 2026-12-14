@@ -427,12 +427,28 @@ for wall,colors in pairs(wall_colors) do
         })
     end
 end
+-- Layered timber frame and four translucent panes. Keep the original
+-- glass node, collision and sunlight behavior for existing worlds.
 local function window_texture()
     local data={}
     for y=0,31 do for x=0,31 do
-        local frame=x<3 or x>28 or y<3 or y>28 or x==15 or x==16 or y==15 or y==16
-        local reflection=(x+y)%19==0
-        data[#data+1]=rgba(frame and "#92653FFF" or reflection and "#E0F1F48C" or "#A9CBD666")
+        local edge=math.min(x,y,31-x,31-y)
+        local mullion=math.min(math.abs(x-15),math.abs(x-16),math.abs(y-15),math.abs(y-16))
+        local color
+        if edge==0 then color="#59412EFF"
+        elseif edge==1 then color="#C19A68FF"
+        elseif edge<=3 then color="#94663FFF"
+        elseif edge==4 then color="#654A35FF"
+        elseif mullion==0 then color="#A47A50FF"
+        elseif mullion==1 then color="#76553BFF"
+        else
+            local px=(x-5)%16
+            local py=(y-5)%16
+            if px+py==7 or px+py==8 then color="#E0F1F49A"
+            elseif y<15 then color="#B5D7E06B"
+            else color="#89B4C374" end
+        end
+        data[#data+1]=rgba(color)
     end end
     return "[png:"..core.encode_base64(core.encode_png(32,32,table.concat(data)))
 end
