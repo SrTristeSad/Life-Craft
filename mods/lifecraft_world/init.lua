@@ -11,6 +11,9 @@ core.set_mapgen_setting("mapgen_limit","256",true)
 core.register_mapgen_script(path.."/mapgen.lua")
 local function spawn(player)
     player:set_pos(M.spawn)
+    -- Start in the open farm forecourt, looking north toward the farmhouse.
+    player:set_look_horizontal(0)
+    player:set_look_vertical(.30)
 end
 core.register_on_newplayer(spawn)
 core.register_on_respawnplayer(function(player)

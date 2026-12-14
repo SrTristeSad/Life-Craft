@@ -35,7 +35,7 @@ print("Player movement states, animation ranges and model header passed")
 
 for _,def in pairs(P.cameras) do
  assert(math.abs(def.back.x)<=10 and def.back.y>=-10 and def.back.y<=15 and math.abs(def.back.z)<=5)
- assert(def.fov==nil or def.fov>=.8 and def.fov<=1.2)
+ assert(def.fov>=70 and def.fov<=86)
 end
 assert(P.cameras.farm.mode=="third" and P.cameras.farm.back.y>P.cameras.third.back.y)
 assert(P.cameras.shoulder.back.x~=0)
@@ -77,3 +77,14 @@ end
 mesh:close()
 assert(floor==0 and n>1000 and faces>1000 and uvs==16)
 print("Eight avatar variants, preserved animations, grip joint and dimensions passed")
+
+assert(P.eye_height>1.5 and P.eye_height<1.78)
+assert(P.cameras.third.back.y>=8 and P.cameras.third.back.z<0)
+local camera,mode,pitch=P.camera_plan("",false)
+assert(camera.mode=="third" and mode=="third" and pitch==P.recovery_pitch and pitch>0)
+camera,mode,pitch=P.camera_plan("first",false)
+assert(camera.mode=="first" and mode=="first" and pitch==nil)
+camera,mode,pitch=P.camera_plan("first",true)
+assert(camera.mode=="third" and mode=="third" and pitch==P.recovery_pitch)
+assert(P.camera_name("invalid")=="third")
+print("Wide camera presets and explicit non-teleporting view reset passed")

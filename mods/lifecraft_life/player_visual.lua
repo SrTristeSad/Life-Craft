@@ -3,11 +3,19 @@ local P=dofile(core.get_modpath("lifecraft_life").."/player_visual_rules.lua")
 L.player_visual_rules=P
 local active={}
 local fades={}
-local function camera(p,mode)
- local def=P.cameras[mode] or P.cameras.free
- p:set_eye_offset(vector.zero(),def.back,{x=0,y=0,z=0})
+local function camera(p,mode,reset)
+ local def,name,pitch=P.camera_plan(mode,reset)
+ p:set_eye_offset(vector.zero(),def.back,def.back)
  if p.set_camera then p:set_camera({mode=def.mode}) end
- if p.set_fov then p:set_fov(def.fov or 0,def.fov~=nil,.25) end
+ if p.set_fov then p:set_fov(def.fov,false,.2) end
+ if pitch and p.set_look_vertical then p:set_look_vertical(pitch) end
+ return name
+end
+function L.reset_view(p)
+ if not p or not p:is_player() then return false end
+ p:get_meta():set_string("lc_camera",P.default_camera)
+ camera(p,P.default_camera,true)
+ return true
 end
 local function clear_fade(p)
  local name=p:get_player_name()
@@ -32,12 +40,12 @@ function L.refresh_player_animation(p)
 end
 local function apply(p)
  clear_fade(p)
- p:set_properties({visual="mesh",mesh=L.player_mesh(p),textures={L.player_texture(p)},visual_size={x=1,y=1,z=1},eye_height=1.47})
+ p:set_properties({visual="mesh",mesh=L.player_mesh(p),textures={L.player_texture(p)},visual_size={x=1,y=1,z=1},eye_height=P.eye_height})
  local_animations(p,"normal")
  p:set_animation(P.frames.idle,P.speed,0,true)
  active[p:get_player_name()]={state="idle",mode="normal"}
  local mode=p:get_meta():get_string("lc_camera")
- camera(p,P.cameras[mode] and mode or P.default_camera)
+ camera(p,mode,false)
 end
 core.register_on_joinplayer(apply)
 core.register_on_respawnplayer(apply)
@@ -45,14 +53,26 @@ core.register_on_leaveplayer(function(p)
  clear_fade(p)
  active[p:get_player_name()]=nil
 end)
-core.register_chatcommand("camera",{params="first | third | free | farm | shoulder | close",description="Set camera preference (F7 cycles views in free mode)",func=function(name,param)
+core.register_chatcommand("camera",{params="first | third | free | farm | shoulder | close",description="Set camera preference (C cycles views in free mode)",func=function(name,param)
  local p=core.get_player_by_name(name)
  if not p or not P.cameras[param] then return false,"Usage: /camera first | third | free | farm | shoulder | close" end
  p:get_meta():set_string("lc_camera",param)
  camera(p,param)
- if not p.set_camera then return true,"Camera offset set. Press F7 to select the view." end
+ if not p.set_camera then return true,"Camera offset set. Press your camera key (C by default) to select the view." end
  return true,"Camera: "..param
 end})
+-- Explicitly restore view without moving the player or changing inventory.
+-- Useful if the camera is against terrain or a wall, or points at the sky.
+core.register_chatcommand("view",{
+ description="Restore the wide third-person camera and viewing angle",
+ func=function(name,param)
+  local p=core.get_player_by_name(name)
+  if not p then return false,"Player not connected." end
+  if param~="" then return false,"Usage: /view" end
+  L.reset_view(p)
+  return true,"View reset. /camera first for first person; /camera free to cycle with C."
+ end,
+})
 -- A cosmetic morning reveal, invoked only after the existing sleep
 -- transaction succeeds. No delayed day increment or persistent screen state.
 local black="[png:"..core.encode_base64(core.encode_png(1,1,string.char(0,0,0,255)))

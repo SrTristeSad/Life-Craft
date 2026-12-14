@@ -33,15 +33,15 @@ function organic(key){
   blob(.36*scale,-.35,-1.02*scale,1.15*scale,.95,1.12*scale,2);
   blob(-.10,-.50,1.02*scale,1.10*scale,.88,1.02*scale,2.5);
  }else if(key==="pine"){
-  branch([0,-3.65,0],[0,1.35,0],.17,.05);
-  for(const [y,r,h] of [[-3.4,2.02,1.8],[-2.3,1.64,1.75],[-1.12,1.22,1.65],[.03,.74,1.40]])rings([[y,.36*r,.36*r],[y+.12,r,r,0,0,.08],[y+.43,r*.81,r*.81,0,0,.08],[y+h*.69,r*.42,r*.42],[y+h,.075,.075]],(j,k)=>j===0?1:j===3?3:k%4===0?1:2,12,.23+y*.17);
+  branch([0,-1.48,0],[0,1.35,0],.17,.05);
+  for(const [y,r,h] of [[-1.44,1.48,1.12],[-.78,1.22,1.05],[-.12,.87,.98],[.47,.54,.96]])rings([[y,.36*r,.36*r],[y+.12,r,r,0,0,.08],[y+.43,r*.81,r*.81,0,0,.08],[y+h*.69,r*.42,r*.42],[y+h,.075,.075]],(j,k)=>j===0?1:j===3?3:k%4===0?1:2,12,.23+y*.17);
  }else if(key==="loose_rock"){
   rings([[-.5,.20,.22],[-.41,.37,.31,0,.015,.12],[-.23,.34,.29,.035,0,.12],[-.075,.16,.18,.05,-.05,.1]],(j,k)=>j===0?1:k%3===0?2:3,9,.42);
   rings([[-.5,.11,.10,-.28,.23],[-.42,.17,.15,-.28,.23,.10],[-.28,.09,.08,-.30,.21]],(j,k)=>j===0?1:2,7,.3);
  }else throw Error(key);
  const vertices=out.filter(x=>x.startsWith("v ")).map(x=>x.slice(2).split(" ").map(Number));
  const crown=["oak","maple","pine"].includes(key),bounds=[0,1,2].map(k=>[Math.min(...vertices.map(v=>v[k])),Math.max(...vertices.map(v=>v[k]))]);
- if(vertices.some(p=>p.some(x=>!Number.isFinite(x)))||bounds[0][0]<(crown?-2.5:-.501)||bounds[0][1]>(crown?2.5:.501)||bounds[2][0]<(crown?-2.5:-.501)||bounds[2][1]>(crown?2.5:.501)||bounds[1][0]<(crown?-4.51:-.501)||bounds[1][1]>(crown?1.51:.501))throw Error(key+" "+JSON.stringify(bounds));
+ if(vertices.some(p=>p.some(x=>!Number.isFinite(x)))||bounds[0][0]<(crown?-2.5:-.501)||bounds[0][1]>(crown?2.5:.501)||bounds[2][0]<(crown?-2.5:-.501)||bounds[2][1]>(crown?2.5:.501)||bounds[1][0]<(crown?-1.65:-.501)||bounds[1][1]>(crown?1.51:.501))throw Error(key+" "+JSON.stringify(bounds));
  return out.join("\n")+"\n";
 }
 for(const key of ["trunk_base","trunk_middle","trunk_top","oak","maple","pine","loose_rock"])writeFileSync('mods/lifecraft_world/models/lc_nature_'+key+'.obj',organic(key));

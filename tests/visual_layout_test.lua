@@ -68,3 +68,28 @@ for _,key in ipairs({"trunk_base","trunk_middle","trunk_top","oak","maple","pine
  local s=file:read("*a");file:close();assert(s:find("\nf ",1,true))
 end
 print("Natural trunk migration and one canopy anchor per tree passed")
+
+-- All canopies start above a standing player's head even for the
+-- shortest generated tree (four trunk cells plus one anchor cell).
+for _,kind in ipairs({"oak","maple","pine"}) do
+ local file=assert(io.open("mods/lifecraft_world/models/lc_nature_"..kind..".obj","r"))
+ local low,width=math.huge,0
+ for line in file:lines() do
+  local x,y,z=line:match("^v (%S+) (%S+) (%S+)$")
+  if x then
+   low=math.min(low,tonumber(y));width=math.max(width,math.abs(tonumber(x)),math.abs(tonumber(z)))
+  end
+ end
+ file:close()
+ assert(5+low-.5>=2.8,kind.." obstructs walking view")
+ if kind=="pine" then assert(width<=1.65,"pine crown too wide") end
+end
+local D=dofile("mods/lifecraft_world/resources.lua")
+local house=S.plot("farmhouse")
+assert(M.spawn.x==house.x+math.floor(house.w/2) and M.spawn.z<house.z-5)
+for dz=-2,2 do for dx=-2,2 do
+ local x,z=M.spawn.x+dx,M.spawn.z+dz
+ assert(M.zone(x,z)=="farm" and M.height(x,z)==8 and not M.tree(x,z) and not D.at(M,x,z))
+ assert(not S.house_node(house,x,9,z))
+end end
+print("Clear under-canopy sightlines and flat farmhouse starting forecourt passed")

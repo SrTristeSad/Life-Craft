@@ -1,6 +1,6 @@
 -- All coordinates are in nodes; +Z is north.
 -- Pure functions shared by the mapgen thread, gameplay and tests.
-local M = {min = -192, max = 191, sea = 0, spawn = {x = -100, y = 9, z = 32}}
+local M = {min = -192, max = 191, sea = 0, spawn = {x = -118, y = 9, z = 24}}
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 local function inside(x,z,x1,z1,x2,z2)
     return x >= x1 and x <= x2 and z >= z1 and z <= z2
