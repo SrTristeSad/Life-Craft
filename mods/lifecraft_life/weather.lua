@@ -35,8 +35,9 @@ core.register_globalstep(function(dt)
         local q=p:get_pos()
         if q and q.y>=0 and open_sky(q) then
             local falling=kind=="snow"
+            local factor=L.atmosphere_rules and L.atmosphere_profile and L.atmosphere_rules.particle_factor(L.atmosphere_profile(p)) or 1
             core.add_particlespawner({
-                amount=falling and 28 or kind=="storm" and 100 or 65,time=0.8,
+                amount=math.max(1,math.floor((falling and 28 or kind=="storm" and 100 or 65)*factor)),time=0.8,
                 minpos={x=q.x-7,y=q.y+5,z=q.z-7},maxpos={x=q.x+7,y=q.y+9,z=q.z+7},
                 minvel={x=-0.5,y=falling and -2 or -12,z=-0.5},maxvel={x=0.5,y=falling and -0.8 or -8,z=0.5},
                 minacc={x=0,y=0,z=0},maxacc={x=0,y=0,z=0},

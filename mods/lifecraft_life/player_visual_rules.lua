@@ -25,5 +25,12 @@ end
 function P.fade_alpha(elapsed)
  return math.floor(255*math.max(0,1-math.max(0,elapsed)/1.2)+.5)
 end
-P.cameras={first={mode="first",back={x=0,y=0,z=0}},third={mode="third",back={x=0,y=8,z=3}},free={mode="any",back={x=0,y=8,z=3}}}
+P.cameras={
+ first={mode="first",back={x=0,y=0,z=0}},
+ third={mode="third",back={x=0,y=8,z=3}},
+ free={mode="any",back={x=0,y=8,z=3}},
+ farm={mode="third",back={x=0,y=15,z=5},fov=1.12},
+ shoulder={mode="third",back={x=6,y=4,z=0},fov=.96},
+ close={mode="third",back={x=0,y=3,z=-4},fov=.90},
+}
 return P

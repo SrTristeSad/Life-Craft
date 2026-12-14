@@ -7,6 +7,7 @@ local function camera(p,mode)
  local def=P.cameras[mode] or P.cameras.free
  p:set_eye_offset(vector.zero(),def.back,{x=0,y=0,z=0})
  if p.set_camera then p:set_camera({mode=def.mode}) end
+ if p.set_fov then p:set_fov(def.fov or 0,def.fov~=nil,.25) end
 end
 local function clear_fade(p)
  local name=p:get_player_name()
@@ -39,9 +40,9 @@ core.register_on_leaveplayer(function(p)
  clear_fade(p)
  active[p:get_player_name()]=nil
 end)
-core.register_chatcommand("camera",{params="first | third | free",description="Set camera preference (F7 cycles views in free mode)",func=function(name,param)
+core.register_chatcommand("camera",{params="first | third | free | farm | shoulder | close",description="Set camera preference (F7 cycles views in free mode)",func=function(name,param)
  local p=core.get_player_by_name(name)
- if not p or not P.cameras[param] then return false,"Usage: /camera first | third | free" end
+ if not p or not P.cameras[param] then return false,"Usage: /camera first | third | free | farm | shoulder | close" end
  p:get_meta():set_string("lc_camera",param)
  camera(p,param)
  if not p.set_camera then return true,"Camera offset set. Press F7 to select the view." end

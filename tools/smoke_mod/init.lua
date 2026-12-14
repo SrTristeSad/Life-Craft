@@ -40,7 +40,7 @@ local function registry()
         for key in pairs(r.ingredients) do item(key) end
     end
     for _,s in pairs(S.stations) do check(core.registered_nodes[W..s.node]~=nil,"unregistered station "..s.node) end
-    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","calendar","skills","sleep","ring","guide","audio","explore","wildlife","build","rotate","buildpreview","finish","garden"}) do
+    for _,name in ipairs({"map","travel","horse","museum","appearance","camera","atmosphere","calendar","skills","sleep","ring","guide","audio","explore","wildlife","build","rotate","buildpreview","finish","garden"}) do
         check(core.registered_chatcommands[name]~=nil,"unregistered command "..name)
     end
     for _,site in ipairs(lifecraft_world.exploration_sites) do for key in pairs(site.loot) do item(key) end end

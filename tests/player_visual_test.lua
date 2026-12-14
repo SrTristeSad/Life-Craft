@@ -32,3 +32,10 @@ local anim=assert(data:find("ANIM",1,true))
 assert(i32(anim+4)==12 and i32(anim+12)==160)
 assert(P.cameras.free.mode=="any" and P.cameras.third.mode=="third")
 print("Player movement states, animation ranges and model header passed")
+
+for _,def in pairs(P.cameras) do
+ assert(math.abs(def.back.x)<=10 and def.back.y>=-10 and def.back.y<=15 and math.abs(def.back.z)<=5)
+ assert(def.fov==nil or def.fov>=.8 and def.fov<=1.2)
+end
+assert(P.cameras.farm.mode=="third" and P.cameras.farm.back.y>P.cameras.third.back.y)
+assert(P.cameras.shoulder.back.x~=0)
