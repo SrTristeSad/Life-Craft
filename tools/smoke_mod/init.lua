@@ -34,7 +34,7 @@ local function item(key)
     check(core.registered_items[P..key]~=nil,"unregistered item "..key)
 end
 local function registry()
-    check(M.revision==9 and town_floor==12 and M.plot_floor("farm")==8,"new world and reopened world must use revision 9")
+    check(M.revision==10 and town_floor==12 and M.plot_floor("farm")==8,"new world and reopened world must use revision 10")
     for key,d in pairs(E.prices) do
         item(key)
         if d.seed then item(key.."_seed") end

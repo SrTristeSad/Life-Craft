@@ -14,12 +14,12 @@ Run `jogar.bat` from the extracted source ZIP. The first run downloads the offic
    The game uses singlenode and overrides it with its regional generator.
 4. Use `/region` to display the current area and coordinates.
 
-## Region revision 9
+## Region revision 10
 384 x 384 playable nodes, X and Z from -192 to 191. North is +Z.
-New worlds have a farm floor at Y=8 and a town plateau at Y=12. The direct road and southern approach climb in full-block steps. Previously recorded layout revisions are preserved across upgrades. For an exceptionally old, unversioned world, set `lifecraft_legacy_unversioned_world = true` in the Luanti configuration **before opening it with this version**; otherwise unversioned worlds use revision 9. Back up old worlds before upgrading.
+New worlds have a farm floor at Y=8 and a town plateau at Y=12. The direct road and southern approach climb in full-block steps. Previously recorded layout revisions are preserved across upgrades. For an exceptionally old, unversioned world, set `lifecraft_legacy_unversioned_world = true` in the Luanti configuration **before opening it with this version**; otherwise unversioned worlds use revision 10. Back up old worlds before upgrading.
 - Farm: X -151..-46, Z 14..87. Spawn near (-100, 9, 32).
 - Town site: X 15..133, Z 14..86.
-- Forest: north and western edge.
+- Forest: north and western edge. Revision 10 uses closer-spaced woodland trees, natural density patches and protected exploration clearings; older worlds retain their original tree positions.
 - Lake: northwest, centered at (-66,126), with a sandy shore.
 - Mountain: northeast, with road access from the town.
 - Farmhouse, general store, blacksmith, clinic, inn and two residential houses: empty prototype interiors and stepped roofs.

@@ -157,12 +157,27 @@ end
 function M.tree(x,z)
     local zone = M.zone(x,z)
     if zone ~= "forest" and zone ~= "field" then return nil end
-    -- One candidate per 7x7 cell; no overlaps or trees on roads.
-    local gx,gz = math.floor(x/7),math.floor(z/7)
-    local tx = gx*7+2+math.floor(M.hash(gx,gz)*3)
-    local tz = gz*7+2+math.floor(M.hash(gx+73,gz-41)*3)
-    if x ~= tx or z ~= tz then return nil end
-    if M.hash(gx-31,gz+59) > (zone=="forest" and 0.84 or 0.12) then return nil end
+    -- Keep the old field tree grid, and use a denser forest-only grid
+    -- from revision 10. Five cells between centers leaves a gap between
+    -- the logical crowns. A wider margin separates the two grids.
+    local dense=M.revision>=10 and zone=="forest"
+    local size,jitter=dense and 6 or 7,dense and 2 or 3
+    local gx,gz=math.floor(x/size),math.floor(z/size)
+    local tx=gx*size+2+math.floor(M.hash(gx,gz)*jitter)
+    local tz=gz*size+2+math.floor(M.hash(gx+73,gz-41)*jitter)
+    if x~=tx or z~=tz then return nil end
+    local limit=zone=="forest" and .84 or .12
+    if dense then
+        local patch=(math.sin(x/19+math.cos(z/25))+math.cos(z/23+math.sin(x/29))+2)/4
+        limit=.65+.34*patch
+        -- Preserve broad clearings near the two woodland exploration sites.
+        if (math.abs(x+173)<=5 and math.abs(z-27)<=5)
+            or (math.abs(x+25)<=5 and math.abs(z-169)<=5) then return nil end
+        for dz=-4,4 do for dx=-4,4 do
+            if M.zone(x+dx,z+dz)=="field" then return nil end
+        end end
+    end
+    if M.hash(gx-31,gz+59)>limit then return nil end
     for dz=-2,2 do
         for dx=-2,2 do
             local q=M.zone(x+dx,z+dz)
