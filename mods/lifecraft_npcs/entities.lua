@@ -36,7 +36,9 @@ local function passable(pos)
 end
 local function planned_open(x,z)
     if not static_open(x,z) then return false end
-    local live=passable({x=x,y=9,z=z})
+    local q={x=x,y=9,z=z}
+    if lifecraft_world.door_can_pass and lifecraft_world.door_can_pass(q) then return true end
+    local live=passable(q)
     return live~=false -- plan through unloaded cells; movement requires loaded cells
 end
 function N.plan_route(start,target)
@@ -184,6 +186,9 @@ core.register_entity(entity,{
             q=route[self.index]
         end
         if not q then self.route=nil; halt(self.object); return end
+        if lifecraft_world.open_door_for_npc and vector.distance(pos,q)<=1.6 then
+            lifecraft_world.open_door_for_npc(q)
+        end
         local clear=passable(q)
         if clear~=true then
             mark(clear==nil and "Waiting for terrain" or "Waiting for route")

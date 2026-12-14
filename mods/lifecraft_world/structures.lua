@@ -144,6 +144,21 @@ function S.architecture_at(x,y,z,node)
     end
     return node
 end
+-- Door overlay is separate from logical building geometry and NPC route grids.
+S.doors={}
+for _,h in ipairs(S.houses) do
+    if not h.purchased then
+        S.doors[#S.doors+1]={x=h.x+math.floor(h.w/2),y=9,z=h.z,house=h.id,wall=h.wall}
+    end
+end
+function S.visit_doors(minp,maxp,put)
+    for _,d in ipairs(S.doors) do
+        if d.x>=minp.x and d.x<=maxp.x and d.z>=minp.z and d.z<=maxp.z then
+            if d.y>=minp.y and d.y<=maxp.y then put(d.x,d.y,d.z,"door_closed_lower") end
+            if d.y+1>=minp.y and d.y+1<=maxp.y then put(d.x,d.y+1,d.z,"door_closed_upper") end
+        end
+    end
+end
 function S.visit(minp,maxp,put,include_purchased)
     for _,h in ipairs(S.houses) do
         if (include_purchased or not h.purchased) and minp.x<=h.x+h.w and maxp.x>=h.x-1 and minp.z<=h.z+h.d and maxp.z>=h.z-1 then

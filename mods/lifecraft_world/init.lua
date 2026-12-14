@@ -100,6 +100,7 @@ end)
 -- Upgrade generated buildings without replacing occupied nodes, floor or saves.
 local S=dofile(path.."/structures.lua")
 local T=dofile(path.."/terrain_surface.lua")
+dofile(path.."/doors.lua")(S)
 local fixtures={}
 local function fixture_key(x,y,z) return x..":"..y..":"..z end
 for _,d in ipairs(S.interiors) do fixtures[fixture_key(d.x,d.y,d.z)]=d end

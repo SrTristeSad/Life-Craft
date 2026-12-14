@@ -190,6 +190,10 @@ add(crop_pos,"air")
 add(ledger_pos,W.."grass")
 add({x=-118,y=8,z=36},W.."planks")
 add(S.starter_bed,W..S.starter_bed.node)
+for _,d in ipairs(S.doors) do
+    add({x=d.x,y=d.y,z=d.z},W.."door_closed_lower")
+    add({x=d.x,y=d.y+1,z=d.z},W.."door_closed_upper")
+end
 for _,s in pairs(S.stations) do add({x=s.x,y=s.y,z=s.z},W..s.node) end
 for _,d in ipairs(S.interiors) do add({x=d.x,y=d.y,z=d.z},W..d.node) end
 for _,d in ipairs(lifecraft_world.visual.decor) do
@@ -313,6 +317,21 @@ local function finish()
         check(frames and frames.x==1 and frames.y==20,"initial idle animation "..id)
         obj:remove()
     end
+    local d=S.doors[2]
+    local lower={x=d.x,y=d.y,z=d.z}
+    local upper={x=d.x,y=d.y+1,z=d.z}
+    core.load_area(lower,upper)
+    check(lifecraft_world.door_can_pass(lower),"closed door remains plannable")
+    check(lifecraft_world.open_door_for_npc(lower),"NPC door open")
+    node(lower,W.."door_opening_lower"); node(upper,W.."door_opening_upper")
+    core.registered_nodes[W.."door_opening_lower"].on_timer(lower)
+    node(lower,W.."door_open_lower"); node(upper,W.."door_open_upper")
+    check(not core.registered_nodes[W.."door_open_lower"].walkable,"opened door passable")
+    core.registered_nodes[W.."door_open_lower"].on_timer(lower)
+    node(lower,W.."door_closing_lower"); node(upper,W.."door_closing_upper")
+    core.registered_nodes[W.."door_closing_lower"].on_timer(lower)
+    node(lower,W.."door_closed_lower"); node(upper,W.."door_closed_upper")
+    check(core.registered_nodes[W.."door_closed_lower"].walkable,"closed door collision")
     core.log("action","LIFECRAFT_SMOKE town route and entity checks passed")
     local F=N.festival_rules
     for _,slot in ipairs(F.slots) do
