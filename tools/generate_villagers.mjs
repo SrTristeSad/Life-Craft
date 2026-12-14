@@ -1,6 +1,6 @@
 // Original Life Craft stylized villagers; no external assets.
 import {readFileSync,writeFileSync} from 'node:fs';
-function sculpt(id){
+function sculpt(id,work=false){
  const profiles={mira:[1.84,1.56,2.05,1.76,2.02,.59,.72],bram:[2.24,1.85,2.16,1.83,2.46,.76,.84],elin:[1.68,1.46,2.02,1.74,1.87,.55,.67],rowan:[2.12,1.81,2.12,1.83,2.32,.68,.79],ada:[1.95,1.62,2.07,1.78,2.15,.64,.74]};
  const [body,hip,hx,hz,shoulder,arm,leg]=profiles[id];
  const verts=[],normals=[],faces=[],groups=[],colors=[];
@@ -176,6 +176,36 @@ function sculpt(id){
   rect("torso",-.68,3.25,.68,3.36,-1.68,.16,9);
   for(const sign of [-1,1])ell("torso",sign*.56,2.64,-1.66,.105,.105,.065,7,8,4);
  }
+ // Work-only accessories share the right forearm's vertex weights.
+ if(work){
+  const bone="forearm_r",x=shoulder;
+  function solidBox(x1,y1,z1,x2,y2,z2,col){
+   const p=[[x1,y1,z1],[x2,y1,z1],[x2,y2,z1],[x1,y2,z1],[x1,y1,z2],[x2,y1,z2],[x2,y2,z2],[x1,y2,z2]];
+   for(const [q,n] of [[[0,3,2,1],[0,0,-1]],[[4,5,6,7],[0,0,1]],[[0,4,7,3],[-1,0,0]],[[1,2,6,5],[1,0,0]],[[0,1,5,4],[0,-1,0]],[[3,7,6,2],[0,1,0]]]){
+    const v=q.map(i=>vertex(bone,p[i],n,col));
+    tri(v[0],v[1],v[2]);tri(v[0],v[2],v[3]);
+   }
+  }
+  if(id==="bram"){
+   // Grip crosses the hand; steel head is perpendicular to the shaft.
+   solidBox(x-.13,.94,-2.2,x+.13,1.22,.16,4);
+   solidBox(x-.64,.72,-2.52,x+.64,1.43,-1.92,7);
+   solidBox(x-.70,.65,-2.58,x-.47,1.50,-1.86,5);
+   solidBox(x+.47,.65,-2.58,x+.70,1.50,-1.86,5);
+  }else if(id==="ada"){
+   // Wooden handle and broad steel hand-saw blade.
+   solidBox(x-.17,.83,-.75,x+.17,1.37,.12,4);
+   solidBox(x-.075,.76,-2.95,x+.075,1.42,-.66,7);
+   for(let k=0;k<9;k++){
+    const z=-.88-k*.225;
+    const p=[[x-.08,.76,z],[x-.08,.57,z-.09],[x-.08,.76,z-.18],[x+.08,.76,z],[x+.08,.57,z-.09],[x+.08,.76,z-.18]];
+    for(const [q,n] of [[[0,1,2],[-1,0,0]],[[3,5,4],[1,0,0]],[[0,3,4,1],[0,-1,1]],[[1,4,5,2],[0,-1,-1]]]){
+     const v=q.map(i=>vertex(bone,p[i],n,5));
+     tri(v[0],v[1],v[2]);if(v.length===4)tri(v[0],v[2],v[3]);
+    }
+   }
+  }else throw Error("Unknown work accessory: "+id);
+ }
  const out=["# Original Life Craft rounded villager "+id,"o "+id];
  for(let k=0;k<16;k++)out.push("vt "+((k+.5)/16)+" 0.5");
  let last;
@@ -332,7 +362,14 @@ function buildVillager(id,source){
 
 for(const id of ["mira","bram","elin","rowan","ada"]){
  const s=sculpt(id),a=buildVillager(id,s.obj),base="mods/lifecraft_npcs/models/lc_"+id;
- for(const [path,data] of [[base+".obj",s.obj],[base+".b3d",a.model]]){
+ const assets=[[base+".obj",s.obj],[base+".b3d",a.model]];
+ if(id==="bram"||id==="ada"){
+  const work=sculpt(id,true),animated=buildVillager(id,work.obj);
+  if(animated.bones!==a.bones||animated.vertices<=a.vertices)throw Error("Invalid work accessory");
+  assets.push([base+"_work.b3d",animated.model]);
+  console.log(id+": work mesh "+animated.vertices+" vertices");
+ }
+ for(const [path,data] of assets){
   if(process.argv.includes("--check")){if(!Buffer.from(data).equals(readFileSync(path)))throw Error("Asset differs: "+path);}
   else writeFileSync(path,data);
  }

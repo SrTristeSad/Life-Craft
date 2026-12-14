@@ -3,6 +3,11 @@ A.frames={idle={x=1,y=20},walk={x=21,y=40},work={x=41,y=60},talk={x=61,y=80}}
 A.speed={idle=12,walk=30,work=24,talk=20}
 A.social_duration=5
 A.social_radius=6.5
+-- Separate work mesh only while the occupational animation plays.
+function A.mesh(id,mode)
+    local suffix=mode=="work" and (id=="bram" or id=="ada") and "_work" or ""
+    return "lc_"..id..suffix..".b3d"
+end
 function A.animation(status)
     if status=="Walking" then return "walk" end
     if status=="Working" then return "work" end
